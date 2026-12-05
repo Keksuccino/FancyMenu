@@ -12,6 +12,15 @@ take the window focus, move or lock the mouse cursor, play audible sound or open
 - To check a new kind of test, watch `lsappinfo list` while it runs. No process of the test may show up there with `type="Foreground"`,
   which is what gets a Dock icon, and `lsappinfo front` must never switch to it.
 
+## Unit tests
+
+- `util/LanguageFilesTest` checks all language files against English (same keys, no empty texts, the same format arguments,
+  `%%` for a single percent sign), and `customization/FeatureTextsTest` checks the names and descriptions of actions, requirements
+  and listeners. Don't add tests for the translations of single features.
+- `testing/TestPlaceholderCaching` sets the global placeholder caching for tests and restores it afterwards:
+  `@ExtendWith(TestPlaceholderCaching.class)` for every test of a class, `off()`/`on()` in a try-with-resources block for parts of a test.
+- JUnit runs the tests one after the other, so they need no `@ResourceLock` or `@Execution` annotations.
+
 ## Off-screen test clients
 
 Test clients must never show their window on screen, take focus away from the user or touch the mouse cursor. FancyMenu has a dev-only

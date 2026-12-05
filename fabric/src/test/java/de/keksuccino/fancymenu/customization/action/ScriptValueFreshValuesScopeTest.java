@@ -8,6 +8,7 @@ import de.keksuccino.fancymenu.customization.placeholder.DeserializedPlaceholder
 import de.keksuccino.fancymenu.customization.placeholder.Placeholder;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderRegistry;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,14 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Values that action scripts parse must get parsed inside a {@link FreshValuesScope}, so the placeholder parser
  * never answers them from its result cache.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class ScriptValueFreshValuesScopeTest {
 
     private static final String PROBE_IDENTIFIER = "fancymenu_test_fresh_values_scope_probe";
     /** Gets replaced with 1 when it gets parsed inside a fresh-values scope, otherwise with 0. */
     private static final String PROBE = "{\"placeholder\":\"" + PROBE_IDENTIFIER + "\"}";
 
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
 
     @BeforeAll
     static void registerProbe() {
@@ -47,13 +47,10 @@ class ScriptValueFreshValuesScopeTest {
     @BeforeEach
     void disableCaching() {
         // Results of the probe must not come from the result cache of earlier parses
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
     }
 
     @AfterEach
     void restoreCachingAndCheckThatTheScopeIsClosed() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
         assertFalse(FreshValuesScope.isActive());
     }
 
@@ -81,7 +78,7 @@ class ScriptValueFreshValuesScopeTest {
     @Test
     void actionValueSeesWhatChangedRightBeforeItWhilePlaceholderCachingIsOn() {
         // Caching duration of a minute, so the result that rendering cached stays usable during the whole test
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
         String key = "script_value_fresh_values_changed_value";
         String value = TestPlaceholders.value(key);
         TestPlaceholders.setValue(key, "old");

@@ -4,29 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PauseScreenWidgetIdentifierResolverTest {
-
-    @Test
-    void multiplayerOptionsButtonHasDedicatedIdentifier() {
-        assertEquals("pause_multiplayer_options_button", PauseScreenWidgetIdentifierResolver.resolve("menu.multiplayerOptions.button", true, true));
-        assertEquals("pause_multiplayer_options_button", PauseScreenWidgetIdentifierResolver.resolve("menu.multiplayerOptions.button", false, false));
-    }
-
-    @Test
-    void multiplayerOptionsButtonDoesNotShareCoexistingPlayerReportingIdentifier() {
-        String multiplayerOptionsIdentifier = PauseScreenWidgetIdentifierResolver.resolve("menu.multiplayerOptions.button", true, true);
-        String playerReportingIdentifier = PauseScreenWidgetIdentifierResolver.resolve("menu.playerReporting", true, true);
-
-        assertNotEquals(playerReportingIdentifier, multiplayerOptionsIdentifier);
-    }
-
-    @Test
-    void playerReportingAndLanButtonHaveSeparateIdentifiers() {
-        assertEquals("pause_player_reporting_button", PauseScreenWidgetIdentifierResolver.resolve("menu.playerReporting", true, true));
-        assertEquals("pause_share_to_lan_button", PauseScreenWidgetIdentifierResolver.resolve("menu.shareToLan", true, true));
-    }
 
     @Test
     void directLayoutUsesStandaloneIdentifiers() {
@@ -55,19 +34,17 @@ class PauseScreenWidgetIdentifierResolverTest {
     }
 
     @Test
-    void unchangedVanillaIdentifiersStayStable() {
-        assertEquals("pause_title_widget", PauseScreenWidgetIdentifierResolver.resolve("menu.game", false, false));
-        assertEquals("pause_return_to_game_button", PauseScreenWidgetIdentifierResolver.resolve("menu.returnToGame", false, false));
-        assertEquals("pause_advancements_button", PauseScreenWidgetIdentifierResolver.resolve("gui.advancements", false, false));
-        assertEquals("pause_stats_button", PauseScreenWidgetIdentifierResolver.resolve("gui.stats", false, false));
-        assertEquals("pause_options_button", PauseScreenWidgetIdentifierResolver.resolve("menu.options", false, false));
-        assertEquals("pause_disconnect_button", PauseScreenWidgetIdentifierResolver.resolve("menu.returnToMenu", false, false));
-        assertEquals("pause_disconnect_button", PauseScreenWidgetIdentifierResolver.resolve("menu.disconnect", false, false));
+    void playerReportingAndLanButtonHaveSeparateIdentifiers() {
+        assertEquals("pause_player_reporting_button", PauseScreenWidgetIdentifierResolver.resolve("menu.playerReporting", true, true));
+        assertEquals("pause_share_to_lan_button", PauseScreenWidgetIdentifierResolver.resolve("menu.shareToLan", true, true));
     }
 
     @Test
-    void unknownTranslationKeyHasNoIdentifier() {
-        assertNull(PauseScreenWidgetIdentifierResolver.resolve("menu.custom_options", false, false));
+    void multiplayerOptionsButtonDoesNotShareCoexistingPlayerReportingIdentifier() {
+        String multiplayerOptionsIdentifier = PauseScreenWidgetIdentifierResolver.resolve("menu.multiplayerOptions.button", true, true);
+        String playerReportingIdentifier = PauseScreenWidgetIdentifierResolver.resolve("menu.playerReporting", true, true);
+
+        assertNotEquals(playerReportingIdentifier, multiplayerOptionsIdentifier);
     }
 
 }

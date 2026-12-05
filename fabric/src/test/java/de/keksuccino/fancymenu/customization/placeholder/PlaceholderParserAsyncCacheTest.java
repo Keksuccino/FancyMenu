@@ -1,11 +1,12 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,16 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * like by an Async-mode Ticker. Such results must never get cached, or the main thread would get them too.
  * The test thread stands in for the main thread.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserAsyncCacheTest {
 
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
     private ExecutorService worker;
 
     @BeforeEach
     void setUp() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
         TestPlaceholders.setMainThread(Thread.currentThread());
         this.worker = Executors.newSingleThreadExecutor();
     }
@@ -43,7 +42,6 @@ class PlaceholderParserAsyncCacheTest {
         this.worker.shutdownNow();
         assertTrue(this.worker.awaitTermination(5L, TimeUnit.SECONDS));
         TestPlaceholders.setMainThread(null);
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test

@@ -2,7 +2,6 @@ package de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor;
 
 import de.keksuccino.fancymenu.testing.ConcurrentTestCalls;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 // The compile cache is shared with the placeholder parser, which runs compileSingleLineString for every parsed text
-@ResourceLock("PlaceholderParser global state")
 class TextEditorWindowBodyCompileCacheTest {
 
     private static final String NEWLINE = TextEditorWindowBody.NEWLINE_CODE;

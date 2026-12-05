@@ -10,10 +10,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import javax.annotation.Nullable;
 
 @Mixin(SpriteIconButton.CenteredIcon.class)
 public abstract class MixinSpriteIconButton_CenteredIcon extends Button {

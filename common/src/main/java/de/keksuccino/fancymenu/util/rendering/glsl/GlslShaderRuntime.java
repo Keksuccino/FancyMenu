@@ -177,7 +177,7 @@ public class GlslShaderRuntime {
     }
 
     public boolean render(@NotNull GuiGraphicsExtractor graphics, int areaX, int areaY, int areaWidth, int areaHeight, float partialTick, @Nullable String fragmentSource, @NotNull RenderSettings settings) {
-        if (!GlslOwnedResourceLifecycle.hasRenderableArea(areaWidth, areaHeight)) {
+        if (areaWidth <= 0 || areaHeight <= 0) {
             // Destruction must remain ordered with extracted GUI actions. Closing here could invalidate resources owned
             // by an earlier action for this runtime before the render phase has had a chance to execute that action.
             // The one-pixel bound makes the vertexless action a valid GuiRenderState entry; it emits no visible geometry.

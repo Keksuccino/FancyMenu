@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.requirement.requirements;
 
 import de.keksuccino.fancymenu.customization.requirement.requirements.ListContainsEntryRequirement.ListEntryCheck;
-import de.keksuccino.fancymenu.testing.TestLocalizations;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
@@ -93,14 +92,6 @@ class ListContainsEntryRequirementTest {
     void presetIsAValidValue() {
         ListEntryCheck preset = ListEntryCheck.parse(REQUIREMENT.getValuePreset());
         assertAll(() -> assertFalse(preset.listName().isEmpty()), () -> assertFalse(preset.entry().isEmpty()), () -> assertEquals(REQUIREMENT.getValuePreset(), preset.serialize()));
-    }
-
-    @Test
-    void everyTextIsLocalizedInEveryLanguage() throws Exception {
-        String prefix = "fancymenu.requirements.list_contains_entry";
-        TestLocalizations.assertLocalizedEverywhere(List.of(prefix, prefix + ".desc", prefix + ".value.desc", prefix + ".list_name", prefix + ".entry", prefix + ".entry.desc", prefix + ".ignore_case", prefix + ".ignore_case.desc", prefix + ".text_variable_hint"));
-        // The cycle button puts its value into the label
-        TestLocalizations.readAllLanguages().forEach((file, translations) -> assertTrue(translations.get(prefix + ".ignore_case").getAsString().contains("%s"), file));
     }
 
 }
