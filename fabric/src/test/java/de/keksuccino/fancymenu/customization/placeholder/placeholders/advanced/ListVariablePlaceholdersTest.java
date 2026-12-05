@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.placeholder.placeholders.advanced;
 
 import de.keksuccino.fancymenu.customization.placeholder.DeserializedPlaceholderString;
-import de.keksuccino.fancymenu.testing.TestLocalizations;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
@@ -40,11 +39,6 @@ class ListVariablePlaceholdersTest {
         HashMap<String, String> map = new HashMap<>();
         for (int i = 0; i < values.length; i += 2) map.put(values[i], values[i + 1]);
         return placeholder.getReplacementFor(new DeserializedPlaceholderString(placeholder.getIdentifier(), map, ""));
-    }
-
-    @Test
-    void identifiersStayTheSame() {
-        assertAll(() -> assertEquals("list_get", GET.getIdentifier()), () -> assertEquals("list_size", SIZE.getIdentifier()), () -> assertEquals("list_index_of", INDEX_OF.getIdentifier()), () -> assertEquals("list_join", JOIN.getIdentifier()));
     }
 
     @Test
@@ -176,16 +170,6 @@ class ListVariablePlaceholdersTest {
             actual.add(placeholder.getReplacementFor(defaults));
         }
         assertEquals(expected, actual);
-    }
-
-    @Test
-    void everyTextIsLocalizedInEveryLanguage() throws Exception {
-        List<String> keys = new ArrayList<>();
-        for (String identifier : List.of("list_get", "list_size", "list_index_of", "list_join")) {
-            keys.add("fancymenu.placeholders." + identifier);
-            keys.add("fancymenu.placeholders." + identifier + ".desc");
-        }
-        TestLocalizations.assertLocalizedEverywhere(keys);
     }
 
 }

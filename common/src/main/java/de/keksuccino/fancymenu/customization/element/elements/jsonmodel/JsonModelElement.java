@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
+import de.keksuccino.fancymenu.util.MinecraftResourceReloadObserver;
 import de.keksuccino.fancymenu.util.file.FileFilter;
 import de.keksuccino.fancymenu.util.file.type.types.FileTypes;
 import de.keksuccino.fancymenu.util.properties.Property;
@@ -62,12 +63,21 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class JsonModelElement extends AbstractElement {
 
     private static final Logger LOGGER = LogManager.getLogger();
     private static final ItemModelGenerator ITEM_MODEL_GENERATOR = new ItemModelGenerator();
     private static final ModelParentChainResolver<Identifier, UnbakedModel> PARENT_CHAIN_RESOLVER = new ModelParentChainResolver<>();
+    /** Counts the finished Minecraft resource reloads, so the parent model caches of elements never outlive their ResourceManager data. **/
+    private static final AtomicLong RESOURCE_RELOAD_GENERATION = new AtomicLong();
+
+    static {
+        MinecraftResourceReloadObserver.addReloadListener(action -> {
+            if (action == MinecraftResourceReloadObserver.ReloadAction.FINISHED) RESOURCE_RELOAD_GENERATION.incrementAndGet();
+        });
+    }
 
     public final Property<ResourceSupplier<IText>> modelSource = putProperty(Property.resourceSupplierProperty( IText.class, "model_source", null, "fancymenu.elements.json_model.model_source", true, true, true, file -> FileTypes.JSON_TEXT.isFileTypeLocal(file) ));
     public final Property<ResourceSupplier<ITexture>> textureSource = putProperty(Property.resourceSupplierProperty( ITexture.class, "texture_source", null, "fancymenu.elements.json_model.texture_source", true, true, true, FileFilter.IMAGE_FILE_FILTER ));
@@ -114,7 +124,7 @@ public class JsonModelElement extends AbstractElement {
     private boolean lastOverrideTextureReadFailed = false;
     private boolean lastModelResourceReadFailed = false;
     private boolean lastUseTextureOverride = false;
-    private long lastParentResourceGeneration = JsonModelResourceReloadGeneration.current();
+    private long lastParentResourceGeneration = RESOURCE_RELOAD_GENERATION.get();
     private long modelInputRevision = 0L;
     private final Map<Identifier, BlockModel> parentModelCache = new ConcurrentHashMap<>();
     private final ModelBuildAttemptTracker modelBuildAttempts = new ModelBuildAttemptTracker();
@@ -330,7 +340,7 @@ public class JsonModelElement extends AbstractElement {
         }
         boolean overrideTextureReadFailed = overrideTextureReadFailure != null;
 
-        long parentResourceGeneration = JsonModelResourceReloadGeneration.current();
+        long parentResourceGeneration = RESOURCE_RELOAD_GENERATION.get();
         boolean modelSupplierChanged = modelSupplier != this.lastModelSupplier;
         boolean modelSourceChanged = !Objects.equals(modelKey, this.lastModelSource);
         boolean modelResourceChanged = modelResource != this.lastModelResource;
@@ -338,8 +348,9 @@ public class JsonModelElement extends AbstractElement {
         boolean textureSupplierChanged = textureSupplier != this.lastTextureSupplier;
         boolean textureSourceChanged = !Objects.equals(textureKey, this.lastTextureSource);
         boolean textureResourceChanged = textureResource != this.lastTextureResource;
-        boolean textureRenderLocationChanged = ModelOverrideTextureChangeDetector.hasRenderLocationChanged(overrideTextureLocation, this.lastOverrideTextureLocation);
-        boolean textureStateChanged = ModelOverrideTextureChangeDetector.requiresModelRebuild(textureResource, this.lastTextureResource, overrideTextureWidth, this.lastOverrideTextureWidth, overrideTextureHeight, this.lastOverrideTextureHeight, overrideTextureReady, this.lastOverrideTextureReady, overrideTextureReadFailed, this.lastOverrideTextureReadFailed);
+        // Animated textures can change their render location while they stay the same resource, which only requires rebinding the texture, not rebuilding the model
+        boolean textureRenderLocationChanged = !Objects.equals(overrideTextureLocation, this.lastOverrideTextureLocation);
+        boolean textureStateChanged = (textureResource != this.lastTextureResource) || (overrideTextureWidth != this.lastOverrideTextureWidth) || (overrideTextureHeight != this.lastOverrideTextureHeight) || (overrideTextureReady != this.lastOverrideTextureReady) || (overrideTextureReadFailed != this.lastOverrideTextureReadFailed);
         boolean overrideChanged = override != this.lastUseTextureOverride;
         boolean parentResourcesChanged = parentResourceGeneration != this.lastParentResourceGeneration;
         boolean inputStateChanged = modelSupplierChanged || modelSourceChanged || modelResourceChanged || modelReadStateChanged || textureSupplierChanged || textureSourceChanged || textureStateChanged || overrideChanged || parentResourcesChanged;

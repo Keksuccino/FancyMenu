@@ -36,31 +36,33 @@ class ApngFrameDecoderTest {
     static Stream<Arguments> everyFormat() {
         List<Arguments> arguments = new ArrayList<>();
         for (int[] format : FORMATS) {
-            for (int[] size : SIZES) {
-                arguments.add(Arguments.of(format[0], format[1], size[0], size[1], false));
-                arguments.add(Arguments.of(format[0], format[1], size[0], size[1], true));
-            }
+            arguments.add(Arguments.of(format[0], format[1], false));
+            arguments.add(Arguments.of(format[0], format[1], true));
         }
         return arguments.stream();
     }
 
-    @ParameterizedTest(name = "color type {0}, {1} bit, {2}x{3}, interlaced {4}")
+    @ParameterizedTest(name = "color type {0}, {1} bit, interlaced {2}")
     @MethodSource("everyFormat")
-    void decodesEveryColorTypeBitDepthAndInterlacing(int colorType, int bitDepth, int width, int height, boolean interlaced) throws IOException {
-        Random random = new Random(colorType * 1000L + bitDepth * 100L + width * 10L + height + (interlaced ? 7L : 0L));
-        int[] samples = ApngTestFiles.randomSamples(width, height, bitDepth, colorType, random);
-        int[] palette = randomPalette(random);
-        ApngTestFiles.Png png = ApngTestFiles.png(width, height, bitDepth, colorType).interlaced(interlaced).header();
-        if (colorType == ApngImage.COLOR_TYPE_PALETTE) png.palette(palette);
-        byte[] file = png.imageData(samples).end();
+    void decodesEveryColorTypeBitDepthAndInterlacing(int colorType, int bitDepth, boolean interlaced) throws IOException {
+        for (int[] size : SIZES) {
+            int width = size[0];
+            int height = size[1];
+            Random random = new Random(colorType * 1000L + bitDepth * 100L + width * 10L + height + (interlaced ? 7L : 0L));
+            int[] samples = ApngTestFiles.randomSamples(width, height, bitDepth, colorType, random);
+            int[] palette = randomPalette(random);
+            ApngTestFiles.Png png = ApngTestFiles.png(width, height, bitDepth, colorType).interlaced(interlaced).header();
+            if (colorType == ApngImage.COLOR_TYPE_PALETTE) png.palette(palette);
+            byte[] file = png.imageData(samples).end();
 
-        // ImageIO is an independent decoder, it proves that the test file holds exactly these samples
-        assertArrayEquals(samples, readSamplesWithImageIO(file, colorType));
-        int[] expected = new int[width * height];
-        for (int i = 0; i < expected.length; i++) {
-            expected[i] = expectedPixel(colorType, bitDepth, samples, i, palette);
+            // ImageIO is an independent decoder, it proves that the test file holds exactly these samples
+            assertArrayEquals(samples, readSamplesWithImageIO(file, colorType), width + "x" + height);
+            int[] expected = new int[width * height];
+            for (int i = 0; i < expected.length; i++) {
+                expected[i] = expectedPixel(colorType, bitDepth, samples, i, palette);
+            }
+            assertArrayEquals(expected, ApngTestFiles.decodeFirstFrame(file), width + "x" + height);
         }
-        assertArrayEquals(expected, ApngTestFiles.decodeFirstFrame(file));
     }
 
     @Test

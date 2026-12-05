@@ -60,7 +60,7 @@ class GuiPoseTransformUtilTest {
     void transformedAreasStayCenteredOnThePoseAndTakeItsScale() {
         Matrix3x2f pose = new Matrix3x2f().translate(5.0F, 7.0F).scale(2.0F);
         RenderRotationUtil.rotateAndTilt(pose, 60.0F, 30.0F, 20.0F, 30.0F, -40.0F);
-        GuiPoseTransformUtil.TransformedRect area = GuiPoseTransformUtil.resolve(pose).transformRect(10.0F, 20.0F, 100.0F, 20.0F);
+        GuiPoseTransformUtil.TransformedArea area = GuiPoseTransformUtil.resolve(pose).transformArea(10.0F, 20.0F, 100.0F, 20.0F);
         Vector2f center = pose.transformPosition(60.0F, 30.0F, new Vector2f());
         assertEquals(200.0F, area.width(), 1.0E-3F);
         assertEquals(40.0F, area.height(), 1.0E-3F);

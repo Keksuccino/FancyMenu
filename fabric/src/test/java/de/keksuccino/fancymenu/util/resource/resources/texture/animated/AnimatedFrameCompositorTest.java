@@ -222,6 +222,44 @@ class AnimatedFrameCompositorTest {
         }
     }
 
+    @Test
+    void updateKeepsBigRectanglesThatAreFarApartAndMergesAllOthers() {
+        // A rectangle inside of another one changes nothing
+        AnimatedFrameUpdate contained = update(new int[] {10, 10, 300, 200}, new int[] {50, 60, 20, 20});
+        assertEquals(1, contained.getRectangleCount());
+        assertEquals(300L * 200L, contained.getPixelCount());
+
+        AnimatedFrameUpdate farApart = update(new int[] {0, 0, 100, 100}, new int[] {900, 900, 100, 100});
+        assertEquals(2, farApart.getRectangleCount());
+        assertEquals(20_000L, farApart.getPixelCount());
+        assertEquals(900, farApart.getRectangleX(1));
+        assertEquals(900, farApart.getRectangleY(1));
+
+        AnimatedFrameUpdate closeTogether = update(new int[] {0, 0, 100, 100}, new int[] {10, 0, 100, 100});
+        assertEquals(1, closeTogether.getRectangleCount());
+        assertEquals(0, closeTogether.getRectangleX(0));
+        assertEquals(110, closeTogether.getRectangleWidth(0));
+
+        // Small rectangles get merged even when they are far apart
+        AnimatedFrameUpdate small = update(new int[] {0, 0, 2, 2}, new int[] {40, 40, 2, 2});
+        assertEquals(1, small.getRectangleCount());
+        assertEquals(42L * 42L, small.getPixelCount());
+
+        // A third rectangle merges everything
+        AnimatedFrameUpdate third = update(new int[] {0, 0, 100, 100}, new int[] {900, 900, 100, 100}, new int[] {500, 0, 10, 10});
+        assertEquals(1, third.getRectangleCount());
+        assertEquals(1000, third.getRectangleWidth(0));
+        assertEquals(1000, third.getRectangleHeight(0));
+
+        assertEquals(0, update(new int[] {5, 5, 0, 10}, new int[] {5, 5, 10, -1}).getRectangleCount());
+    }
+
+    private static AnimatedFrameUpdate update(int[]... rectangles) {
+        AnimatedFrameUpdate update = new AnimatedFrameUpdate(1, 0, 0L);
+        for (int[] rectangle : rectangles) update.addRectangle(rectangle[0], rectangle[1], rectangle[2], rectangle[3]);
+        return update;
+    }
+
     /**
      * A red 4x4 default image as first frame, then a green 2x2 frame at 1,1 with the given ops, then a blue pixel at 3,3.
      */

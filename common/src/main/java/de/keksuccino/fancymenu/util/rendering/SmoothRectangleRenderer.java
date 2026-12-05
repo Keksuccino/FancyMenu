@@ -67,7 +67,7 @@ public final class SmoothRectangleRenderer {
 
     public static void renderSmoothRectScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothRect(graphics, rect.x(), rect.y(), rect.width(), rect.height(), cornerRadius * transform.scale(), color, partial);
     }
 
@@ -77,7 +77,7 @@ public final class SmoothRectangleRenderer {
 
     public static void renderSmoothRectRoundTopCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothRectRoundTopCorners(graphics, rect.x(), rect.y(), rect.width(), rect.height(), cornerRadius * transform.scale(), color, partial);
     }
 
@@ -87,7 +87,7 @@ public final class SmoothRectangleRenderer {
 
     public static void renderSmoothRectRoundBottomCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothRectRoundBottomCorners(graphics, rect.x(), rect.y(), rect.width(), rect.height(), cornerRadius * transform.scale(), color, partial);
     }
 
@@ -97,7 +97,7 @@ public final class SmoothRectangleRenderer {
 
     public static void renderSmoothRectRoundAllCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothRectRoundAllCorners(
                 graphics,
                 rect.x(),
@@ -123,8 +123,8 @@ public final class SmoothRectangleRenderer {
             return;
         }
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
-        GuiPoseTransformUtil.TransformedRect clip = transform.transformRect(clipMinX, clipMinY, clipMaxX - clipMinX, clipMaxY - clipMinY);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea clip = transform.transformArea(clipMinX, clipMinY, clipMaxX - clipMinX, clipMaxY - clipMinY);
         float scale = transform.scale();
         CornerRadii cornerRadii = CornerRadii.of(topLeftRadius * scale, topRightRadius * scale, bottomRightRadius * scale, bottomLeftRadius * scale);
         renderSmoothRectInternal(graphics, rect.x(), rect.y(), rect.width(), rect.height(), 0.0F, cornerRadii, color, new QuadBounds(clip.x(), clip.y(), clip.x() + clip.width(), clip.y() + clip.height()));
@@ -136,7 +136,7 @@ public final class SmoothRectangleRenderer {
 
     public static void renderSmoothBorderScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float borderThickness, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothBorder(
                 graphics,
                 rect.x(),
@@ -156,7 +156,7 @@ public final class SmoothRectangleRenderer {
 
     public static void renderSmoothBorderRoundAllCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float borderThickness, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothBorderRoundAllCorners(
                 graphics,
                 rect.x(),

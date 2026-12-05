@@ -8,7 +8,7 @@ import de.keksuccino.fancymenu.customization.action.blocks.AbstractExecutableBlo
 import de.keksuccino.fancymenu.customization.action.blocks.ExecutableBlockDeserializer;
 import de.keksuccino.fancymenu.customization.action.blocks.GenericExecutableBlock;
 import de.keksuccino.fancymenu.customization.action.ui.ActionScriptEntryMover;
-import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import de.keksuccino.fancymenu.util.properties.PropertiesParser;
 import de.keksuccino.fancymenu.util.properties.PropertyContainer;
@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The loops get their lists from a map instead of FancyMenu's variables, whose store writes to disk. Like the store, the map holds
  * immutable lists that get replaced when a list changes.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class ForEachExecutableBlockTest {
 
     private static final long TIMEOUT_NANOS = TimeUnit.MILLISECONDS.toNanos(WhileExecutableBlock.TIMEOUT_MILLIS);
@@ -60,19 +60,15 @@ class ForEachExecutableBlockTest {
     private final Map<String, List<String>> lists = new HashMap<>();
     private final AtomicInteger listReads = new AtomicInteger();
     private final AtomicLong now = new AtomicLong(START_NANOS);
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
 
     @BeforeEach
     void setUp() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
         RECORDER.values.clear();
         MainThreadTaskExecutor.getAndClearQueue(MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
     }
 
     @AfterEach
     void tearDown() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
         MainThreadTaskExecutor.getAndClearQueue(MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
         assertNull(ForEachExecutableBlock.captureLoopValues(), "Values of a loop are still there after it ended");
     }

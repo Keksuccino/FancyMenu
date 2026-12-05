@@ -86,7 +86,7 @@ public final class SmoothImageCircleRenderer {
 
     public static void renderSmoothImageCircleScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float roundness, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageCircle(graphics, texture, rect.x(), rect.y(), rect.width(), rect.height(), roundness, color, partial);
     }
 
@@ -96,7 +96,7 @@ public final class SmoothImageCircleRenderer {
 
     public static void renderSmoothImageCircleScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float uOffset, float vOffset, float uWidth, float vHeight, float textureWidth, float textureHeight, float roundness, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageCircle(graphics, texture, rect.x(), rect.y(), rect.width(), rect.height(), uOffset, vOffset, uWidth, vHeight, textureWidth, textureHeight, roundness, color, partial);
     }
 

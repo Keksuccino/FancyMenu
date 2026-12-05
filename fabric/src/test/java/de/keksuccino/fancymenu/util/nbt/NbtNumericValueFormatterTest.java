@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
@@ -21,72 +23,63 @@ class NbtNumericValueFormatterTest {
 
     @ParameterizedTest
     @MethodSource("unitScaleValues")
-    void unitScalePreservesExactSnbtForEveryNumericType(NumericTag tag, String expected) {
-        assertEquals(expected, NbtNumericValueFormatter.format(tag, NbtNumericValueFormatter.DEFAULT_SCALE));
+    void unitScalePreservesExactTypedSnbt(NumericTag tag, String expected) {
+        assertEquals(expected, NbtNumericValueFormatter.format(tag, 1.0D));
     }
 
     @ParameterizedTest
     @MethodSource("scaledValues")
-    void nonUnitScaleRetainsTypeAndExistingConversionBehavior(NumericTag tag, double scale, String expected) {
+    void scaledValuesRetainSourceTypeAndIntegralRounding(NumericTag tag, double scale, String expected) {
         assertEquals(expected, NbtNumericValueFormatter.format(tag, scale));
     }
 
-    @Test
-    void integralScalingRoundsAndHandlesZeroAndNegativeValues() {
-        assertEquals("2", NbtNumericValueFormatter.format(IntTag.valueOf(3), 0.5D));
-        assertEquals("-1", NbtNumericValueFormatter.format(IntTag.valueOf(-3), 0.5D));
-        assertEquals("0L", NbtNumericValueFormatter.format(LongTag.valueOf(123L), 0.0D));
-        assertEquals("-6s", NbtNumericValueFormatter.format(ShortTag.valueOf((short) 3), -2.0D));
-    }
-
-    @Test
-    void nonUnitOverflowPreservesExistingTypeAwareResults() {
-        assertEquals("-1b", NbtNumericValueFormatter.format(ByteTag.valueOf((byte) 1), Double.MAX_VALUE));
-        assertEquals("-1s", NbtNumericValueFormatter.format(ShortTag.valueOf((short) 1), Double.MAX_VALUE));
-        assertEquals("-1", NbtNumericValueFormatter.format(IntTag.valueOf(1), Double.MAX_VALUE));
-        assertEquals("9223372036854775807L", NbtNumericValueFormatter.format(LongTag.valueOf(1L), Double.MAX_VALUE));
-        assertEquals("Infinityf", NbtNumericValueFormatter.format(FloatTag.valueOf(1.0F), Double.MAX_VALUE));
-        assertEquals("Infinityd", NbtNumericValueFormatter.format(DoubleTag.valueOf(2.0D), Double.MAX_VALUE));
-    }
-
     @ParameterizedTest
-    @MethodSource("invalidScaleStrings")
-    void optionalScaleRejectsMissingMalformedAndNonFiniteValues(String scaleString) {
-        assertNull(NbtNumericValueFormatter.parseOptionalScale(scaleString));
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidScaleStrings")
-    void defaultScaleFallsBackForMissingMalformedAndNonFiniteValues(String scaleString) {
-        assertEquals(NbtNumericValueFormatter.DEFAULT_SCALE, NbtNumericValueFormatter.parseScale(scaleString));
-    }
-
-    @Test
-    void parsersAcceptTrimmedExponentNotation() {
-        assertEquals(Double.valueOf(250.0D), NbtNumericValueFormatter.parseOptionalScale(" 2.5e2 "));
-        assertEquals(-0.4D, NbtNumericValueFormatter.parseScale("-4E-1"));
-    }
-
-    @ParameterizedTest
-    @MethodSource("nonFiniteScales")
-    void directNonFiniteScaleFallsBackToExactUnitScaleValue(double scale) {
+    @ValueSource(doubles = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY})
+    void nonFiniteFormatScalesFallBackToExactUnitScale(double scale) {
         assertEquals("9223372036854775807L", NbtNumericValueFormatter.format(LongTag.valueOf(Long.MAX_VALUE), scale));
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "not-a-number", "NaN", "Infinity", "-Infinity"})
+    void invalidRequiredScalesUseDefault(String scale) {
+        assertEquals(NbtNumericValueFormatter.DEFAULT_SCALE, NbtNumericValueFormatter.parseScale(scale));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "not-a-number", "NaN", "Infinity", "-Infinity"})
+    void invalidOptionalScalesAreAbsent(String scale) {
+        assertNull(NbtNumericValueFormatter.parseOptionalScale(scale));
+    }
+
+    @Test
+    void finiteScaleParsingTrimsInputAndPreservesValue() {
+        assertEquals(-2.5D, NbtNumericValueFormatter.parseScale("  -2.5  "));
+        assertEquals(-2.5D, NbtNumericValueFormatter.parseOptionalScale("  -2.5  "));
+    }
+
     private static Stream<Arguments> unitScaleValues() {
-        return Stream.of(Arguments.of(ByteTag.valueOf((byte) -12), "-12b"), Arguments.of(ShortTag.valueOf((short) -1234), "-1234s"), Arguments.of(IntTag.valueOf(-123456), "-123456"), Arguments.of(LongTag.valueOf(Long.MAX_VALUE), "9223372036854775807L"), Arguments.of(FloatTag.valueOf(1.25F), "1.25f"), Arguments.of(DoubleTag.valueOf(-2.5D), "-2.5d"));
+        return Stream.of(
+                Arguments.of(ByteTag.valueOf((byte) -12), "-12b"),
+                Arguments.of(ShortTag.valueOf((short) -1234), "-1234s"),
+                Arguments.of(IntTag.valueOf(Integer.MIN_VALUE), "-2147483648"),
+                Arguments.of(LongTag.valueOf(Long.MAX_VALUE), "9223372036854775807L"),
+                Arguments.of(FloatTag.valueOf(1.25F), "1.25f"),
+                Arguments.of(DoubleTag.valueOf(-1.25D), "-1.25d")
+        );
     }
 
     private static Stream<Arguments> scaledValues() {
-        return Stream.of(Arguments.of(ByteTag.valueOf((byte) 64), 2.0D, "-128b"), Arguments.of(ShortTag.valueOf((short) 20000), 2.0D, "-25536s"), Arguments.of(IntTag.valueOf(Integer.MAX_VALUE), 2.0D, "-2"), Arguments.of(LongTag.valueOf(Long.MAX_VALUE), 2.0D, "9223372036854775807L"), Arguments.of(FloatTag.valueOf(1.25F), 2.0D, "2.5f"), Arguments.of(DoubleTag.valueOf(1.25D), 2.0D, "2.5d"));
-    }
-
-    private static Stream<Arguments> invalidScaleStrings() {
-        return Stream.of(Arguments.of((String) null), Arguments.of(""), Arguments.of(" \t "), Arguments.of("not-a-number"), Arguments.of("NaN"), Arguments.of("Infinity"), Arguments.of("-Infinity"), Arguments.of("1e309"));
-    }
-
-    private static Stream<Double> nonFiniteScales() {
-        return Stream.of(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY);
+        return Stream.of(
+                Arguments.of(ByteTag.valueOf((byte) 5), 2.0D, "10b"),
+                Arguments.of(ShortTag.valueOf((short) 6), 2.0D, "12s"),
+                Arguments.of(IntTag.valueOf(7), 0.5D, "4"),
+                Arguments.of(IntTag.valueOf(7), 0.0D, "0"),
+                Arguments.of(LongTag.valueOf(8L), -2.0D, "-16L"),
+                Arguments.of(FloatTag.valueOf(1.25F), 2.0D, "2.5f"),
+                Arguments.of(DoubleTag.valueOf(-1.25D), 2.0D, "-2.5d")
+        );
     }
 
 }

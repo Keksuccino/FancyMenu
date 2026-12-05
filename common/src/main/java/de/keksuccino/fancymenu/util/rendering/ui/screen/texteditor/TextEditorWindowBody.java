@@ -898,8 +898,8 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
         // Pointer capture must keep extending the selection while the pointer is outside the editor.
         // Clamp only the selection endpoint; the original coordinates above still control auto-scroll speed.
-        double selectionMouseX = TextEditorMouseSelectionController.clampEndpoint(mouseX, this.borderLeft, this.getEditorAreaX() + this.getEditorAreaWidth());
-        double selectionMouseY = TextEditorMouseSelectionController.clampEndpoint(mouseY, this.headerHeight, this.height - this.footerHeight);
+        double selectionMouseX = Mth.clamp(mouseX, this.borderLeft, this.getEditorAreaX() + this.getEditorAreaWidth());
+        double selectionMouseY = Mth.clamp(mouseY, this.headerHeight, this.height - this.footerHeight);
 
         TextEditorLine first = this.startHighlightLine;
         // Resolve against the clipped vertical intervals instead of raw widget hit boxes. This keeps selection
@@ -1148,10 +1148,28 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
     @Nullable
     protected TextEditorLine getClosestVisibleLineAtY(double mouseY) {
+        TextEditorLine closest = null;
+        double closestDistance = Double.MAX_VALUE;
         int editorTop = this.getEditorAreaY();
         int editorBottom = editorTop + this.getEditorAreaHeight();
-        int lineIndex = TextEditorMouseSelectionController.findClosestVisibleLineIndex(this.textFieldLines, mouseY, editorTop, editorBottom, TextEditorLine::getY, TextEditorLine::getHeight);
-        return lineIndex >= 0 ? this.textFieldLines.get(lineIndex) : null;
+        for (TextEditorLine line : this.textFieldLines) {
+            int visibleTop = Math.max(line.getY(), editorTop);
+            int visibleBottom = Math.min(line.getY() + line.getHeight(), editorBottom);
+            if (visibleBottom <= visibleTop) {
+                continue;
+            }
+            // Widget hit boxes use a half-open vertical range. Resolve containment first so a shared boundary belongs
+            // to the following line instead of tying at distance zero and incorrectly retaining the previous line.
+            if ((mouseY >= visibleTop) && (mouseY < visibleBottom)) {
+                return line;
+            }
+            double distance = mouseY < visibleTop ? visibleTop - mouseY : mouseY - visibleBottom;
+            if (distance < closestDistance) {
+                closest = line;
+                closestDistance = distance;
+            }
+        }
+        return closest;
     }
 
     public int getLineIndex(TextEditorLine inputBox) {
@@ -1468,12 +1486,9 @@ public class TextEditorWindowBody extends PiPWindowBody {
             return;
         }
         PiPWindow window = this.getWindow();
-        boolean hasWindow = window != null;
-        boolean windowVisible = !hasWindow || window.isVisible();
-        boolean windowInputLocked = hasWindow && window.isInputLocked();
-        boolean windowFocused = !hasWindow || PiPWindowHandler.INSTANCE.isWindowFocused(window);
+        boolean windowOwnsCapture = window == null || (window.isVisible() && !window.isInputLocked() && PiPWindowHandler.INSTANCE.isWindowFocused(window));
         boolean leftMouseDown = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        if (!TextEditorMouseSelectionController.isCaptureValid(hasWindow, windowVisible, windowInputLocked, windowFocused, leftMouseDown)) {
+        if (!windowOwnsCapture || !leftMouseDown) {
             this.stopMouseHighlighting();
         }
     }

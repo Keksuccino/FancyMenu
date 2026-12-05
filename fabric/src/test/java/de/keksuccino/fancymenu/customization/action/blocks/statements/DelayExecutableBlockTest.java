@@ -1,23 +1,15 @@
 package de.keksuccino.fancymenu.customization.action.blocks.statements;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.keksuccino.fancymenu.customization.action.Executable;
 import de.keksuccino.fancymenu.customization.action.blocks.AbstractExecutableBlock;
 import de.keksuccino.fancymenu.customization.action.blocks.ExecutableBlockDeserializer;
 import de.keksuccino.fancymenu.customization.action.blocks.GenericExecutableBlock;
-import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.util.properties.PropertyContainer;
 import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -27,36 +19,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class DelayExecutableBlockTest {
-
-    private static final String DELAY_GATE_DESCRIPTION = "Adds a Delay Gate block. On the first reach, it starts a one-time timer and skips its contained actions. The surrounding script continues immediately.\n\nThis block does not schedule an execution. Its timer is checked only when the script reaches the same block instance again. Reaches before the timer expires skip the contained actions. The first reach at or after expiry opens the gate and runs them; every later reach runs them immediately.\n\nDelay time is in milliseconds. A resolved delay of 0 or less, including invalid values, opens the gate immediately.\n\nThe gate resets only when that action-script instance is reconstructed or replaced.\n\nUse Execute Later instead when every reach should schedule a fresh delayed execution.";
-    private static PlaceholderParser.PlaceholderCachingController originalPlaceholderCachingController;
-
-    @BeforeAll
-    static void disablePlaceholderCaching() {
-        originalPlaceholderCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterAll
-    static void restorePlaceholderCaching() {
-        PlaceholderParser.setPlaceholderCachingController(originalPlaceholderCachingController);
-    }
-
-    @Test
-    void englishTextNamesAndFullyDescribesThePollingGate() throws IOException {
-        JsonObject localizations = readEnglishLocalizations();
-
-        assertEquals("Add DELAY GATE Block", localizations.get("fancymenu.actions.blocks.add.delay").getAsString());
-        assertEquals(DELAY_GATE_DESCRIPTION, localizations.get("fancymenu.actions.blocks.add.delay.desc").getAsString());
-        assertEquals("DELAY GATE (%s ms)", localizations.get("fancymenu.actions.blocks.delay").getAsString());
-        assertEquals("Edit Delay Gate (ms)", localizations.get("fancymenu.actions.blocks.delay.edit").getAsString());
-        assertTrue(DELAY_GATE_DESCRIPTION.contains("Use Execute Later instead"));
-    }
 
     @Test
     void localizedRenameKeepsSerializedTypeAndKeysBackwardCompatible() {
@@ -241,13 +207,6 @@ class DelayExecutableBlockTest {
         block.setDelayMs(delay);
         block.addExecutable(new CountingExecutable(executions));
         return block;
-    }
-
-    private static JsonObject readEnglishLocalizations() throws IOException {
-        try (InputStream stream = DelayExecutableBlockTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
     }
 
     private static class RecordingExecutable implements Executable {

@@ -2,9 +2,9 @@ package de.keksuccino.fancymenu.customization.element.elements;
 
 import de.keksuccino.fancymenu.customization.element.SerializedElement;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.util.rendering.text.TextFormattingUtils;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("PlaceholderParser global state")
 class WidgetTooltipTextTest {
 
     @Test
@@ -102,14 +101,11 @@ class WidgetTooltipTextTest {
     @Test
     void convertsFormattingProducedAtTheEndOfPlaceholderProcessingWithoutDecodingItsNewlines() {
         String placeholder = "{\"placeholder\":\"widget_tooltip_formatting_test\"}";
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
         long processorId = PlaceholderParser.addParsingProcessor(PlaceholderParser.ParsingProcessorTiming.AFTER_REPLACING_PLACEHOLDERS, value -> value.replace(placeholder, "%n%&aDynamic"));
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             assertEquals("%n%§aDynamic", WidgetTooltipText.replacePlaceholdersAndFormattingCodes(placeholder));
         } finally {
             PlaceholderParser.removeParsingProcessor(processorId);
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 

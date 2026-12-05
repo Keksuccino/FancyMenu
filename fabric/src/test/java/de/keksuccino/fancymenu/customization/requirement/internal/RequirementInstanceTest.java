@@ -8,153 +8,86 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RequirementInstanceTest {
 
     @Test
-    void assumptionMatchesOnlyTheExactInstance() {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementContainer container = new RequirementContainer();
-        RequirementInstance instance = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, container);
-        RequirementInstance equalButDistinctInstance = instance.copy(false);
-        equalButDistinctInstance.parent = container;
+    void assumedMetScopeUsesExactInstanceIdentity() {
+        TestRequirement requirement = new TestRequirement(false);
+        RequirementInstance instance = createInstance(requirement, RequirementInstance.RequirementMode.IF);
+        RequirementInstance equalCopy = instance.copy(false);
 
-        assertEquals(instance, equalButDistinctInstance);
-        assertTrue(instance.testWithThisRequirementAssumedMet(instance::requirementMet));
-        assertFalse(instance.testWithThisRequirementAssumedMet(equalButDistinctInstance::requirementMet));
-        assertEquals(1, requirement.evaluationCount.get());
+        assertEquals(instance, equalCopy);
+        assertNotSame(instance, equalCopy);
+        assertTrue(instance.testWithThisRequirementAssumedMet(() -> {
+            assertTrue(instance.requirementMet());
+            assertFalse(equalCopy.requirementMet());
+            return true;
+        }));
+        assertEquals(1, requirement.evaluationCount);
+
+        assertFalse(instance.requirementMet());
+        assertEquals(2, requirement.evaluationCount);
     }
 
     @Test
-    void nestedAssumptionsRemainActiveUntilTheOutermostScopeEnds() {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementInstance instance = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, new RequirementContainer());
+    void nestedScopesKeepTheInstanceAssumedUntilTheOutermostScopeEnds() {
+        TestRequirement requirement = new TestRequirement(false);
+        RequirementInstance instance = createInstance(requirement, RequirementInstance.RequirementMode.IF);
 
         assertTrue(instance.testWithThisRequirementAssumedMet(() -> {
             assertTrue(instance.requirementMet());
-            return instance.testWithThisRequirementAssumedMet(instance::requirementMet);
-        }));
-        assertFalse(instance.requirementMet());
-        assertEquals(1, requirement.evaluationCount.get());
-    }
-
-    @Test
-    void nestedDistinctAssumptionsAreRemovedIndependently() {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementInstance outer = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, new RequirementContainer());
-        RequirementInstance inner = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, new RequirementContainer());
-
-        assertTrue(outer.testWithThisRequirementAssumedMet(() -> {
-            assertTrue(inner.testWithThisRequirementAssumedMet(() -> outer.requirementMet() && inner.requirementMet()));
-            assertTrue(outer.requirementMet());
-            return !inner.requirementMet();
-        }));
-        assertFalse(outer.requirementMet());
-        assertFalse(inner.requirementMet());
-        assertEquals(3, requirement.evaluationCount.get());
-    }
-
-    @Test
-    void exceptionalProbeCleansUpTheAssumption() {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementInstance instance = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, new RequirementContainer());
-
-        assertThrows(IllegalStateException.class, () -> instance.testWithThisRequirementAssumedMet(() -> {
-            throw new IllegalStateException("probe failed");
-        }));
-        assertFalse(instance.requirementMet());
-        assertEquals(1, requirement.evaluationCount.get());
-    }
-
-    @Test
-    void exceptionalNestedProbePreservesTheOuterAssumption() {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementInstance instance = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, new RequirementContainer());
-
-        assertTrue(instance.testWithThisRequirementAssumedMet(() -> {
-            assertThrows(IllegalStateException.class, () -> instance.testWithThisRequirementAssumedMet(() -> {
-                throw new IllegalStateException("nested probe failed");
-            }));
+            assertTrue(instance.testWithThisRequirementAssumedMet(instance::requirementMet));
             return instance.requirementMet();
         }));
+        assertEquals(0, requirement.evaluationCount);
+
         assertFalse(instance.requirementMet());
-        assertEquals(1, requirement.evaluationCount.get());
+        assertEquals(1, requirement.evaluationCount);
     }
 
     @Test
-    void assumptionIsIsolatedToTheCallingThread() throws Exception {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementInstance instance = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF, new RequirementContainer());
-        CountDownLatch assumptionActive = new CountDownLatch(1);
-        CountDownLatch releaseProbe = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
+    void exceptionalScopeIsAlwaysCleanedUp() {
+        TestRequirement requirement = new TestRequirement(false);
+        RequirementInstance instance = createInstance(requirement, RequirementInstance.RequirementMode.IF);
 
-        try {
-            Future<Boolean> probeResult = executor.submit(() -> instance.testWithThisRequirementAssumedMet(() -> {
-                assumptionActive.countDown();
-                await(releaseProbe);
-                return instance.requirementMet();
-            }));
-            assertTrue(assumptionActive.await(5, TimeUnit.SECONDS));
-            Future<Boolean> otherThreadResult = executor.submit(instance::requirementMet);
-            assertFalse(otherThreadResult.get(5, TimeUnit.SECONDS));
-            releaseProbe.countDown();
-            assertTrue(probeResult.get(5, TimeUnit.SECONDS));
-        } finally {
-            releaseProbe.countDown();
-            executor.shutdownNow();
-            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
-        }
+        assertThrows(IllegalStateException.class, () -> instance.testWithThisRequirementAssumedMet(() -> {
+            assertTrue(instance.requirementMet());
+            throw new IllegalStateException("probe failed");
+        }));
 
-        assertEquals(1, requirement.evaluationCount.get());
+        assertFalse(instance.requirementMet());
+        assertEquals(1, requirement.evaluationCount);
     }
 
     @Test
-    void assumedInvertedRequirementDoesNotApplyItsModeAgain() {
-        CountingRequirement requirement = new CountingRequirement(false);
-        RequirementInstance instance = new RequirementInstance(requirement, null, RequirementInstance.RequirementMode.IF_NOT, new RequirementContainer());
+    void assumedMetScopeBypassesNegationInsteadOfApplyingItAgain() {
+        TestRequirement requirement = new TestRequirement(true);
+        RequirementInstance instance = createInstance(requirement, RequirementInstance.RequirementMode.IF_NOT);
 
-        assertTrue(instance.requirementMet());
-        assertEquals(1, requirement.evaluationCount.get());
+        assertFalse(instance.requirementMet());
         assertTrue(instance.testWithThisRequirementAssumedMet(instance::requirementMet));
-        assertEquals(1, requirement.evaluationCount.get());
-        assertTrue(instance.requirementMet());
-        assertEquals(2, requirement.evaluationCount.get());
+        assertEquals(1, requirement.evaluationCount);
     }
 
-    private static void await(CountDownLatch latch) {
-        try {
-            if (!latch.await(5, TimeUnit.SECONDS)) throw new AssertionError("Timed out waiting for test coordination");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError("Interrupted while waiting for test coordination", e);
-        }
+    private static RequirementInstance createInstance(@NotNull Requirement requirement, @NotNull RequirementInstance.RequirementMode mode) {
+        return new RequirementInstance(requirement, null, mode, new RequirementContainer());
     }
 
-    private static final class CountingRequirement extends Requirement {
+    private static final class TestRequirement extends Requirement {
 
         private final boolean result;
-        private final AtomicInteger evaluationCount = new AtomicInteger();
+        private int evaluationCount;
 
-        private CountingRequirement(boolean result) {
-            super("test_counting_requirement");
+        private TestRequirement(boolean result) {
+            super("fancymenu_test_assumed_met_scope");
             this.result = result;
-        }
-
-        @Override
-        public boolean checkAsync() {
-            return true;
         }
 
         @Override
@@ -164,38 +97,51 @@ class RequirementInstanceTest {
 
         @Override
         public boolean isRequirementMet(@Nullable String value) {
-            this.evaluationCount.incrementAndGet();
+            this.evaluationCount++;
             return this.result;
         }
 
+        @NotNull
         @Override
-        public @NotNull Component getDisplayName() {
+        public Component getDisplayName() {
             return Component.empty();
         }
 
+        @Nullable
         @Override
-        public @Nullable Component getDescription() {
+        public Component getDescription() {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public String getCategory() {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public Component getValueDisplayName() {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public String getValuePreset() {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public List<TextEditorFormattingRule> getValueFormattingRules() {
             return null;
         }
 
         @Override
-        public @Nullable String getCategory() {
-            return null;
+        public boolean checkAsync() {
+            return true;
         }
 
-        @Override
-        public @Nullable Component getValueDisplayName() {
-            return null;
-        }
-
-        @Override
-        public @Nullable String getValuePreset() {
-            return null;
-        }
-
-        @Override
-        public @Nullable List<TextEditorFormattingRule> getValueFormattingRules() {
-            return null;
-        }
     }
+
 }

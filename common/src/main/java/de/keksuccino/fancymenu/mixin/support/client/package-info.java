@@ -1,9 +1,6 @@
 /**
- * Runtime support used by FancyMenu's client mixins.
- *
- * <p>The {@code de.keksuccino.fancymenu.mixin.mixins.common} prefix is reserved by the Mixin configuration.
- * These classes must remain outside that prefix so Mixin does not reject them as direct class loads. Types and
- * members called by mixin bytecode must also remain public because that bytecode executes from transformed
- * {@code net.minecraft} classes.</p>
+ * Runtime helpers called by code merged into Minecraft client classes. This package must remain outside every package root owned by a Mixin configuration,
+ * because Mixin rejects direct loading of ordinary classes below those roots. Types and members used by mixins must remain public because their callers
+ * execute from transformed {@code net.minecraft} classes.
  */
 package de.keksuccino.fancymenu.mixin.support.client;

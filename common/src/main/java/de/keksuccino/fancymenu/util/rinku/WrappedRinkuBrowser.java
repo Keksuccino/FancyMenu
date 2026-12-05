@@ -141,7 +141,7 @@ public class WrappedRinkuBrowser extends AbstractWidget implements Closeable, Na
             long navigationGeneration = this.mainFrameNavigationGeneration.get();
             // Execute the JavaScript injection with a delay to ensure the page and message router are ready
             EXECUTOR.schedule(() -> {
-                if (!isApiInjectionCurrent(this.closed, this.mainFrameNavigationGeneration.get(), navigationGeneration)) return;
+                if (this.closed || this.mainFrameNavigationGeneration.get() != navigationGeneration) return;
                 try {
                     this.browser.executeJavaScript(ActionBridge.JAVASCRIPT_API, this.browser.getURL(), 0);
                     LOGGER.info("[FANCYMENU] JavaScript API injection completed for browser (ID: {})", this.getIdentifier());
@@ -611,10 +611,6 @@ public class WrappedRinkuBrowser extends AbstractWidget implements Closeable, Na
             BrowserLoadEventListenerManager.getInstance().unregisterAllListenersForBrowser(this.getIdentifier());
             this.browser.close();
         }
-    }
-
-    static boolean isApiInjectionCurrent(boolean closed, long currentNavigationGeneration, long scheduledNavigationGeneration) {
-        return !closed && currentNavigationGeneration == scheduledNavigationGeneration;
     }
 
     @Override

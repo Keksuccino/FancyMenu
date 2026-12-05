@@ -1,8 +1,8 @@
 package de.keksuccino.fancymenu.customization.element.elements;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.keksuccino.fancymenu.customization.element.elements.MarkdownSettingsTest.TestElement;
+import de.keksuccino.fancymenu.testing.TestLocalizations;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownLook;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownStyleOption;
@@ -10,11 +10,6 @@ import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownStyleO
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -22,7 +17,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -46,18 +40,10 @@ class MarkdownSettingsMenuTest {
     }
 
     @Test
-    void optionsWithoutAnEntryNeedTheUiFontThatElementsNeverDrawWith() throws IOException {
-        // The only options the menu leaves out are the ones for the smooth UI font
+    void optionsWithoutAnEntryAreTheOnesForTheUiFont() {
+        // Elements never draw their text with the smooth UI font, so the menu leaves its options out
         TestElement element = new TestElement();
         assertEquals(List.of(element.style().fullLineHeight), optionsWithoutEffect(element));
-
-        // An element that starts to draw its text with the UI font has to offer them
-        Path elements = repositoryRoot().resolve("common/src/main/java/de/keksuccino/fancymenu/customization/element/elements");
-        for (String source : List.of("text/v2/TextElement.java", "tooltip/TooltipElement.java")) {
-            String code = Files.readString(elements.resolve(source), StandardCharsets.UTF_8);
-            assertTrue(code.contains("MarkdownSettings"), source);
-            assertFalse(code.contains("setUIFontRenderingEnabled"), source);
-        }
     }
 
     @Test
@@ -91,7 +77,7 @@ class MarkdownSettingsMenuTest {
 
     @Test
     void everyTextOfTheMenuExistsInEnglish() throws IOException {
-        JsonObject english = readEnglishLocalizations();
+        JsonObject english = TestLocalizations.readEnglish();
         TestElement element = new TestElement();
         List<String> missing = new ArrayList<>();
 
@@ -136,16 +122,6 @@ class MarkdownSettingsMenuTest {
         List<MarkdownStyleOption<?>> options = new ArrayList<>();
         MarkdownSettingsMenu.WITHOUT_EFFECT_IN_ELEMENTS.forEach(option -> options.add(option.apply(element.style())));
         return options;
-    }
-
-    @NotNull
-    private static Path repositoryRoot() {
-        Path current = Path.of("").toAbsolutePath().normalize();
-        while (current != null) {
-            if (Files.isRegularFile(current.resolve("settings.gradle")) || Files.isRegularFile(current.resolve("settings.gradle.kts"))) return current;
-            current = current.getParent();
-        }
-        throw new IllegalStateException("Repository root not found");
     }
 
     private static void requireKey(@NotNull JsonObject english, @NotNull String key, @NotNull List<String> missing) {
@@ -193,13 +169,6 @@ class MarkdownSettingsMenuTest {
                 String described = identifier;
                 assertTrue(identifiers.add(identifier), () -> described + " stands twice in " + menuName);
             }
-        }
-    }
-
-    private static JsonObject readEnglishLocalizations() throws IOException {
-        try (InputStream stream = MarkdownSettingsMenuTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
         }
     }
 

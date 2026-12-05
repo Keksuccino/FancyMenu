@@ -179,7 +179,7 @@ public class KeyframeManagerScreen extends Screen {
     protected boolean correctGuiScaleAboveParentScale() {
         Window window = Minecraft.getInstance().getWindow();
         double parentScale = this.resolveParentGuiScale(window);
-        if (!AnimationPreviewScalePolicy.shouldCorrectManagerScale(WindowHandler.getGuiScale(), parentScale)) return false;
+        if (WindowHandler.getGuiScale() <= parentScale) return false;
         WindowHandler.setGuiScale(parentScale);
         this.resize(window.getGuiScaledWidth(), window.getGuiScaledHeight());
         return true;
@@ -202,23 +202,35 @@ public class KeyframeManagerScreen extends Screen {
     }
 
     protected int resolveParentViewportWidth(@NotNull Window window) {
-        if (this.hasInitialFramebufferSize(window)) return this.initialParentViewportWidth;
-        return AnimationPreviewScalePolicy.calculateViewportDimension(window.getWidth(), this.resolveParentGuiScale(window));
+        if ((window.getWidth() == this.initialFramebufferWidth) && (window.getHeight() == this.initialFramebufferHeight)) return this.initialParentViewportWidth;
+        return Math.max(1, (int)Math.ceil((double)window.getWidth() / this.resolveParentGuiScale(window)));
     }
 
     protected int resolveParentViewportHeight(@NotNull Window window) {
-        if (this.hasInitialFramebufferSize(window)) return this.initialParentViewportHeight;
-        return AnimationPreviewScalePolicy.calculateViewportDimension(window.getHeight(), this.resolveParentGuiScale(window));
+        if ((window.getWidth() == this.initialFramebufferWidth) && (window.getHeight() == this.initialFramebufferHeight)) return this.initialParentViewportHeight;
+        return Math.max(1, (int)Math.ceil((double)window.getHeight() / this.resolveParentGuiScale(window)));
     }
 
     protected double resolveParentGuiScale(@NotNull Window window) {
-        if (this.hasInitialFramebufferSize(window)) return this.initialParentGuiScale;
-        double defaultScale = window.calculateScale(Minecraft.getInstance().options.guiScale().get(), Minecraft.getInstance().options.forceUnicodeFont().get());
-        return AnimationPreviewScalePolicy.resolveParentGuiScale(window.getWidth(), window.getHeight(), defaultScale, this.parentEditor.layout.forcedScale, this.parentEditor.layout.autoScalingWidth, this.parentEditor.layout.autoScalingHeight);
-    }
+        if ((window.getWidth() == this.initialFramebufferWidth) && (window.getHeight() == this.initialFramebufferHeight)) return this.initialParentGuiScale;
+        double currentScale = window.calculateScale(Minecraft.getInstance().options.guiScale().get(), Minecraft.getInstance().options.forceUnicodeFont().get());
 
-    protected boolean hasInitialFramebufferSize(@NotNull Window window) {
-        return (window.getWidth() == this.initialFramebufferWidth) && (window.getHeight() == this.initialFramebufferHeight);
+        if (this.parentEditor.layout.forcedScale != 0) {
+            currentScale = this.parentEditor.layout.forcedScale;
+            if (currentScale <= 0.0D) currentScale = 1.0D;
+        }
+
+        if ((this.parentEditor.layout.autoScalingWidth != 0) && (this.parentEditor.layout.autoScalingHeight != 0)) {
+            int viewportWidth = (int)Math.ceil((double)window.getWidth() / currentScale);
+            int viewportHeight = (int)Math.ceil((double)window.getHeight() / currentScale);
+            double guiWidth = (double)viewportWidth * currentScale;
+            double guiHeight = (double)viewportHeight * currentScale;
+            double newScaleX = (guiWidth / (double)this.parentEditor.layout.autoScalingWidth) * currentScale;
+            double newScaleY = (guiHeight / (double)this.parentEditor.layout.autoScalingHeight) * currentScale;
+            currentScale = Math.min(newScaleX, newScaleY);
+            if (!Double.isFinite(currentScale) || (currentScale <= 0.0D)) currentScale = 1.0D;
+        }
+        return currentScale;
     }
 
     @Override

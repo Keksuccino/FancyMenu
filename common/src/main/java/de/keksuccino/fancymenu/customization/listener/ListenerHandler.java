@@ -19,7 +19,7 @@ public class ListenerHandler {
     public static boolean canRegisterListeners = true;
     private static boolean initialized = false;
 
-    public static void init() {
+    public static synchronized void init() {
         if (!initialized) {
             readFromFile();
         }

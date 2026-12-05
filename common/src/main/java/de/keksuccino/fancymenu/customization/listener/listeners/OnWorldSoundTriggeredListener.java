@@ -16,11 +16,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 public class OnWorldSoundTriggeredListener extends AbstractListener {
-
-    private final Consumer<Boolean> soundSubscriptionController;
 
     @Nullable
     private String cachedSoundIdentifier;
@@ -38,12 +35,7 @@ public class OnWorldSoundTriggeredListener extends AbstractListener {
     private String cachedSoundOriginDirectionFromPlayer;
 
     public OnWorldSoundTriggeredListener() {
-        this(OnWorldSoundTriggeredListener::setSoundEngineSubscription);
-    }
-
-    OnWorldSoundTriggeredListener(@NotNull Consumer<Boolean> soundSubscriptionController) {
         super("world_sound_triggered");
-        this.soundSubscriptionController = soundSubscriptionController;
     }
 
     public void onWorldSoundTriggered(@NotNull SoundInstance sound, @Nullable Component subtitle, float audibleRange) {
@@ -79,12 +71,12 @@ public class OnWorldSoundTriggeredListener extends AbstractListener {
 
     @Override
     protected void onActivated() {
-        this.soundSubscriptionController.accept(true);
+        this.setSoundEngineSubscription(true);
     }
 
     @Override
     protected void onDeactivated() {
-        this.soundSubscriptionController.accept(false);
+        this.setSoundEngineSubscription(false);
         this.cachedSoundIdentifier = null;
         this.cachedSoundDisplayName = null;
         this.cachedSoundOriginPosX = null;
@@ -162,7 +154,7 @@ public class OnWorldSoundTriggeredListener extends AbstractListener {
         return normalized;
     }
 
-    private static void setSoundEngineSubscription(boolean active) {
+    private void setSoundEngineSubscription(boolean active) {
         if (Minecraft.getInstance().getSoundManager() instanceof WorldSoundListenerController controller) {
             controller.fancymenu$setWorldSoundListenerActive(active);
         }

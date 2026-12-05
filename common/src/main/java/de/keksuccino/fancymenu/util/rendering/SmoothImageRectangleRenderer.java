@@ -71,7 +71,7 @@ public final class SmoothImageRectangleRenderer {
 
     public static void renderSmoothImageRectScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageRect(graphics, texture, rect.x(), rect.y(), rect.width(), rect.height(), cornerRadius * transform.scale(), color, partial);
     }
 
@@ -81,7 +81,7 @@ public final class SmoothImageRectangleRenderer {
 
     public static void renderSmoothImageRectScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float uOffset, float vOffset, float uWidth, float vHeight, float textureWidth, float textureHeight, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageRect(graphics, texture, rect.x(), rect.y(), rect.width(), rect.height(), uOffset, vOffset, uWidth, vHeight, textureWidth, textureHeight, cornerRadius * transform.scale(), color, partial);
     }
 
@@ -91,7 +91,7 @@ public final class SmoothImageRectangleRenderer {
 
     public static void renderSmoothImageRectRoundTopCornersScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageRectRoundTopCorners(graphics, texture, rect.x(), rect.y(), rect.width(), rect.height(), cornerRadius * transform.scale(), color, partial);
     }
 
@@ -101,7 +101,7 @@ public final class SmoothImageRectangleRenderer {
 
     public static void renderSmoothImageRectRoundBottomCornersScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float cornerRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageRectRoundBottomCorners(graphics, texture, rect.x(), rect.y(), rect.width(), rect.height(), cornerRadius * transform.scale(), color, partial);
     }
 
@@ -111,7 +111,7 @@ public final class SmoothImageRectangleRenderer {
 
     public static void renderSmoothImageRectRoundAllCornersScaled(@Nonnull GuiGraphics graphics, @Nonnull Identifier texture, float x, float y, float width, float height, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, int color, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect rect = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea rect = transform.transformArea(x, y, width, height);
         renderSmoothImageRectRoundAllCorners(
                 graphics,
                 texture,

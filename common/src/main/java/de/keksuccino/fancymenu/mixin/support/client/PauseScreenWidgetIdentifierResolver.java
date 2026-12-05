@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.mixin.support.client;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class PauseScreenWidgetIdentifierResolver {
 
@@ -8,13 +9,16 @@ public final class PauseScreenWidgetIdentifierResolver {
     }
 
     /**
-     * Vanilla replaces the standalone feedback buttons with submenu and server-link variants in some pause-menu layouts.
-     * The replacements must inherit the standalone identifiers unless both variants coexist, otherwise saved widget customizations stop matching.
-     * Player Reporting takes the LAN button's place outside of unpublished singleplayer worlds, but has its own identifier, so both can be customized separately.
-     * {@link de.keksuccino.fancymenu.customization.widget.identification.WidgetIdentifierMigration} upgrades layouts that still use the shared one.
+     * Resolves the stable FancyMenu identifier of a Pause screen widget by the translation key of its message.
+     *
+     * <p>Vanilla replaces the standalone feedback buttons with submenu and server-link variants in some pause-menu layouts.
+     * The replacements must inherit the standalone identifiers unless both variants coexist, otherwise saved widget customizations stop matching.</p>
+     *
+     * <p>Player Reporting has its own identifier, also on Minecraft versions where it takes the LAN button's place outside of unpublished singleplayer worlds,
+     * so layouts behave the same on every version. {@link de.keksuccino.fancymenu.customization.widget.identification.WidgetIdentifierMigration} upgrades layouts that still use the LAN identifier for it.</p>
      */
     @Nullable
-    public static String resolve(String translationKey, boolean hasSendFeedbackButton, boolean hasReportBugsButton) {
+    public static String resolve(@NotNull String translationKey, boolean hasSendFeedbackButton, boolean hasReportBugsButton) {
         return switch (translationKey) {
             case "menu.game" -> "pause_title_widget";
             case "menu.returnToGame" -> "pause_return_to_game_button";

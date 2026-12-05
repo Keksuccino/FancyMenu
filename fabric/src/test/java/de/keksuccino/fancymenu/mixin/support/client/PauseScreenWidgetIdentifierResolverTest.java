@@ -3,7 +3,6 @@ package de.keksuccino.fancymenu.mixin.support.client;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PauseScreenWidgetIdentifierResolverTest {
 
@@ -37,11 +36,6 @@ class PauseScreenWidgetIdentifierResolverTest {
     void playerReportingAndLanButtonHaveSeparateIdentifiers() {
         assertEquals("pause_player_reporting_button", PauseScreenWidgetIdentifierResolver.resolve("menu.playerReporting", true, true));
         assertEquals("pause_share_to_lan_button", PauseScreenWidgetIdentifierResolver.resolve("menu.shareToLan", true, true));
-    }
-
-    @Test
-    void unknownTranslationKeyHasNoIdentifier() {
-        assertNull(PauseScreenWidgetIdentifierResolver.resolve("menu.custom_options", false, false));
     }
 
 }

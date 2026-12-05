@@ -2,15 +2,17 @@ package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.keksuccino.fancymenu.mixin.support.client.CenteredIconButtonLabelResolver;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(SpriteIconButton.CenteredIcon.class)
@@ -26,11 +28,9 @@ public abstract class MixinSpriteIconButton_CenteredIcon extends Button {
      */
     @WrapOperation(method = "renderContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/SpriteIconButton$CenteredIcon;renderSprite(Lnet/minecraft/client/gui/GuiGraphics;II)V"))
     private void wrap_renderSprite_in_renderContents_FancyMenu(SpriteIconButton.CenteredIcon instance, GuiGraphics graphics, int x, int y, Operation<Void> original) {
-        CustomizableWidget widget = (CustomizableWidget)this;
-        Component customLabel = CenteredIconButtonLabelResolver.selectCustomLabel(widget.getCustomLabelFancyMenu(), widget.getHoverLabelFancyMenu(), this.isHoveredOrFocused(), this.visible, this.active);
+        Component customLabel = this.getCustomLabelToRender_FancyMenu();
         if (customLabel != null) {
-            Component activeLabel = this.active ? this.getMessage() : customLabel;
-            Component renderedLabel = CenteredIconButtonLabelResolver.resolveRenderedLabel(customLabel, activeLabel, this.active);
+            Component renderedLabel = this.active ? this.getMessage() : AbstractWidget.WithInactiveMessage.defaultInactiveMessage(customLabel);
             this.renderScrollingStringOverContents(graphics.textRendererForWidget(this, GuiGraphics.HoveredTextEffects.NONE), renderedLabel, 2);
             return;
         }
@@ -40,6 +40,15 @@ public abstract class MixinSpriteIconButton_CenteredIcon extends Button {
         RenderingUtils.setShaderColor(graphics, ARGB.white(this.alpha));
         original.call(instance, graphics, x, y);
         RenderingUtils.setShaderColor(graphics, previousColor);
+    }
+
+    @Unique
+    @Nullable
+    private Component getCustomLabelToRender_FancyMenu() {
+        CustomizableWidget widget = (CustomizableWidget)this;
+        Component hoverLabel = widget.getHoverLabelFancyMenu();
+        if (hoverLabel != null && this.isHoveredOrFocused() && this.visible && this.active) return hoverLabel;
+        return widget.getCustomLabelFancyMenu();
     }
 
 }

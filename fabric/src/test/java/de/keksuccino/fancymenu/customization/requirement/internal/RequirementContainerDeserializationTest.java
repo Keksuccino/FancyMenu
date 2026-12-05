@@ -123,5 +123,7 @@ class RequirementContainerDeserializationTest {
         public @Nullable List<TextEditorFormattingRule> getValueFormattingRules() {
             return null;
         }
+
     }
+
 }

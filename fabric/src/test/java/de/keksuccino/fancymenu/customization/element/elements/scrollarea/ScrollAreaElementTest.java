@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.element.elements.scrollarea;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementSpaceInputListener;
 import de.keksuccino.fancymenu.customization.element.SerializedElement;
@@ -13,6 +12,7 @@ import de.keksuccino.fancymenu.customization.element.scrolling.ScrollBarVisibili
 import de.keksuccino.fancymenu.customization.element.scrolling.ScrollDirection;
 import de.keksuccino.fancymenu.customization.element.scrolling.ScrollSnapMode;
 import de.keksuccino.fancymenu.customization.element.scrolling.ScrollStartPosition;
+import de.keksuccino.fancymenu.testing.TestLocalizations;
 import de.keksuccino.fancymenu.util.properties.Property;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -21,9 +21,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -63,11 +60,7 @@ class ScrollAreaElementTest {
 
     @Test
     void everySettingHasANameInTheEnglishLanguageFile() throws IOException {
-        JsonObject english;
-        try (InputStream stream = ScrollAreaElementTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            english = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
+        JsonObject english = TestLocalizations.readEnglish();
         ScrollAreaElement area = BUILDER.buildDefaultInstance();
         for (Property<?> property : area.getProperties()) {
             assertTrue(english.has(property.getContextMenuEntryLocalizationKeyBase()), property::getKey);

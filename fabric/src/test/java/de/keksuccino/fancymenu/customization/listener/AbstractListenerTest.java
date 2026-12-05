@@ -147,6 +147,7 @@ class AbstractListenerTest {
         public @NotNull List<Component> getDescription() {
             return List.of();
         }
+
     }
 
     private static final class RunnableExecutable implements Executable {
@@ -177,5 +178,7 @@ class AbstractListenerTest {
         public @NotNull PropertyContainer serialize() {
             return new PropertyContainer("test_executable");
         }
+
     }
+
 }

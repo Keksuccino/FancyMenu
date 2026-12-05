@@ -68,12 +68,12 @@ final class GuiPoseTransformUtil {
      */
     record PoseTransform(float scale, float translationX, float translationY, float m00, float m01, float m10, float m11, RenderRotationUtil.Rotation2D rotation) {
 
-        TransformedRect transformRect(float x, float y, float width, float height) {
+        TransformedArea transformArea(float x, float y, float width, float height) {
             float transformedWidth = width * this.scale;
             float transformedHeight = height * this.scale;
             float centerX = this.transformPositionX(x + (width * 0.5F), y + (height * 0.5F));
             float centerY = this.transformPositionY(x + (width * 0.5F), y + (height * 0.5F));
-            return new TransformedRect(
+            return new TransformedArea(
                     centerX - (transformedWidth * 0.5F),
                     centerY - (transformedHeight * 0.5F),
                     transformedWidth,
@@ -90,6 +90,6 @@ final class GuiPoseTransformUtil {
         }
     }
 
-    record TransformedRect(float x, float y, float width, float height) {
+    record TransformedArea(float x, float y, float width, float height) {
     }
 }

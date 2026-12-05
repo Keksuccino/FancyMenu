@@ -49,7 +49,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float blurRadius, float cornerRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         renderBlurArea(graphics, area.x(), area.y(), area.width(), area.height(), blurRadius * transform.scale(), cornerRadius * transform.scale(), tint, partial);
     }
 
@@ -62,7 +62,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaRoundTopCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float blurRadius, float cornerRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         renderBlurAreaRoundTopCorners(graphics, area.x(), area.y(), area.width(), area.height(), blurRadius * transform.scale(), cornerRadius * transform.scale(), tint, partial);
     }
 
@@ -75,7 +75,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaRoundBottomCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float blurRadius, float cornerRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         renderBlurAreaRoundBottomCorners(graphics, area.x(), area.y(), area.width(), area.height(), blurRadius * transform.scale(), cornerRadius * transform.scale(), tint, partial);
     }
 
@@ -97,7 +97,7 @@ public final class GuiBlurRenderer {
      */
     public static void renderBlurAreaRoundAllCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float blurRadius, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, @Nonnull DrawableColor tint, float opacity, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         float scale = transform.scale();
         CornerRadii cornerRadii = CornerRadii.of(topLeftRadius * scale, topRightRadius * scale, bottomRightRadius * scale, bottomLeftRadius * scale);
         queueBlurArea(graphics, new BlurArea(area.x(), area.y(), area.width(), area.height(), blurRadius * scale, cornerRadii, SHAPE_TYPE_ROUNDED_RECT, 2.0F, tint, 0.0F, DrawableColor.FULLY_TRANSPARENT, opacity));
@@ -126,7 +126,7 @@ public final class GuiBlurRenderer {
      */
     public static void renderBlurAreaCircleScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float blurRadius, float roundness, @Nonnull DrawableColor tint, float opacity, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         queueBlurArea(graphics, new BlurArea(area.x(), area.y(), area.width(), area.height(), blurRadius * transform.scale(), CornerRadii.uniform(0.0F), SHAPE_TYPE_SUPERELLIPSE, clampRoundness(roundness), tint, 0.0F, DrawableColor.FULLY_TRANSPARENT, opacity));
     }
 
@@ -148,7 +148,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaWithIntensityScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float baseBlurRadius, float cornerRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         renderBlurAreaWithIntensity(graphics, area.x(), area.y(), area.width(), area.height(), baseBlurRadius * transform.scale(), cornerRadius * transform.scale(), tint, partial);
     }
 
@@ -161,7 +161,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaWithIntensityRoundTopCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float baseBlurRadius, float cornerRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         renderBlurAreaWithIntensityRoundTopCorners(graphics, area.x(), area.y(), area.width(), area.height(), baseBlurRadius * transform.scale(), cornerRadius * transform.scale(), tint, partial);
     }
 
@@ -174,7 +174,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaWithIntensityRoundBottomCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float baseBlurRadius, float cornerRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         renderBlurAreaWithIntensityRoundBottomCorners(graphics, area.x(), area.y(), area.width(), area.height(), baseBlurRadius * transform.scale(), cornerRadius * transform.scale(), tint, partial);
     }
 
@@ -187,7 +187,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaWithIntensityRoundAllCornersScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float baseBlurRadius, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, @Nonnull DrawableColor tint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         float scale = transform.scale();
         renderBlurAreaWithIntensityRoundAllCorners(graphics, area.x(), area.y(), area.width(), area.height(), baseBlurRadius * scale, topLeftRadius * scale, topRightRadius * scale, bottomRightRadius * scale, bottomLeftRadius * scale, tint, partial);
     }
@@ -205,7 +205,7 @@ public final class GuiBlurRenderer {
 
     public static void renderBlurAreaWithIntensityAndHeaderScaled(@Nonnull GuiGraphics graphics, float x, float y, float width, float height, float baseBlurRadius, float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius, @Nonnull DrawableColor tint, float headerHeight, @Nonnull DrawableColor headerTint, float partial) {
         GuiPoseTransformUtil.PoseTransform transform = GuiPoseTransformUtil.resolve(graphics);
-        GuiPoseTransformUtil.TransformedRect area = transform.transformRect(x, y, width, height);
+        GuiPoseTransformUtil.TransformedArea area = transform.transformArea(x, y, width, height);
         float scale = transform.scale();
         renderBlurAreaWithIntensityAndHeader(graphics, area.x(), area.y(), area.width(), area.height(), baseBlurRadius * scale, topLeftRadius * scale, topRightRadius * scale, bottomRightRadius * scale, bottomLeftRadius * scale, tint, headerHeight * scale, headerTint, partial);
     }

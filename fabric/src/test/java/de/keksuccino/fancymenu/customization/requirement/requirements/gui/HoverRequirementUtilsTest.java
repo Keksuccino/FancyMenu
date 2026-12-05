@@ -126,6 +126,7 @@ class HoverRequirementUtilsTest {
         public @Nullable List<TextEditorFormattingRule> getValueFormattingRules() {
             return null;
         }
+
     }
 
     private static final class TestHoverRequirement extends ConstantRequirement {
@@ -152,6 +153,7 @@ class HoverRequirementUtilsTest {
             TestElement element = this.elementsByIdentifier.get(value);
             return (element != null) && HoverRequirementUtils.isElementHovered(element, 5, 5, currentInstance);
         }
+
     }
 
     private static final class TestElement extends AbstractElement {
@@ -195,5 +197,7 @@ class HoverRequirementUtilsTest {
         public int getAbsoluteHeight() {
             return 10;
         }
+
     }
+
 }

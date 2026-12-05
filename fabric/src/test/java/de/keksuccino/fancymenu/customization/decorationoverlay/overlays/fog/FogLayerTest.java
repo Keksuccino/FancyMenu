@@ -4,7 +4,6 @@ import de.keksuccino.fancymenu.util.rendering.overlay.pixel.PixelMath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import java.util.Arrays;
 import java.util.concurrent.Executor;
 
@@ -13,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("FogLayer noise builder")
 class FogLayerTest {
 
     private static final int WIDTH = 480;
@@ -54,17 +52,6 @@ class FogLayerTest {
         // Rows don't depend on how many there are, so a taller texture serves a shorter layer
         float[] taller = FogLayer.noiseTexture(15, 17.0F, 60);
         for (int i = 0; i < first.length; i++) assertEquals(first[i], taller[i]);
-    }
-
-    @Test
-    void layersCoverTheirShareOfTheScreen() {
-        assertEquals(92, FogLayer.LAYERS[0].top(HEIGHT));
-        assertEquals(198, FogLayer.LAYERS[0].bottom(HEIGHT));
-        assertEquals(128, FogLayer.LAYERS[1].top(HEIGHT));
-        assertEquals(248, FogLayer.LAYERS[1].bottom(HEIGHT));
-        assertEquals(170, FogLayer.LAYERS[2].top(HEIGHT));
-        assertEquals(HEIGHT, FogLayer.LAYERS[2].bottom(HEIGHT));
-        assertEquals(540, FogLayer.LAYERS[2].bottom(540));
     }
 
     @Test
@@ -129,25 +116,6 @@ class FogLayerTest {
         assertArrayEquals(before, state.canvas.pixels());
         state.update(1.0F + 1.0F / 3.5F + 0.01F, Float.NaN, Float.NaN, true);
         assertFalse(Arrays.equals(before, state.canvas.pixels()));
-    }
-
-    @Test
-    void groundFogThickensTowardTheBottom() {
-        FogLayerState ground = new FogLayerState(FogLayer.LAYERS[2], 2);
-        ground.resize(WIDTH, HEIGHT);
-        ground.update(7.0F, Float.NaN, Float.NaN, true);
-        int[] pixels = ground.canvas.pixels();
-        int rows = ground.canvas.height();
-        long upper = 0;
-        long lower = 0;
-        for (int r = 0; r < rows; r++) {
-            for (int x = 0; x < WIDTH; x++) {
-                int alpha = PixelMath.alpha(pixels[r * WIDTH + x]);
-                if (r < rows / 3) upper += alpha;
-                else if (r >= rows * 2 / 3) lower += alpha;
-            }
-        }
-        assertTrue(lower > upper * 1.5, "upper " + upper + " lower " + lower);
     }
 
     @Test

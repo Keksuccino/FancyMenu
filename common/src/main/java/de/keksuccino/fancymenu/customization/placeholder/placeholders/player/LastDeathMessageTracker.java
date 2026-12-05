@@ -6,8 +6,6 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Function;
-
 /**
  * Stores the last local-player death message independently of the optional player-death listener.
  * Both forms are captured at death time so later language or connection/registry changes cannot alter the placeholder's historical value.
@@ -20,18 +18,14 @@ public final class LastDeathMessageTracker {
     private LastDeathMessageTracker() {
     }
 
-    public static void record(@Nullable Component deathMessage) {
-        record(deathMessage, LastDeathMessageTracker::serialize);
-    }
-
-    static synchronized void record(@Nullable Component deathMessage, @NotNull Function<Component, String> serializer) {
+    public static synchronized void record(@Nullable Component deathMessage) {
         if (deathMessage == null) {
             cachedPlainText = null;
             cachedJson = null;
             return;
         }
         cachedPlainText = deathMessage.getString();
-        cachedJson = serializer.apply(deathMessage);
+        cachedJson = serialize(deathMessage);
     }
 
     @Nullable
