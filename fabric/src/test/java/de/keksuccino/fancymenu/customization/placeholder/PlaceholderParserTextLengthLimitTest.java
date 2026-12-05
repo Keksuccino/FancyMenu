@@ -1,14 +1,14 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
 import de.keksuccino.fancymenu.testing.TestLanguage;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorWindowBody;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashMap;
 import java.util.List;
@@ -27,24 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Texts and values of nested placeholders of up to {@link PlaceholderParser#MAX_TEXT_LENGTH} characters get parsed, longer ones get answered
  * with the translated error text, unless they get parsed without length limit. Texts of the maximum length still fit into every cache they go through.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserTextLengthLimitTest {
 
     /** How many texts of the maximum length every cache has to hold at once, so layouts with several long texts don't recompute them every frame. */
     private static final int LONG_TEXTS_PER_CACHE = 8;
 
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterEach
-    void restoreCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
-    }
 
     @Test
     void textOfExactlyTheMaximumLengthGetsParsed() {

@@ -3,7 +3,7 @@ package de.keksuccino.fancymenu.mixin.mixins.common.client;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
-import de.keksuccino.fancymenu.customization.gameintro.GameIntroStartupController;
+import de.keksuccino.fancymenu.customization.gameintro.GameIntroHandler;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayer;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler;
 import de.keksuccino.fancymenu.events.screen.InitOrResizeScreenCompletedEvent;
@@ -48,7 +48,7 @@ public abstract class MixinLoadingOverlay {
 	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;init(Lnet/minecraft/client/Minecraft;II)V"))
 	private void wrap_init_FancyMenu(Screen instance, Minecraft mc, int width, int height, Operation<Void> original) {
 
-		if (GameIntroStartupController.tryStartIntro(instance)) return;
+		if (GameIntroHandler.tryStartIntro(instance)) return;
 
 		ScreenCustomization.setIsNewMenu(true);
 

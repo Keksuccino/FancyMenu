@@ -85,7 +85,7 @@ public class Mp4Video implements IVideo {
     protected final Object playerInitLock = new Object();
     /** Notices full playthroughs, also when another user of this shared video makes it loop. **/
     protected final PlaybackLoopTracker loopTracker = new PlaybackLoopTracker();
-    protected final Mp4VideoDeferredReleaseTracker deferredReleaseTracker = new Mp4VideoDeferredReleaseTracker();
+    protected final DeferredPlayerReleaseController<Object> closeReleaseController = new DeferredPlayerReleaseController<>();
 
     @NotNull
     public static Mp4Video location(@NotNull ResourceLocation location) {
@@ -286,6 +286,12 @@ public class Mp4Video implements IVideo {
             this.queuePlayerInitializationTask();
             return;
         }
+        if (!this.playRequested || Mp4VideoSoundEngineReloadHandler.isSoundEngineReloading()) return;
+        boolean openAlReady = this.isOpenAlReadyForPlayerCreation();
+        // The first sound reload creates Minecraft's OpenAL capabilities. Calling Watermedia's ALEngine before that
+        // point permanently poisons LWJGL's write-once capability holder, so initial unavailability must stay retryable.
+        if (!openAlReady && !Mp4VideoSoundEngineReloadHandler.hasSoundEngineReloadCompleted()) return;
+        if (this.mediaPlayer != null) return;
         Object cachedMrl = this.mrl;
         if (cachedMrl == null) return;
         if (WatermediaReflectionBridge.isMrlResolving(cachedMrl)) return;
@@ -293,17 +299,9 @@ public class Mp4Video implements IVideo {
             this.fail("Cannot create MP4 video player because Watermedia MRL is in error state", null);
             return;
         }
-        if (!this.playRequested || this.mediaPlayer != null || Mp4VideoSoundEngineReloadHandler.isSoundEngineReloading()) return;
-        boolean openAlReady = this.isOpenAlReadyForPlayerCreation();
-        Mp4VideoSoundLifecyclePolicy.PlayerCreationMode creationMode = Mp4VideoSoundLifecyclePolicy.determinePlayerCreationMode(this.closed, this.playRequested, this.mediaPlayer != null, Mp4VideoSoundEngineReloadHandler.isSoundEngineReloading(), openAlReady, Mp4VideoSoundEngineReloadHandler.hasSoundEngineReloadCompleted());
-        // WaterMedia's first OpenAL access must not happen until Minecraft owns a live context. If sound startup fails,
-        // the completed reload permits video-only playback instead of waiting forever for an unavailable audio engine.
-        if (creationMode == Mp4VideoSoundLifecyclePolicy.PlayerCreationMode.NONE) return;
         synchronized (this.playerInitLock) {
-            openAlReady = this.isOpenAlReadyForPlayerCreation();
-            creationMode = Mp4VideoSoundLifecyclePolicy.determinePlayerCreationMode(this.closed, this.playRequested, this.mediaPlayer != null, Mp4VideoSoundEngineReloadHandler.isSoundEngineReloading(), openAlReady, Mp4VideoSoundEngineReloadHandler.hasSoundEngineReloadCompleted());
-            if (creationMode == Mp4VideoSoundLifecyclePolicy.PlayerCreationMode.NONE) return;
-            Object createdPlayer = WatermediaReflectionBridge.createPlayer(cachedMrl, Thread.currentThread(), Minecraft.getInstance()::execute, true, creationMode.isAudioEnabled());
+            if (this.mediaPlayer != null || this.closed) return;
+            Object createdPlayer = WatermediaReflectionBridge.createPlayer(cachedMrl, Thread.currentThread(), Minecraft.getInstance()::execute, true, openAlReady);
             if (createdPlayer == null) {
                 this.fail("Failed to create Watermedia media player for MP4 video source", null);
                 return;
@@ -657,8 +655,8 @@ public class Mp4Video implements IVideo {
     @Override
     public void close() {
         Object cachedPlayer;
-        long closeReleaseVersion;
-        boolean releaseForShutdown;
+        boolean deferPlayerRelease = false;
+        long closeReleaseVersion = -1L;
         synchronized (this.playerInitLock) {
             if (this.closed) return;
             this.stopRequestVersion++;
@@ -673,30 +671,24 @@ public class Mp4Video implements IVideo {
             cachedPlayer = this.mediaPlayer;
             this.mediaPlayer = null;
             this.mrl = null;
-            // No later client tick is guaranteed once shutdown starts, so the normal future-tick release sequence could never execute.
-            // Shutdown can also begin between the global-state check and tracker registration; ownership then stays on this close call.
-            // Deciding this under the player lock keeps sound-engine reloads from claiming a player that this close call releases itself.
-            releaseForShutdown = (cachedPlayer != null) && (ClientShutdownHandler.isShuttingDown() || !WatermediaDeferredPlayerReleaseTracker.track(cachedPlayer));
-            closeReleaseVersion = this.deferredReleaseTracker.schedule(releaseForShutdown ? null : cachedPlayer);
             if (cachedPlayer != null) {
-                try {
-                    WatermediaReflectionBridge.playerPause(cachedPlayer, true);
-                } catch (RuntimeException | Error throwable) {
-                    // The ownership tracker still guarantees a later release even if pausing a broken player fails.
-                    LOGGER.warn("[FANCYMENU] Failed to pause WaterMedia player while closing; deferred cleanup will still release it. source: {}", this.resolveVideoSourceForListener(), throwable);
-                }
+                WatermediaReflectionBridge.playerPause(cachedPlayer, true);
+                // No later client tick is guaranteed once shutdown starts, so the normal future-tick release sequence could never execute.
+                // The tracker refuses players once its shutdown began, which can happen between the global-state check and the registration.
+                deferPlayerRelease = !ClientShutdownHandler.isShuttingDown() && WatermediaDeferredPlayerReleaseTracker.track(cachedPlayer);
+                if (deferPlayerRelease) closeReleaseVersion = this.closeReleaseController.schedule(cachedPlayer);
             }
         }
-        if (releaseForShutdown) {
-            WatermediaReflectionBridge.playerStop(cachedPlayer);
-            WatermediaReflectionBridge.playerReleaseForShutdown(cachedPlayer);
-            Mp4VideoSoundEngineReloadHandler.unregister(this);
-        } else if (cachedPlayer != null) {
-            // FFmpeg can still enqueue render-thread upload tasks right after stop.
-            // Run stop/release in a deferred sequence so queued uploads can drain first.
-            this.queueDeferredHardStopAndReleaseForClose(cachedPlayer, closeReleaseVersion, HARD_STOP_DEFER_TICKS);
-        } else {
-            Mp4VideoSoundEngineReloadHandler.unregister(this);
+        if (cachedPlayer != null) {
+            if (deferPlayerRelease) {
+                // FFmpeg can still enqueue render-thread upload tasks right after stop.
+                // Run stop/release in a deferred sequence so queued uploads can drain first.
+                this.queueDeferredHardStopAndReleaseForClose(cachedPlayer, closeReleaseVersion, HARD_STOP_DEFER_TICKS);
+            } else {
+                // Ownership stays on this close call, because neither a deferred release nor the tracker shutdown will release this player.
+                WatermediaReflectionBridge.playerStop(cachedPlayer);
+                WatermediaReflectionBridge.playerReleaseForShutdown(cachedPlayer);
+            }
         }
         try {
             Minecraft.getInstance().getTextureManager().release(this.frameLocation);
@@ -768,88 +760,50 @@ public class Mp4Video implements IVideo {
         try {
             return ALUtils.isOpenAlReady();
         } catch (RuntimeException ignored) {
-            // Early PRE_CLIENT_TICK work can precede Melody's SoundManager accessor becoming available.
+            // A very early PRE_CLIENT_TICK can run before Minecraft has exposed its SoundManager through Melody's accessors.
             return false;
         }
     }
 
     /**
-     * Claims every player still owned by this video and releases it while Minecraft's old OpenAL context is current.
-     * A close-detached player is claimed through its tracker first, which invalidates all queued deferred cleanup work.
+     * Releases the players of this video while Minecraft's old OpenAL context is still current: the active player and a player that
+     * {@link #close()} detached and that still waits for its deferred release, which would otherwise get released through the new context.
+     * Playback intent is deliberately kept, so the same resource can recreate its player after the reload without element-specific replacement logic.
      */
     void releasePlayerBeforeSoundEngineReload() {
-        // The tracker acquires playerInitLock before claiming the pending player, matching close()'s lock order.
-        Mp4VideoDeferredReleaseTracker.SoundReloadClaim claim = this.deferredReleaseTracker.claimForSoundEngineReload(this.playerInitLock, this::detachActivePlayerBeforeSoundEngineReload);
-        Object activePlayer = claim.activePlayer();
-        Object closeDetachedPlayer = claim.closeDetachedPlayer();
-
-        Throwable releaseFailure = null;
-        try {
-            releaseFailure = this.releasePlayerSynchronouslyForSoundEngineReload(activePlayer, false, releaseFailure);
-            if (closeDetachedPlayer != activePlayer) releaseFailure = this.releasePlayerSynchronouslyForSoundEngineReload(closeDetachedPlayer, true, releaseFailure);
-        } finally {
-            if (this.closed && !this.deferredReleaseTracker.hasPendingPlayer()) Mp4VideoSoundEngineReloadHandler.unregister(this);
-        }
-        rethrowPlayerReleaseFailure(releaseFailure);
-    }
-
-    @Nullable
-    private Object detachActivePlayerBeforeSoundEngineReload() {
-        Object activePlayer = this.mediaPlayer;
-        if (activePlayer == null) return null;
-        long currentPlayerTimeMs = -1L;
-        if (this.playRequested && this.seekRequestedMs < 0L) {
-            try {
-                currentPlayerTimeMs = WatermediaReflectionBridge.playerTime(activePlayer);
-            } catch (RuntimeException | Error throwable) {
-                LOGGER.warn("[FANCYMENU] Failed to read WaterMedia playback time before sound-engine reload; playback will restart from its last explicit seek. source: {}", this.resolveVideoSourceForListener(), throwable);
+        Object pendingCloseReleasePlayer;
+        Object cachedPlayer = null;
+        synchronized (this.playerInitLock) {
+            // Claiming the pending player invalidates the deferred release tasks that close() already queued for it
+            pendingCloseReleasePlayer = this.closeReleaseController.claimForSoundEngineReload();
+            if (!this.closed) {
+                cachedPlayer = this.mediaPlayer;
+                if (cachedPlayer != null) {
+                    if (this.playRequested && (this.seekRequestedMs < 0L)) {
+                        // An explicit seek that is still waiting for metadata takes precedence over the last reported time.
+                        long playTimeMs = WatermediaReflectionBridge.playerTime(cachedPlayer);
+                        if (playTimeMs > 0L) this.seekRequestedMs = playTimeMs;
+                    }
+                    this.stopRequestVersion++;
+                    this.mediaPlayer = null;
+                    this.resetFramePresentationStateForNewPlayer();
+                }
             }
         }
-        long preservedSeekMs = Mp4VideoSoundLifecyclePolicy.selectSeekForReload(this.playRequested, this.seekRequestedMs, currentPlayerTimeMs);
-        if (preservedSeekMs >= 0L) this.seekRequestedMs = preservedSeekMs;
-        this.stopRequestVersion++;
-        this.mediaPlayer = null;
-        this.resetFramePresentationStateForNewPlayer();
-        return activePlayer;
+        if (pendingCloseReleasePlayer != null) {
+            WatermediaReflectionBridge.playerPause(pendingCloseReleasePlayer, true);
+            // Releasing through the tracker makes it forget the player, so the client shutdown can't release it a second time
+            WatermediaDeferredPlayerReleaseTracker.release(pendingCloseReleasePlayer);
+        }
+        if (cachedPlayer != null) {
+            WatermediaReflectionBridge.playerPause(cachedPlayer, true);
+            WatermediaReflectionBridge.playerRelease(cachedPlayer);
+        }
     }
 
     void retryPlayerAfterSoundEngineReload() {
-        // pause() deliberately keeps playRequested true, so paused playback recreates a player that starts paused.
-        if (!Mp4VideoSoundLifecyclePolicy.shouldRetryAfterReload(this.closed, this.playRequested, this.mediaPlayer != null)) return;
+        if (this.closed || !this.playRequested || this.mediaPlayer != null) return;
         this.queuePlayerInitializationTask();
-    }
-
-    @Nullable
-    private Throwable releasePlayerSynchronouslyForSoundEngineReload(@Nullable Object player, boolean closeDetached, @Nullable Throwable previousFailure) {
-        if (player == null) return previousFailure;
-        Throwable failure = previousFailure;
-        try {
-            WatermediaReflectionBridge.playerPause(player, true);
-        } catch (Throwable throwable) {
-            failure = appendPlayerReleaseFailure(failure, throwable);
-        }
-        try {
-            // Close-detached players are also owned by the deferred release tracker, which has to forget them so client shutdown can't release them a second time.
-            if (closeDetached) WatermediaDeferredPlayerReleaseTracker.release(player);
-            else WatermediaReflectionBridge.playerRelease(player);
-        } catch (Throwable throwable) {
-            failure = appendPlayerReleaseFailure(failure, throwable);
-        }
-        return failure;
-    }
-
-    @NotNull
-    private static Throwable appendPlayerReleaseFailure(@Nullable Throwable previousFailure, @NotNull Throwable failure) {
-        if (previousFailure == null) return failure;
-        if (previousFailure != failure) previousFailure.addSuppressed(failure);
-        return previousFailure;
-    }
-
-    private static void rethrowPlayerReleaseFailure(@Nullable Throwable failure) {
-        if (failure == null) return;
-        if (failure instanceof Error error) throw error;
-        if (failure instanceof RuntimeException runtimeException) throw runtimeException;
-        throw new RuntimeException(failure);
     }
 
     protected void fail(@NotNull String message, @Nullable Throwable cause) {
@@ -864,15 +818,20 @@ public class Mp4Video implements IVideo {
     }
 
     protected boolean isLoadingPlayerStatus(@NotNull String statusName) {
-        return WatermediaFramePresentationPolicy.isLoadingPlayerStatus(statusName);
+        return statusName.equals("WAITING") || statusName.equals("LOADING") || statusName.equals("BUFFERING");
     }
 
     protected boolean isTerminalPlayerStatus(@NotNull String statusName) {
-        return WatermediaFramePresentationPolicy.isTerminalPlayerStatus(statusName);
+        return statusName.equals("STOPPED") || statusName.equals("ENDED") || statusName.equals("ERROR");
     }
 
     protected boolean shouldPresentFrame(@NotNull String statusName) {
-        return WatermediaFramePresentationPolicy.shouldPresentFrame(this.playRequested, this.framePresented, statusName);
+        if (!this.playRequested) return false;
+        if (this.isLoadingPlayerStatus(statusName)) {
+            // Watermedia keeps its last GL texture alive while repeat seeks and ordinary seeks temporarily enter BUFFERING. Preserve that frame once one was presented so renderers do not expose their fallback between decoded frames.
+            return this.framePresented;
+        }
+        return !this.isTerminalPlayerStatus(statusName);
     }
 
     protected void startPlayerForCurrentRequest(@NotNull Object player) {
@@ -1003,25 +962,27 @@ public class Mp4Video implements IVideo {
     }
 
     protected void runDeferredHardStopAndReleaseForClose(@NotNull Object player, long closeReleaseVersion, int ticksToWait) {
-        if (!this.deferredReleaseTracker.isOwned(player, closeReleaseVersion)) return;
+        if (!this.shouldExecuteDeferredPlayerRelease(closeReleaseVersion)) return;
         if (ticksToWait > 0) {
             this.queueDeferredHardStopAndReleaseForClose(player, closeReleaseVersion, ticksToWait - 1);
             return;
         }
-        if (!this.deferredReleaseTracker.runIfOwned(player, closeReleaseVersion, () -> WatermediaReflectionBridge.playerStop(player))) return;
+        WatermediaReflectionBridge.playerStop(player);
         this.queueDeferredPlayerRelease(player, closeReleaseVersion, CLOSE_RELEASE_MAX_DEFER_TICKS);
     }
 
     protected void runDeferredPlayerRelease(@NotNull Object player, long closeReleaseVersion, int ticksToWait) {
-        Mp4VideoDeferredReleaseTracker.ClaimResult claimResult;
-        try {
-            claimResult = this.deferredReleaseTracker.claimAndReleaseWhenReady(player, closeReleaseVersion, () -> ticksToWait <= 0 || this.isReadyForDeferredPlayerRelease(player), () -> WatermediaDeferredPlayerReleaseTracker.release(player));
-        } finally {
-            if (!this.deferredReleaseTracker.hasPendingPlayer()) Mp4VideoSoundEngineReloadHandler.unregister(this);
-        }
-        if (claimResult == Mp4VideoDeferredReleaseTracker.ClaimResult.DEFER) {
+        if (!this.shouldExecuteDeferredPlayerRelease(closeReleaseVersion)) return;
+        if ((ticksToWait > 0) && !this.isReadyForDeferredPlayerRelease(player)) {
             this.queueDeferredPlayerRelease(player, closeReleaseVersion, ticksToWait - 1);
+            return;
         }
+        if (!this.closeReleaseController.claimScheduled(player, closeReleaseVersion)) return;
+        WatermediaDeferredPlayerReleaseTracker.release(player);
+    }
+
+    protected boolean shouldExecuteDeferredPlayerRelease(long closeReleaseVersion) {
+        return this.closeReleaseController.isScheduled(closeReleaseVersion);
     }
 
     protected boolean isReadyForDeferredPlayerRelease(@NotNull Object player) {

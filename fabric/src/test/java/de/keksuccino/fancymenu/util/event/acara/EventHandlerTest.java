@@ -80,6 +80,7 @@ class EventHandlerTest {
         public void onEvent(TestEvent event) {
             this.calls.incrementAndGet();
         }
+
     }
 
     static final class RemovingListener {
@@ -98,6 +99,7 @@ class EventHandlerTest {
             this.calls.incrementAndGet();
             this.handler.unregisterListenersOf(this.removed);
         }
+
     }
 
     static final class AddingListener {
@@ -118,6 +120,7 @@ class EventHandlerTest {
                 this.handler.registerListenersOf(this.added);
             }
         }
+
     }
 
     static final class PrioritizedListeners {
@@ -142,6 +145,7 @@ class EventHandlerTest {
         public void high(TestEvent event) {
             this.order.add("high");
         }
+
     }
 
     static final class TestEvent extends EventBase {
@@ -150,5 +154,7 @@ class EventHandlerTest {
         public boolean isCancelable() {
             return false;
         }
+
     }
+
 }

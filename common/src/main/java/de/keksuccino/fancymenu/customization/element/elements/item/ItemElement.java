@@ -6,7 +6,6 @@ import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.util.properties.Property;
-import de.keksuccino.fancymenu.util.rendering.GuiDepthIsolation;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.konkrete.input.StringUtils;
@@ -27,6 +26,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -134,7 +134,12 @@ public class ItemElement extends AbstractElement {
                 try {
                     if (renderedItem) {
                         // GUI block models need depth while they render, but vanilla leaves that depth in the shared target at a fixed GUI Z. Clear it only after the item and its count are flushed so later FancyMenu layers always follow layout order.
-                        GuiDepthIsolation.finishDepthWritingDraw(graphics);
+                        try {
+                            graphics.flush();
+                        } finally {
+                            RenderSystem.depthMask(true);
+                            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+                        }
                     }
                 } finally {
                     RenderSystem.disableBlend();

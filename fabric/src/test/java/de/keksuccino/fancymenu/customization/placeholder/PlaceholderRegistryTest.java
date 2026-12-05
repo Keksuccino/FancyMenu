@@ -1,9 +1,9 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The registry is global and has no removal API, so every test registers placeholders with its own identifiers.
  */
-@ResourceLock("PlaceholderParser global state")
 class PlaceholderRegistryTest {
 
     @Test
@@ -140,16 +139,12 @@ class PlaceholderRegistryTest {
         });
         PlaceholderRegistry.register(placeholder);
         assertEquals(1, valueNameCalls.get());
-        PlaceholderParser.PlaceholderCachingController original = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-        try {
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             String text = "{\"placeholder\":\"registry_test_value_names\",\"values\":{\"first\":\"a\",\"second\":\"b\"}}";
             for (int i = 0; i < 3; i++) assertEquals("a|b", PlaceholderParser.replacePlaceholders(text));
             PlaceholderParser.ParsedPlaceholder parsed = PlaceholderParser.findPlaceholders(text, new HashMap<>()).get(0);
             assertTrue(parsed.hasValues());
             assertEquals(2, parsed.getValues().size());
-        } finally {
-            PlaceholderParser.setPlaceholderCachingController(original);
         }
         assertEquals(1, valueNameCalls.get());
         assertEquals(List.of("first", "second"), PlaceholderRegistry.getValueNames(placeholder));

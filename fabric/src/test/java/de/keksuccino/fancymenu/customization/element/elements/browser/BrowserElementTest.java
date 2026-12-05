@@ -1,9 +1,8 @@
 package de.keksuccino.fancymenu.customization.element.elements.browser;
 
-import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import java.util.List;
@@ -17,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BrowserElementTest {
 
     @Test
-    @ResourceLock("PlaceholderParser global state")
     void resolvedUrlKeepsParametersThatLookLikeFormattingCodes() {
         String url = "https://example.com/page?theme=" + TestPlaceholders.echo("dark") + "&embed=true&f=1&lang=en&r=0&0=k";
 
@@ -25,7 +23,6 @@ class BrowserElementTest {
     }
 
     @Test
-    @ResourceLock("PlaceholderParser global state")
     void resolvedUrlWithoutPlaceholdersStaysUnchanged() {
         String url = "https://example.com/?a=1&embed=true&f=1";
 
@@ -62,14 +59,10 @@ class BrowserElementTest {
     }
 
     private static String resolveUrl(String url) {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             BrowserElement element = new BrowserElement(new BrowserElementBuilder());
             element.url = url;
             return element.resolveUrl();
-        } finally {
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 

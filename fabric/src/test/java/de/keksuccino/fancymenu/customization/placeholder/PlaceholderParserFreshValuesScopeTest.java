@@ -2,12 +2,13 @@ package de.keksuccino.fancymenu.customization.placeholder;
 
 import de.keksuccino.fancymenu.customization.FreshValuesScope;
 import de.keksuccino.fancymenu.customization.placeholder.placeholders.advanced.StringifyPlaceholder;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashMap;
 import java.util.concurrent.CountDownLatch;
@@ -28,16 +29,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Inside a {@link FreshValuesScope}, the parser must not answer from its result caches, but still store its fresh results for rendering.
  * Caching is on with a caching duration of a minute, so every cached result stays usable during the whole test.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserFreshValuesScopeTest {
 
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
     private ExecutorService worker;
 
     @BeforeEach
     void setUp() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
         this.worker = Executors.newSingleThreadExecutor();
     }
 
@@ -45,7 +44,6 @@ class PlaceholderParserFreshValuesScopeTest {
     void tearDown() throws InterruptedException {
         this.worker.shutdownNow();
         assertTrue(this.worker.awaitTermination(5L, TimeUnit.SECONDS));
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
         assertFalse(FreshValuesScope.isActive());
     }
 

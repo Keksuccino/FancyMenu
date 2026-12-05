@@ -1,12 +1,12 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,25 +26,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * How the parser replaces the placeholders of a text: by position, once per identical placeholder, again in their output,
  * and with raw text for every placeholder that can't get replaced.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserEvaluationTest {
 
     private static final String UNKNOWN = "{\"placeholder\":\"evaluation_test_unknown\",\"values\":{\"text\":\"x\"}}";
     private static final String ERROR_IDENTIFIER = "evaluation_test_error";
 
     private final List<Long> processorIds = new ArrayList<>();
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
 
     @AfterEach
     void restoreGlobalState() {
         for (long id : this.processorIds) PlaceholderParser.removeParsingProcessor(id);
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test

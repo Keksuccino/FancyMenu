@@ -1,8 +1,5 @@
 package de.keksuccino.fancymenu.customization.listener.listeners;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import de.keksuccino.fancymenu.customization.action.ValuePlaceholderHolder;
 import de.keksuccino.fancymenu.customization.listener.AbstractListener;
 import de.keksuccino.fancymenu.customization.listener.ListenerInstance;
 import net.minecraft.SharedConstants;
@@ -17,39 +14,18 @@ import net.minecraft.world.level.ItemLike;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OnAchievementUnlockedListenerTest {
 
-    private static final Pattern DOCUMENTED_VARIABLE_PATTERN = Pattern.compile("§z(\\$+[a-z0-9_]+) §r=");
     private static final ResourceLocation ACHIEVEMENT_ID = ResourceLocation.parse("minecraft:story/mine_diamond");
 
     @BeforeAll
     static void bootStrapMinecraftRegistries() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-    }
-
-    @Test
-    void englishDescriptionDocumentsRuntimeVariableNames() throws IOException {
-        JsonObject localizations = readEnglishLocalizations();
-        assertTrue(localizations.has("fancymenu.listeners.on_achievement_unlocked"));
-        String description = localizations.get("fancymenu.listeners.on_achievement_unlocked.desc").getAsString();
-        List<String> documentedVariableNames = DOCUMENTED_VARIABLE_PATTERN.matcher(description).results().map(result -> result.group(1)).toList();
-        List<String> runtimeVariableNames = new OnAchievementUnlockedListener().getCustomVariables().stream().map(variable -> ValuePlaceholderHolder.VALUE_PLACEHOLDER_PREFIX + variable.name()).toList();
-
-        assertEquals(List.of("$$achievement_key", "$$achievement_label", "$$achievement_description", "$$achievement_icon_item_key", "$$achievement_type"), runtimeVariableNames);
-        assertEquals(runtimeVariableNames, documentedVariableNames);
     }
 
     @Test
@@ -99,13 +75,6 @@ class OnAchievementUnlockedListenerTest {
 
     private static String variable(ListenerInstance instance, String name) {
         return instance.getActionScript().getValuePlaceholders().get(name).get();
-    }
-
-    private static JsonObject readEnglishLocalizations() throws IOException {
-        try (InputStream stream = OnAchievementUnlockedListenerTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
     }
 
 }

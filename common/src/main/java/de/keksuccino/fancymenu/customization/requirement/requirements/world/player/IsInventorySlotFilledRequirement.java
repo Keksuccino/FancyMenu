@@ -41,16 +41,12 @@ public class IsInventorySlotFilledRequirement extends Requirement {
             int slot = SerializationHelper.INSTANCE.deserializeNumber(Integer.class, 0, value);
             if ((level != null) && (player != null)) {
                 ItemStack stack = player.getInventory().getItem(slot);
-                return isStackFilled(stack);
+                return !stack.isEmpty();
             }
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to handle '" + this.getIdentifier() + "' loading requirement!", ex);
         }
         return false;
-    }
-
-    static boolean isStackFilled(@NotNull ItemStack stack) {
-        return !stack.isEmpty();
     }
 
     @Override

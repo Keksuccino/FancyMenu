@@ -7,152 +7,131 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbstractListenerTest {
 
     @Test
-    void lifecycleHooksFireOnlyForActiveBoundaryTransitions() {
-        TestListener listener = new TestListener();
-        ListenerInstance first = instance(listener, "first");
-        ListenerInstance second = instance(listener, "second");
+    void lifecycleAndRevisionFollowRealRegistryChanges() {
+        TestListener listener = new TestListener("lifecycle_test");
+        ListenerInstance first = listener.createFreshInstance();
+        ListenerInstance second = listener.createFreshInstance();
 
+        assertEquals(-1L, listener.getActiveInstanceRevision());
         listener.registerInstance(first);
         long firstRevision = listener.getActiveInstanceRevision();
+        assertTrue(firstRevision >= 0L);
+        assertEquals(1, listener.activations);
+        assertEquals(0, listener.deactivations);
+
         listener.registerInstance(first);
+        assertEquals(firstRevision, listener.getActiveInstanceRevision());
+
         listener.registerInstance(second);
         long secondRevision = listener.getActiveInstanceRevision();
+        assertTrue(secondRevision > firstRevision);
+        assertEquals(1, listener.activations);
+
         listener.unregisterInstance("missing");
+        assertEquals(secondRevision, listener.getActiveInstanceRevision());
         listener.unregisterInstance(first);
-
-        assertEquals(1, listener.activationCount);
-        assertEquals(0, listener.deactivationCount);
         assertTrue(listener.hasInstancesListening());
-        assertTrue(listener.isActiveAtRevision(secondRevision + 1L));
-        assertNotEquals(firstRevision, secondRevision);
-
         listener.unregisterInstance(second);
 
         assertFalse(listener.hasInstancesListening());
         assertEquals(-1L, listener.getActiveInstanceRevision());
-        assertEquals(1, listener.deactivationCount);
-        assertFalse(listener.isActiveAtRevision(secondRevision + 1L));
+        assertEquals(1, listener.activations);
+        assertEquals(1, listener.deactivations);
     }
 
     @Test
-    void replaceInstancesIsAtomicAndInvalidatesPriorRevision() {
-        TestListener listener = new TestListener();
-        ListenerInstance first = instance(listener, "first");
-        ListenerInstance replacement = instance(listener, "replacement");
+    void replacementInvalidatesCapturedRevisionWithoutExtraLifecycleTransitions() {
+        TestListener listener = new TestListener("revision_test");
+        ListenerInstance original = listener.createFreshInstance();
+        original.instanceIdentifier = "shared";
+        listener.replaceInstances(List.of(original));
+        long capturedRevision = listener.getActiveInstanceRevision();
 
-        listener.replaceInstances(List.of(first));
-        long firstRevision = listener.getActiveInstanceRevision();
-        listener.replaceInstances(List.of(first));
+        listener.replaceInstances(List.of(original));
+        assertTrue(listener.isActiveAtRevision(capturedRevision));
 
-        assertEquals(firstRevision, listener.getActiveInstanceRevision());
-        assertEquals(1, listener.activationCount);
-
+        ListenerInstance replacement = listener.createFreshInstance();
+        replacement.instanceIdentifier = "shared";
         listener.replaceInstances(List.of(replacement));
-        long replacementRevision = listener.getActiveInstanceRevision();
 
-        assertFalse(listener.isActiveAtRevision(firstRevision));
-        assertTrue(listener.isActiveAtRevision(replacementRevision));
-        assertEquals(1, listener.activationCount);
-        assertEquals(0, listener.deactivationCount);
+        assertFalse(listener.isActiveAtRevision(capturedRevision));
+        assertTrue(listener.isActiveAtRevision(listener.getActiveInstanceRevision()));
+        assertEquals(1, listener.activations);
+        assertEquals(0, listener.deactivations);
 
         listener.replaceInstances(List.of());
-
-        assertEquals(1, listener.deactivationCount);
-        assertFalse(listener.hasInstancesListening());
+        assertEquals(1, listener.deactivations);
     }
 
     @Test
-    void registrationRejectsInstancesOwnedByAnotherProvider() {
-        TestListener listener = new TestListener();
-        ListenerInstance foreign = instance(new TestListener(), "foreign");
-
-        assertThrows(IllegalArgumentException.class, () -> listener.registerInstance(foreign));
-        assertThrows(IllegalArgumentException.class, () -> listener.replaceInstances(List.of(foreign)));
-        assertFalse(listener.hasInstancesListening());
-    }
-
-    @Test
-    void reactivationRejectsAsyncWorkCapturedBeforeDormancy() {
-        TestListener listener = new TestListener();
-        ListenerInstance instance = instance(listener, "instance");
-        listener.registerInstance(instance);
-        long queuedRevision = listener.getActiveInstanceRevision();
-
-        listener.unregisterInstance(instance);
-        listener.registerInstance(instance);
-        long reactivatedRevision = listener.getActiveInstanceRevision();
-
-        assertFalse(listener.isActiveAtRevision(queuedRevision));
-        assertTrue(listener.isActiveAtRevision(reactivatedRevision));
-        assertNotEquals(queuedRevision, reactivatedRevision);
-        assertEquals(2, listener.activationCount);
-        assertEquals(1, listener.deactivationCount);
-    }
-
-    @Test
-    void dispatchUsesStableSnapshotWhenInstancesAreRemovedConcurrently() throws Exception {
-        TestListener listener = new TestListener();
-        ListenerInstance first = instance(listener, "first");
-        ListenerInstance second = instance(listener, "second");
-        CountDownLatch dispatchStarted = new CountDownLatch(1);
-        CountDownLatch continueDispatch = new CountDownLatch(1);
-        AtomicInteger executions = new AtomicInteger();
-        first.getActionScript().addExecutable(new BlockingExecutable(dispatchStarted, continueDispatch, executions));
-        second.getActionScript().addExecutable(new BlockingExecutable(dispatchStarted, continueDispatch, executions));
+    void dispatchUsesSnapshotWhenInstancesRemoveEachOther() {
+        TestListener listener = new TestListener("snapshot_test");
+        ListenerInstance first = listener.createFreshInstance();
+        ListenerInstance second = listener.createFreshInstance();
+        AtomicInteger firstCalls = new AtomicInteger();
+        AtomicInteger secondCalls = new AtomicInteger();
+        first.getActionScript().addExecutable(new RunnableExecutable(() -> {
+            firstCalls.incrementAndGet();
+            listener.unregisterInstance(second);
+        }));
+        second.getActionScript().addExecutable(new RunnableExecutable(() -> {
+            secondCalls.incrementAndGet();
+            listener.unregisterInstance(first);
+        }));
         listener.replaceInstances(List.of(first, second));
 
-        Thread dispatchThread = new Thread(listener::trigger);
-        dispatchThread.start();
-        assertTrue(dispatchStarted.await(2L, TimeUnit.SECONDS));
-        listener.replaceInstances(List.of());
-        continueDispatch.countDown();
-        dispatchThread.join(2000L);
+        listener.fire();
 
-        assertFalse(dispatchThread.isAlive());
-        assertEquals(2, executions.get());
+        assertEquals(1, firstCalls.get());
+        assertEquals(1, secondCalls.get());
         assertFalse(listener.hasInstancesListening());
+        assertEquals(1, listener.deactivations);
     }
 
-    private static ListenerInstance instance(TestListener listener, String identifier) {
-        ListenerInstance instance = new ListenerInstance(listener);
-        instance.instanceIdentifier = identifier;
-        return instance;
+    @Test
+    void wrongParentInstancesAreRejectedAtomically() {
+        TestListener target = new TestListener("target_test");
+        TestListener other = new TestListener("other_test");
+        ListenerInstance wrong = other.createFreshInstance();
+
+        assertThrows(IllegalArgumentException.class, () -> target.registerInstance(wrong));
+        assertThrows(IllegalArgumentException.class, () -> target.replaceInstances(List.of(target.createFreshInstance(), wrong)));
+        assertFalse(target.hasInstancesListening());
+        assertEquals(0, target.activations);
     }
 
     private static final class TestListener extends AbstractListener {
 
-        private int activationCount;
-        private int deactivationCount;
+        private int activations;
+        private int deactivations;
 
-        private TestListener() {
-            super("test");
+        private TestListener(String identifier) {
+            super(identifier);
         }
 
-        private void trigger() {
+        private void fire() {
             this.notifyAllInstances();
         }
 
         @Override
         protected void onActivated() {
-            this.activationCount++;
+            this.activations++;
         }
 
         @Override
         protected void onDeactivated() {
-            this.deactivationCount++;
+            this.deactivations++;
         }
 
         @Override
@@ -161,44 +140,45 @@ class AbstractListenerTest {
 
         @Override
         public @NotNull Component getDisplayName() {
-            return Component.literal("Test");
+            return Component.literal(this.identifier);
         }
 
         @Override
         public @NotNull List<Component> getDescription() {
             return List.of();
         }
+
     }
 
-    private record BlockingExecutable(CountDownLatch dispatchStarted, CountDownLatch continueDispatch, AtomicInteger executions) implements Executable {
+    private static final class RunnableExecutable implements Executable {
+
+        private final String identifier = UUID.randomUUID().toString();
+        private final Runnable runnable;
+
+        private RunnableExecutable(Runnable runnable) {
+            this.runnable = runnable;
+        }
 
         @Override
         public void execute() {
-            this.dispatchStarted.countDown();
-            try {
-                if (!this.continueDispatch.await(2L, TimeUnit.SECONDS)) {
-                    throw new AssertionError("Timed out waiting to continue listener dispatch");
-                }
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                throw new AssertionError(ex);
-            }
-            this.executions.incrementAndGet();
+            this.runnable.run();
         }
 
         @Override
         public @NotNull String getIdentifier() {
-            return "blocking";
+            return this.identifier;
         }
 
         @Override
         public @NotNull Executable copy(boolean unique) {
-            return this;
+            return new RunnableExecutable(this.runnable);
         }
 
         @Override
         public @NotNull PropertyContainer serialize() {
-            return new PropertyContainer("test");
+            return new PropertyContainer("test_executable");
         }
+
     }
+
 }

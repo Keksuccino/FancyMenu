@@ -46,15 +46,15 @@ public abstract class MixinSoundManager implements WorldSoundListenerController 
                     }
                 }
             };
-            this.setWorldSoundListenerActive_FancyMenu(Listeners.ON_WORLD_SOUND_TRIGGERED.hasInstancesListening());
+            this.fancymenu$setWorldSoundListenerActive(Listeners.ON_WORLD_SOUND_TRIGGERED.hasInstancesListening());
         }
     }
 
     @Override
-    public void setWorldSoundListenerActive_FancyMenu(boolean active) {
+    public void fancymenu$setWorldSoundListenerActive(boolean active) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!minecraft.isSameThread()) {
-            minecraft.execute(() -> this.setWorldSoundListenerActive_FancyMenu(Listeners.ON_WORLD_SOUND_TRIGGERED.hasInstancesListening()));
+            minecraft.execute(() -> this.fancymenu$setWorldSoundListenerActive(Listeners.ON_WORLD_SOUND_TRIGGERED.hasInstancesListening()));
             return;
         }
         if (this.worldSoundEventBridge_FancyMenu == null) {
@@ -105,7 +105,7 @@ public abstract class MixinSoundManager implements WorldSoundListenerController 
     private void removeWorldSoundEventBridgeIfDormant_FancyMenu() {
         this.worldSoundEventBridgeRemovalQueued_FancyMenu = false;
         if (!Listeners.ON_WORLD_SOUND_TRIGGERED.hasInstancesListening()) {
-            this.setWorldSoundListenerActive_FancyMenu(false);
+            this.fancymenu$setWorldSoundListenerActive(false);
         }
     }
 

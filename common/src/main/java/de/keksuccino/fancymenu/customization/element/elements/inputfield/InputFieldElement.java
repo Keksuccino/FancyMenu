@@ -17,6 +17,7 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.audio.IAudio;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -94,7 +95,7 @@ public class InputFieldElement extends AbstractElement {
     @Override
     public void renderTick_Inner_Stage_2() {
         super.renderTick_Inner_Stage_2();
-        // This stage runs even when render() is skipped, so it is the only safe place to keep the registered widget's hit-testing state in sync.
+        // This stage runs even when the element doesn't render, so it is the only place that keeps the hit-testing of the registered widget in sync
         this.updateWidgetVisibility();
     }
 
@@ -173,9 +174,22 @@ public class InputFieldElement extends AbstractElement {
         }
     }
 
+    /**
+     * The edit box is registered to the screen separately from its element. Hiding it also releases its focus, through the parent if the parent focuses it,
+     * or keyboard input could stay routed to the invisible widget.
+     */
     private void updateWidgetVisibility() {
         if (this.editBox == null) return;
-        InputFieldWidgetVisibilityController.synchronize(this.editBox, this.shouldRender(), getScreen());
+        boolean visible = this.shouldRender();
+        if (!visible) {
+            Screen parent = getScreen();
+            if ((parent != null) && (parent.getFocused() == this.editBox)) {
+                parent.setFocused(null);
+            } else {
+                this.editBox.setFocused(false);
+            }
+        }
+        this.editBox.visible = visible;
     }
 
     @Override
