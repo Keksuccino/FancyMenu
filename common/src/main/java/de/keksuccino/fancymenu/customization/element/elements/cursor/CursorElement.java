@@ -86,7 +86,7 @@ public class CursorElement extends AbstractElement {
         int resolvedHotspotY = this.hotspotY.getInteger();
         boolean canUseCustomCursor = location != null && (!isEditor() || this.editorPreviewMode);
         CursorHandler.CustomCursor registered = this.registeredCursor;
-        boolean registrationStillCurrent = registered != null && CursorHandler.getCustomCursor(this.getCursorName()) == registered && CursorConfigurationMatcher.matches(registered.texture, registered.hotspotX, registered.hotspotY, pngTexture, resolvedHotspotX, resolvedHotspotY);
+        boolean registrationStillCurrent = registered != null && CursorHandler.getCustomCursor(this.getCursorName()) == registered && isSameConfiguration(registered, pngTexture, resolvedHotspotX, resolvedHotspotY);
         boolean shouldRebuild = this.cursorRebuildTracker.shouldAttempt(pngTexture, location, resolvedHotspotX, resolvedHotspotY, canUseCustomCursor, registrationStillCurrent);
 
         if (!canUseCustomCursor) {
@@ -118,7 +118,7 @@ public class CursorElement extends AbstractElement {
     private boolean rebuildCursor(@NotNull PngTexture texture, int resolvedHotspotX, int resolvedHotspotY) {
         this.cursorReady = false;
         CursorHandler.CustomCursor cursor = CursorHandler.getCustomCursor(this.getCursorName());
-        if (cursor == null || !CursorConfigurationMatcher.matches(cursor.texture, cursor.hotspotX, cursor.hotspotY, texture, resolvedHotspotX, resolvedHotspotY)) {
+        if (cursor == null || !isSameConfiguration(cursor, texture, resolvedHotspotX, resolvedHotspotY)) {
             CursorHandler.CustomCursor obsoleteCursor = cursor;
             cursor = CursorHandler.CustomCursor.create(texture, resolvedHotspotX, resolvedHotspotY, this.textureSupplier.getSourceWithPrefix());
             if (cursor != null) CursorHandler.registerCustomCursor(this.getCursorName(), cursor);
@@ -133,6 +133,14 @@ public class CursorElement extends AbstractElement {
             this.releaseRegisteredCursor();
             return false;
         }
+    }
+
+    /**
+     * Compares the texture by identity, not by its location: a texture that got reloaded at the same location is a new allocation
+     * and needs a new cursor.
+     */
+    private static boolean isSameConfiguration(@NotNull CursorHandler.CustomCursor cursor, @NotNull PngTexture texture, int hotspotX, int hotspotY) {
+        return (cursor.texture == texture) && (cursor.hotspotX == hotspotX) && (cursor.hotspotY == hotspotY);
     }
 
     private void resetCursorState() {

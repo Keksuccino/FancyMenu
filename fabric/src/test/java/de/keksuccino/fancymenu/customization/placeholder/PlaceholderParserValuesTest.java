@@ -1,11 +1,11 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashMap;
 import java.util.List;
@@ -21,23 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * Reading the identifier and values of placeholders: value content is kept exactly as it is at every nesting depth,
  * while structural whitespace between the tokens of a placeholder gets ignored.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserValuesTest {
 
     private static final String JOIN = "{\"placeholder\":\"" + TestPlaceholders.joinIdentifier() + "\"";
 
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterEach
-    void restoreCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
-    }
 
     @Test
     void spacesInValuesAreKeptAtEveryNestingDepth() {

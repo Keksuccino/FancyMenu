@@ -64,6 +64,10 @@ public class WindowHandler {
 		return ((IMixinWindow)(Object)Minecraft.getInstance().getWindow()).get_handle_FancyMenu();
 	}
 
+	/**
+	 * Returns the precise GUI scale, which can be fractional while a layout scales the GUI on its own.<br>
+	 * {@link Window#getGuiScale()} only exposes its floored integer part, so every conversion between GUI units and window pixels has to use this instead.
+	 */
 	public static double getGuiScale() {
 		return ((FancyWindow)(Object)Minecraft.getInstance().getWindow()).getPreciseGuiScale_FancyMenu();
 	}

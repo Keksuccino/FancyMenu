@@ -14,7 +14,7 @@ public final class PauseScreenWidgetIdentifierResolver {
      * <p>Vanilla replaces the standalone feedback buttons with submenu and server-link variants in some pause-menu layouts.
      * The replacements must inherit the standalone identifiers unless both variants coexist, otherwise saved widget customizations stop matching.</p>
      *
-     * <p>Player Reporting has its own identifier, also on older Minecraft versions where it took the LAN button's place outside of unpublished singleplayer worlds,
+     * <p>Player Reporting has its own identifier, also on Minecraft versions where it takes the LAN button's place outside of unpublished singleplayer worlds,
      * so layouts behave the same on every version. {@link de.keksuccino.fancymenu.customization.widget.identification.WidgetIdentifierMigration} upgrades layouts that still use the LAN identifier for it.
      * The World Options button hosts LAN publishing and coexists with Player Reporting, so it needs its own identifier to stay locatable when the menu layout shifts.</p>
      */

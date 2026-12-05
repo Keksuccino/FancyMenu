@@ -1,10 +1,10 @@
 package de.keksuccino.fancymenu.customization.element.elements.text.v2;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.keksuccino.fancymenu.customization.element.SerializedElement;
 import de.keksuccino.fancymenu.customization.element.elements.MarkdownSettings;
 import de.keksuccino.fancymenu.customization.element.style.ElementPanelBackground;
+import de.keksuccino.fancymenu.testing.TestLocalizations;
 import de.keksuccino.fancymenu.util.properties.PropertiesParser;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.properties.PropertyContainer;
@@ -16,9 +16,6 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -261,11 +258,7 @@ class TextBackgroundTest {
 
     @Test
     void everySettingHasANameInTheEnglishLanguageFile() throws IOException {
-        JsonObject english;
-        try (InputStream stream = TextBackgroundTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            english = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
+        JsonObject english = TestLocalizations.readEnglish();
         ElementPanelBackground background = new TestElement().background;
 
         for (Property<?> property : List.of(background.enabled, background.padding, background.behindScrollBars, background.texture, background.nineSlice, background.nineSliceBorderX, background.nineSliceBorderY, background.tile)) {

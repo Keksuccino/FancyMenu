@@ -98,6 +98,9 @@ public class GameIntroOverlay extends Overlay {
 
         boolean endOfIntroReached = this.endOfIntroReached();
         if (endOfIntroReached && !this.fadeToInitialized) {
+            // Initializing the target screen runs customization callbacks, which can replace this overlay (like a resource reload),
+            // so the finished intro counts as played first, to not play it again after the replacement
+            GameIntroHandler.introPlayed = true;
             this.initFadeToScreen();
         }
 
@@ -249,15 +252,18 @@ public class GameIntroOverlay extends Overlay {
 
     protected void close() {
         if (this.closed) return;
+        this.closed = true;
+        GameIntroHandler.introPlayed = true;
         this.stopIntroSafely();
         if (!this.fadeToInitialized) this.initFadeToScreen();
-        GameIntroHandler.introPlayed = true;
-        this.closed = true;
-        Minecraft.getInstance().gui.setOverlay(null);
+        // Initializing the target screen runs customization callbacks, which can replace this overlay (like a resource reload), so only remove the overlay if it is still the intro
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.gui.overlay() == this) minecraft.gui.setOverlay(null);
     }
 
     /**
-     * Stops an intro that was displaced by another overlay without consuming it. Startup resource reloads can then retry the intro after their final loading overlay completes.
+     * Stops an intro that was displaced by another overlay. An intro that did not reach its end yet stays unconsumed,
+     * so startup resource reloads can retry it after their final loading overlay completes.
      */
     public void onReplaced() {
         if (this.closed) return;

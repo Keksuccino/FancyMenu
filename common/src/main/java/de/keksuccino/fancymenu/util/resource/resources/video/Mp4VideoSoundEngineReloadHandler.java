@@ -43,7 +43,7 @@ public final class Mp4VideoSoundEngineReloadHandler {
                 video.releasePlayerBeforeSoundEngineReload();
             } catch (Throwable throwable) {
                 // A third-party player cleanup failure must not abort Minecraft's own sound-engine reload.
-                LOGGER.error("[FANCYMENU] Failed to release Watermedia video player before Minecraft sound-engine reload! source: {}", video.sourceName, throwable);
+                LOGGER.error("[FANCYMENU] Failed to release Watermedia video player before Minecraft sound-engine reload! source: {}", video.resolveVideoSourceForListener(), throwable);
             }
         }
     }
@@ -59,7 +59,7 @@ public final class Mp4VideoSoundEngineReloadHandler {
             try {
                 video.retryPlayerAfterSoundEngineReload();
             } catch (Throwable throwable) {
-                LOGGER.error("[FANCYMENU] Failed to retry Watermedia video player after Minecraft sound-engine reload! source: {}", video.sourceName, throwable);
+                LOGGER.error("[FANCYMENU] Failed to retry Watermedia video player after Minecraft sound-engine reload! source: {}", video.resolveVideoSourceForListener(), throwable);
             }
         }
     }

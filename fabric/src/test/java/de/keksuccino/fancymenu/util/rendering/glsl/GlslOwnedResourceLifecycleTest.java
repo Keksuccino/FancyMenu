@@ -8,16 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GlslOwnedResourceLifecycleTest {
 
     @Test
-    void acceptsOnlyStrictlyPositiveRenderAreas() {
-        assertTrue(GlslOwnedResourceLifecycle.hasRenderableArea(1, 1));
-        assertTrue(GlslOwnedResourceLifecycle.hasRenderableArea(1920, 1080));
-        assertFalse(GlslOwnedResourceLifecycle.hasRenderableArea(0, 1));
-        assertFalse(GlslOwnedResourceLifecycle.hasRenderableArea(1, 0));
-        assertFalse(GlslOwnedResourceLifecycle.hasRenderableArea(-1, 1));
-        assertFalse(GlslOwnedResourceLifecycle.hasRenderableArea(1, -1));
-    }
-
-    @Test
     void releasesOnlyAfterTheFinalExtractedVisibilityOrFadeFrame() {
         GlslOwnedResourceLifecycle lifecycle = new GlslOwnedResourceLifecycle();
 

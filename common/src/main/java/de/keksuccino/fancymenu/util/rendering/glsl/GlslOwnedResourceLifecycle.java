@@ -5,10 +5,6 @@ public final class GlslOwnedResourceLifecycle {
 
     private boolean resourcesMayBeOwned;
 
-    public static boolean hasRenderableArea(int width, int height) {
-        return width > 0 && height > 0;
-    }
-
     public boolean completeExtractionCycle(boolean extractedThisCycle, boolean releaseAllowed) {
         if (extractedThisCycle) {
             this.resourcesMayBeOwned = true;

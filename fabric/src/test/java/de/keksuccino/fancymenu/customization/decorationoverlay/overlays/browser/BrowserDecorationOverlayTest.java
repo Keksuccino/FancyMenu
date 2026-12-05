@@ -1,14 +1,14 @@
 package de.keksuccino.fancymenu.customization.decorationoverlay.overlays.browser;
 
-import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class BrowserDecorationOverlayTest {
 
     @Test
@@ -27,15 +27,9 @@ class BrowserDecorationOverlayTest {
     }
 
     private static String resolveUrl(@Nullable String url) {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-            BrowserDecorationOverlay overlay = new BrowserDecorationOverlay();
-            overlay.url.set(url);
-            return overlay.resolveUrl();
-        } finally {
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
-        }
+        BrowserDecorationOverlay overlay = new BrowserDecorationOverlay();
+        overlay.url.set(url);
+        return overlay.resolveUrl();
     }
 
 }
