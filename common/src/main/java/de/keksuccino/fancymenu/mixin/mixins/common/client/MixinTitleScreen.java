@@ -33,6 +33,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import java.util.List;
 
 @Mixin(TitleScreen.class)
 public abstract class MixinTitleScreen extends Screen implements TitleScreenBrandingController {
@@ -44,9 +45,9 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
     @Unique private int cached_mouseX_FancyMenu = -1;
     @Unique private int cached_mouseY_FancyMenu = -1;
     @Unique private float cached_partial_FancyMenu = -1f;
-    @Unique private final TitleScreenBrandingCaptureController brandingCaptureController_FancyMenu = new TitleScreenBrandingCaptureController();
     @Unique @Nullable private BrandingRenderer brandingRenderer_FancyMenu;
     @Unique @Nullable private RendererWidget brandingWidget_FancyMenu;
+    @Unique @Nullable private String capturedBrandingText_FancyMenu;
 
     //unused dummy constructor
     @SuppressWarnings("all")
@@ -94,9 +95,9 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
                     .setMessage(Component.translatable("fancymenu.widgetified_screens.title_screen.realmsnotification"));
         }
 
-        this.brandingCaptureController_FancyMenu.setTarget(null);
         this.brandingRenderer_FancyMenu = new BrandingRenderer(this.height);
         BrandingRenderer branding = this.brandingRenderer_FancyMenu;
+        if (this.capturedBrandingText_FancyMenu != null) branding.setLines(List.of(Component.literal(this.capturedBrandingText_FancyMenu)));
         this.brandingWidget_FancyMenu = this.addRenderableWidget(new RendererWidget(branding.getDefaultPositionX(), branding.getDefaultPositionY() + 1, branding.getTotalWidth(), branding.getTotalHeight(),
                         (graphics, mouseX, mouseY, partial, x, y, width, height, renderer) -> {
                             branding.setOpacity(renderer.getAlpha());
@@ -104,7 +105,6 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
                         }))
                 .setWidgetIdentifierFancyMenu("minecraft_branding_widget");
         this.brandingWidget_FancyMenu.setMessage(Component.translatable("fancymenu.widgetified_screens.title_screen.branding"));
-        this.brandingCaptureController_FancyMenu.setTarget(new TitleScreenBrandingWidgetTarget(this.brandingRenderer_FancyMenu, this.brandingWidget_FancyMenu));
 
     }
 
@@ -170,7 +170,14 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
 
     @Override
     public void fancymenu$setBrandingText(@NotNull String brandingText) {
-        this.brandingCaptureController_FancyMenu.capture(brandingText);
+        if (brandingText.equals(this.capturedBrandingText_FancyMenu)) return;
+        BrandingRenderer branding = this.brandingRenderer_FancyMenu;
+        RendererWidget widget = this.brandingWidget_FancyMenu;
+        if ((branding == null) || (widget == null)) return;
+        this.capturedBrandingText_FancyMenu = brandingText;
+        branding.setLines(List.of(Component.literal(brandingText)));
+        if (((CustomizableWidget)widget).getCustomWidthFancyMenu() == null) widget.setWidth(branding.getTotalWidth());
+        if (((CustomizableWidget)widget).getCustomHeightFancyMenu() == null) widget.setHeight(branding.getTotalHeight());
     }
 
 }

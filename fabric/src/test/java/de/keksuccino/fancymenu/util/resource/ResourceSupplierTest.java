@@ -1,13 +1,13 @@
 package de.keksuccino.fancymenu.util.resource;
 
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import de.keksuccino.fancymenu.util.file.type.FileMediaType;
 import de.keksuccino.fancymenu.util.file.type.FileType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("PlaceholderParser global state")
 class ResourceSupplierTest {
 
     private static final List<FileMediaType> RESOURCE_HANDLER_MEDIA_TYPES = List.of(FileMediaType.IMAGE, FileMediaType.AUDIO, FileMediaType.VIDEO, FileMediaType.TEXT);
@@ -69,12 +68,10 @@ class ResourceSupplierTest {
 
     @Test
     void laterValidPlaceholderEvaluationStillDispatchesNormally() {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
         String serializedSource = "[source:location]{\"placeholder\":\"randomtext\",\"values\":{\"source\":\"/config/fancymenu/assets/configs/artmenurandom.txt\",\"interval\":\"5\"}}";
         AtomicReference<String> evaluatedSource = new AtomicReference<>("[source:location]");
         long processorId = PlaceholderParser.addParsingProcessor(PlaceholderParser.ParsingProcessorTiming.BEFORE_REPLACING_PLACEHOLDERS, source -> serializedSource.equals(source) ? evaluatedSource.get() : source);
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             RecordingResourceHandler handler = new RecordingResourceHandler();
             RecordingResourceSupplier supplier = new RecordingResourceSupplier(FileMediaType.IMAGE, serializedSource, handler);
 
@@ -93,18 +90,15 @@ class ResourceSupplierTest {
             assertEquals(1, handler.invocations);
         } finally {
             PlaceholderParser.removeParsingProcessor(processorId);
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 
     @Test
     void changingFromValidToEmptyReleasesTheCurrentResourceOnceAndCanRecover() {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
         String serializedSource = "[source:location]{\"placeholder\":\"changing_resource\"}";
         AtomicReference<String> evaluatedSource = new AtomicReference<>("[source:location]example:textures/first.png");
         long processorId = PlaceholderParser.addParsingProcessor(PlaceholderParser.ParsingProcessorTiming.BEFORE_REPLACING_PLACEHOLDERS, source -> serializedSource.equals(source) ? evaluatedSource.get() : source);
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             RecordingResourceHandler handler = new RecordingResourceHandler();
             RecordingResourceSupplier supplier = new RecordingResourceSupplier(FileMediaType.IMAGE, serializedSource, handler);
             List<TestResource> releasedResources = new ArrayList<>();
@@ -136,7 +130,6 @@ class ResourceSupplierTest {
             assertEquals("[source:location]example:textures/recovered.png", handler.lastSource.getSourceWithPrefix());
         } finally {
             PlaceholderParser.removeParsingProcessor(processorId);
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 
@@ -170,12 +163,8 @@ class ResourceSupplierTest {
     }
 
     private static void withPlaceholderCachingDisabled(@NotNull Runnable test) {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             test.run();
-        } finally {
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 

@@ -3,7 +3,6 @@ package de.keksuccino.fancymenu.util.rendering.text.color;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.awt.Color;
 import java.lang.management.ManagementFactory;
@@ -14,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-@ResourceLock("TextColorFormatterRegistry global state")
 class TextColorFormatterRegistryTest {
 
     private static final char CODE = 'ø';

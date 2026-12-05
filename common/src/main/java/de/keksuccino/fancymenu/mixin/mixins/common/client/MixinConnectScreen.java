@@ -5,7 +5,6 @@ import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.global.SeamlessWorldLoadingHandler;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.customization.world.LastWorldHandler;
-import de.keksuccino.fancymenu.mixin.support.client.WidgetifiedTextReplacementController;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.WidgetifiedScreen;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.TextWidget;
 import net.minecraft.client.Minecraft;
@@ -31,8 +30,8 @@ public abstract class MixinConnectScreen extends Screen {
 
     @Shadow private Component status;
 
-    @Unique private TextWidget statusTextFancyMenu;
-    @Unique private final WidgetifiedTextReplacementController<TextWidget> textReplacementController_FancyMenu = new WidgetifiedTextReplacementController<>();
+    /** The status widget of the latest init, or NULL while Vanilla draws the status. */
+    @Unique @Nullable private TextWidget statusTextFancyMenu;
 
     protected MixinConnectScreen(Component $$0) {
         super($$0);
@@ -40,7 +39,7 @@ public abstract class MixinConnectScreen extends Screen {
 
     @Inject(method = "init", at = @At("RETURN"))
     private void afterInitFancyMenu(CallbackInfo info) {
-        this.statusTextFancyMenu = this.textReplacementController_FancyMenu.initialize(ScreenCustomization.isCustomizationEnabledForScreen(this), this::createStatusTextWidget_FancyMenu);
+        this.statusTextFancyMenu = ScreenCustomization.isCustomizationEnabledForScreen(this) ? this.createStatusTextWidget_FancyMenu() : null;
     }
 
     @Inject(at = @At("HEAD"), method = "startConnecting")
@@ -73,7 +72,8 @@ public abstract class MixinConnectScreen extends Screen {
 
     @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private boolean wrapDrawCenteredStringInRenderFancyMenu(GuiGraphicsExtractor instance, Font $$0, Component $$1, int $$2, int $$3, int $$4) {
-        return this.textReplacementController_FancyMenu.shouldRenderVanillaText();
+        // Decides by the widget of the latest init, not by the customization state, which can change before the next init and would draw the status twice or not at all
+        return this.statusTextFancyMenu == null;
     }
 
     @Unique

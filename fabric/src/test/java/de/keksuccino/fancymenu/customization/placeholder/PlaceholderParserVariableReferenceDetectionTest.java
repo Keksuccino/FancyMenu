@@ -1,10 +1,11 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>The references get resolved by a test processor here, which runs at the same point as the processor for FancyMenu variables,
  * so the tests don't need the global variable store, which writes to disk.</p>
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserVariableReferenceDetectionTest {
 
     private static final String MARKER = "parser_detection";
@@ -33,12 +34,9 @@ class PlaceholderParserVariableReferenceDetectionTest {
 
     private final AtomicInteger processedTexts = new AtomicInteger();
     private long processorId;
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
 
     @BeforeEach
     void setUp() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
         this.processorId = PlaceholderParser.addParsingProcessor(PlaceholderParser.ParsingProcessorTiming.AFTER_REPLACING_PLACEHOLDERS, in -> {
             if (in.contains(MARKER) || in.contains(SHORT_REFERENCE)) this.processedTexts.incrementAndGet();
             return in.replace(COINS_REFERENCE, "25").replace(KEY_REFERENCE, RESOLVED_KEY).replace(SHORT_REFERENCE, "ok");
@@ -48,7 +46,6 @@ class PlaceholderParserVariableReferenceDetectionTest {
     @AfterEach
     void restoreGlobalState() {
         PlaceholderParser.removeParsingProcessor(this.processorId);
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test

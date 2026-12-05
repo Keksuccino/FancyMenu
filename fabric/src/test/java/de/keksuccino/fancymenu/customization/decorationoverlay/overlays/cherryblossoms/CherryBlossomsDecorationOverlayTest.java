@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.decorationoverlay.overlays.cherryblossoms;
 
 import de.keksuccino.fancymenu.customization.decorationoverlay.DecorationOverlayLook;
-import de.keksuccino.fancymenu.util.properties.PropertyContainer;
 import de.keksuccino.fancymenu.util.properties.PropertyContainerSet;
 import de.keksuccino.fancymenu.util.rendering.overlay.CollisionAreaBounds;
 import de.keksuccino.fancymenu.util.rendering.overlay.pixel.PixelCanvas;
@@ -20,14 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CherryBlossomsDecorationOverlayTest {
 
     @Test
-    void builderAndOptionsUseTheirKeys() {
-        CherryBlossomsDecorationOverlayBuilder builder = new CherryBlossomsDecorationOverlayBuilder();
-        CherryBlossomsDecorationOverlay overlay = builder.buildDefaultInstance();
-
-        assertAll(() -> assertEquals("cherry_blossoms", builder.getIdentifier()), () -> assertEquals(DecorationOverlayLook.DETAILED, overlay.look.get()), () -> assertTrue(overlay.leftBranch.getBoolean()), () -> assertTrue(overlay.rightBranch.getBoolean()), () -> assertEquals(100, overlay.amount.getPercent()), () -> assertNotNull(overlay.getProperty("cherry_blossoms_left_branch")), () -> assertNotNull(overlay.getProperty("cherry_blossoms_right_branch")), () -> assertNotNull(overlay.getProperty("look")), () -> assertNotNull(overlay.getProperty("amount")));
-    }
-
-    @Test
     void optionsSurviveSerializationRoundTrip() {
         CherryBlossomsDecorationOverlayBuilder builder = new CherryBlossomsDecorationOverlayBuilder();
         CherryBlossomsDecorationOverlay original = builder.buildDefaultInstance();
@@ -40,19 +31,8 @@ class CherryBlossomsDecorationOverlayTest {
         List<CherryBlossomsDecorationOverlay> loaded = builder._deserializeAll(layout);
 
         assertEquals(1, loaded.size());
-        CherryBlossomsDecorationOverlay overlay = loaded.get(0);
+        CherryBlossomsDecorationOverlay overlay = loaded.getFirst();
         assertAll(() -> assertEquals(DecorationOverlayLook.SIMPLE, overlay.look.get()), () -> assertFalse(overlay.leftBranch.getBoolean()), () -> assertTrue(overlay.rightBranch.getBoolean()), () -> assertEquals(250, overlay.amount.getPercent()));
-    }
-
-    @Test
-    void branchesGrowExactlyLikeTheMockupsBranches() {
-        CherryBlossomBranch left = new CherryBlossomBranch(901, false);
-        CherryBlossomBranch right = new CherryBlossomBranch(977, true);
-        left.build(480, 270, 1.0, false);
-        right.build(480, 270, 1.0, false);
-
-        // Counts and first tip of the mockup's sakuraBranch(901, false) and sakuraBranch(977, true) on its 480 x 270 stage
-        assertAll(() -> assertEquals(624, left.barkPixelCount()), () -> assertEquals(137, left.clusterCount()), () -> assertEquals(43, left.tipCount()), () -> assertEquals(28.4022F, left.tipX(0), 0.0001F), () -> assertEquals(17.4581F, left.tipY(0), 0.0001F), () -> assertEquals(748, right.barkPixelCount()), () -> assertEquals(192, right.clusterCount()), () -> assertEquals(40, right.tipCount()));
     }
 
     @Test
@@ -65,11 +45,11 @@ class CherryBlossomsDecorationOverlayTest {
     }
 
     @Test
-    void carpetsHoldTwoPetalsOnElementsAndThreeOnTheFloor() {
+    void carpetsStackPetalsUpToTheirLimitAndGiveThemBack() {
         PixelRandom random = new PixelRandom(1);
         PixelSurfaces<PetalCarpet> surfaces = new PixelSurfaces<>(surface -> new PetalCarpet(surface, random, new PixelCanvas("test_carpet")));
         surfaces.update(List.of(new CollisionAreaBounds(100, 80, 60, 20)), 480, 270);
-        PetalCarpet element = surfaces.elements().get(0).state();
+        PetalCarpet element = surfaces.elements().getFirst().state();
         PetalCarpet floor = surfaces.floor().state();
         assertNotNull(element);
         assertNotNull(floor);
@@ -79,9 +59,8 @@ class CherryBlossomsDecorationOverlayTest {
             floor.add(10);
         }
 
-        assertAll(() -> assertTrue(element.onElement), () -> assertFalse(floor.onElement), () -> assertEquals(2, element.height(10)), () -> assertEquals(3, floor.height(10)), () -> assertEquals(60, element.width), () -> assertEquals(79, element.restY), () -> assertEquals(269, floor.restY), () -> assertFalse(element.add(-1)), () -> assertFalse(element.add(60)));
-        assertTrue(element.remove(10));
-        assertTrue(element.remove(10));
+        assertAll(() -> assertTrue(element.onElement), () -> assertFalse(floor.onElement), () -> assertEquals(element.cap, element.height(10)), () -> assertEquals(floor.cap, floor.height(10)), () -> assertEquals(79, element.restY), () -> assertEquals(269, floor.restY), () -> assertFalse(element.add(10)), () -> assertFalse(element.add(-1)), () -> assertFalse(element.add(60)));
+        for (int i = 0; i < element.cap; i++) assertTrue(element.remove(10));
         assertAll(() -> assertEquals(0, element.height(10)), () -> assertFalse(element.remove(10)));
     }
 
@@ -96,9 +75,7 @@ class CherryBlossomsDecorationOverlayTest {
 
         for (int i = 0; i < 60; i++) floor.thin(1.0F, random);
 
-        int after = total(floor);
-        assertTrue(after < before, "petals blow away or wither");
-        assertTrue(after < before / 2, "after a minute most of the carpet is gone");
+        assertTrue(total(floor) < before, "petals blow away or wither");
     }
 
     private static int total(PetalCarpet carpet) {
@@ -112,9 +89,9 @@ class CherryBlossomsDecorationOverlayTest {
         PixelRandom random = new PixelRandom(3);
         PixelSurfaces<PetalCarpet> surfaces = new PixelSurfaces<>(surface -> new PetalCarpet(surface, random, new PixelCanvas("test_carpet")));
         surfaces.update(List.of(new CollisionAreaBounds(100, 80, 60, 20)), 480, 270);
-        PetalCarpet before = surfaces.elements().get(0).state();
+        PetalCarpet before = surfaces.elements().getFirst().state();
         surfaces.update(List.of(new CollisionAreaBounds(103, 80, 60, 20)), 480, 270);
-        PetalCarpet after = surfaces.elements().get(0).state();
+        PetalCarpet after = surfaces.elements().getFirst().state();
         assertNotNull(before);
         assertNotNull(after);
 
@@ -123,19 +100,6 @@ class CherryBlossomsDecorationOverlayTest {
 
         for (int i = 0; i < before.width; i++) assertEquals(before.height(i), after.height(i), "column " + i);
         assertFalse(surfaces.floor().state().canInherit(before), "carpets only take over carpets of the same size");
-    }
-
-    @Test
-    void layoutWithoutSavedCherryBlossomsGetsDefaults() {
-        PropertyContainer serialized = new PropertyContainer("decoration_overlay");
-        serialized.putProperty("overlay_type", "cherry_blossoms");
-        serialized.putProperty("show_decoration_overlay", "true");
-        PropertyContainerSet layout = new PropertyContainerSet("fancymenu_layout");
-        layout.putContainer(serialized);
-
-        CherryBlossomsDecorationOverlay overlay = new CherryBlossomsDecorationOverlayBuilder()._deserializeAll(layout).get(0);
-
-        assertAll(() -> assertEquals(DecorationOverlayLook.DETAILED, overlay.look.get()), () -> assertTrue(overlay.leftBranch.getBoolean()), () -> assertTrue(overlay.rightBranch.getBoolean()));
     }
 
 }

@@ -1,10 +1,10 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,22 +23,14 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserConcurrencyTest {
 
     private final List<Long> processorIds = new ArrayList<>();
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
 
     @AfterEach
     void restoreGlobalState() {
         for (long processorId : this.processorIds) PlaceholderParser.removeParsingProcessor(processorId);
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test
@@ -111,7 +103,7 @@ class PlaceholderParserConcurrencyTest {
     @Test
     void obsoleteInFlightParseCannotPublishAUsableCacheEntryAfterAddAndRemove() throws Exception {
         String placeholder = "{\"placeholder\":\"parser_revision_cache_test\"}";
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
         CountDownLatch obsoleteProcessorEntered = new CountDownLatch(1);
         CountDownLatch releaseObsoleteProcessor = new CountDownLatch(1);
         AtomicBoolean blockOnce = new AtomicBoolean(true);
@@ -157,14 +149,14 @@ class PlaceholderParserConcurrencyTest {
             invocations.incrementAndGet();
             return value.replace(placeholder, replacement.get());
         });
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
 
         assertEquals("first", PlaceholderParser.replacePlaceholders(placeholder));
         replacement.set("second");
         assertEquals("first", PlaceholderParser.replacePlaceholders(placeholder));
         assertEquals(1, invocations.get());
 
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
         assertEquals("second", PlaceholderParser.replacePlaceholders(placeholder));
         assertEquals(2, invocations.get());
     }
@@ -187,7 +179,7 @@ class PlaceholderParserConcurrencyTest {
             return value;
         });
         this.addProcessor(PlaceholderParser.ParsingProcessorTiming.AFTER_REPLACING_PLACEHOLDERS, value -> value.replace(transformedAlias, "alias-result").replace(transformedDirect, "direct-result"));
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
 
         assertEquals("alias-result", PlaceholderParser.replacePlaceholders(alias));
         assertEquals("direct-result", PlaceholderParser.replacePlaceholders(transformedAlias));

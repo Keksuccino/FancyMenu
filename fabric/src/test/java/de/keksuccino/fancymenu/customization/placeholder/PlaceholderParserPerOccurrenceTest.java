@@ -1,12 +1,12 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
 import de.keksuccino.fancymenu.customization.placeholder.placeholders.advanced.RandomNumberPlaceholder;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -25,21 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Placeholders that return a new value on every call get replaced at every occurrence instead of sharing one replacement,
  * see {@link Placeholder#isEvaluatedPerOccurrence(DeserializedPlaceholderString)}.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserPerOccurrenceTest {
-
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterEach
-    void restoreCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
-    }
 
     @Test
     void everyOccurrenceGetsItsOwnReplacement() {
@@ -80,7 +67,7 @@ class PlaceholderParserPerOccurrenceTest {
 
     @Test
     void parsedTextsStillGetCached() {
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
         String placeholder = perOccurrenceCounter("per_occurrence_cached");
         String text = "cached " + placeholder + " " + placeholder;
         String first = PlaceholderParser.replacePlaceholders(text);
@@ -165,7 +152,7 @@ class PlaceholderParserPerOccurrenceTest {
     }
 
     private static void enableLongCaching() {
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
+        TestPlaceholderCaching.on();
     }
 
     /** The words of the text, sorted, because the order in which occurrences get replaced is not part of the contract. */
