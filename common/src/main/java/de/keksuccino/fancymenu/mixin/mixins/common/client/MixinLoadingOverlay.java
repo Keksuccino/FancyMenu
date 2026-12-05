@@ -5,8 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.gameintro.GameIntroHandler;
-import de.keksuccino.fancymenu.customization.gameintro.GameIntroLifecycle;
-import de.keksuccino.fancymenu.customization.gameintro.GameIntroOverlay;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayer;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler;
 import de.keksuccino.fancymenu.events.screen.InitOrResizeScreenCompletedEvent;
@@ -17,7 +15,6 @@ import de.keksuccino.fancymenu.events.screen.RenderScreenEvent;
 import de.keksuccino.fancymenu.util.ScreenUtils;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.scrollnormalizer.ScrollScreenNormalizer;
-import de.keksuccino.fancymenu.util.resource.PlayableResource;
 import net.minecraft.client.Minecraft;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.LoadingOverlay;
@@ -54,14 +51,7 @@ public abstract class MixinLoadingOverlay {
 	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;init(Lnet/minecraft/client/Minecraft;II)V"))
 	private void wrap_init_FancyMenu(Screen instance, Minecraft mc, int width, int height, Operation<Void> original) {
 
-		if (GameIntroLifecycle.shouldLoadIntro(GameIntroHandler.introPlayed)) {
-			PlayableResource intro = GameIntroHandler.getIntro();
-			if (intro != null) {
-				// A queued resource reload can replace this overlay on the next tick. The intro is only marked as played when it closes so an interrupted startup intro can retry after the final reload.
-				Minecraft.getInstance().setOverlay(new GameIntroOverlay(instance, intro));
-				return;
-			}
-		}
+		if (GameIntroHandler.tryStartIntro(instance)) return;
 
 		ScreenCustomization.setIsNewMenu(true);
 

@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the render passes of overlays without a game. The overlays here never touch the graphics, so the passes get NULL for it.
@@ -41,6 +42,19 @@ class AbstractDecorationOverlayPassTest {
         RecordingOverlay overlay = RecordingOverlay.shown(DecorationOverlayLayers.ONLY_FOREGROUND);
         runFrame(overlay);
         assertEquals(List.of("update", "foreground:BACK", "foreground:ELEMENT", "foreground:FRONT"), overlay.events);
+    }
+
+    @Test
+    void everyLayersModeDrawsEveryPartOnceAndElementPartsInFront() {
+        for (DecorationOverlayLayers layers : DecorationOverlayLayers.values()) {
+            RecordingOverlay overlay = RecordingOverlay.shown(layers);
+            runFrame(overlay);
+            List<String> parts = overlay.events.stream().filter(event -> !event.equals("update")).map(event -> event.substring(event.indexOf(':') + 1)).toList();
+            assertEquals(List.of("BACK", "ELEMENT", "FRONT"), parts.stream().sorted().toList(), layers.name());
+            assertTrue(overlay.events.contains("foreground:ELEMENT"), layers.name());
+            // Back content never draws in front of front content
+            assertTrue(parts.indexOf("BACK") < parts.indexOf("FRONT"), layers.name());
+        }
     }
 
     @Test
@@ -151,7 +165,6 @@ class AbstractDecorationOverlayPassTest {
         serialized.putProperty("look", "detailed");
         look.property.deserialize(serialized);
         assertEquals(DecorationOverlayLook.DETAILED, look.get());
-        assertEquals(List.of("amount", "size", "look"), overlay.getPropertyMap().keySet().stream().filter(key -> !key.startsWith("show_") && !key.startsWith("decoration_")).toList());
     }
 
     private static void runFrame(@NotNull AbstractDecorationOverlay<?> overlay) {

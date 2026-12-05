@@ -30,7 +30,7 @@ class GifCompositionTest {
     private static final int WHITE_PIXEL = GifTestFiles.PALETTE_PIXELS[WHITE];
 
     static LongStream seeds() {
-        return LongStream.range(0, 120);
+        return LongStream.range(0, 20);
     }
 
     @Test

@@ -25,35 +25,7 @@ class TextureManagerReleaserTest {
     private final FakeTexture missingTexture = new FakeTexture();
 
     @Test
-    void releaseRemovesTheEntryAndClosesItsTextureOnce() {
-        FakeTexture texture = new FakeTexture();
-        this.byPath.put(FIRST_ID, texture);
-
-        this.release(FIRST_ID);
-        this.release(FIRST_ID);
-
-        assertFalse(this.byPath.containsKey(FIRST_ID));
-        assertEquals(1, texture.closeCalls);
-        assertEquals(1, texture.releaseIdCalls);
-    }
-
-    @Test
-    void releaseLeavesOtherEntriesAlone() {
-        FakeTexture released = new FakeTexture();
-        FakeTexture kept = new FakeTexture();
-        this.byPath.put(FIRST_ID, released);
-        this.byPath.put(SECOND_ID, kept);
-
-        this.release(FIRST_ID);
-
-        assertSame(kept, this.byPath.get(SECOND_ID));
-        assertEquals(1, this.byPath.size());
-        assertEquals(0, kept.closeCalls);
-        assertEquals(0, kept.releaseIdCalls);
-    }
-
-    @Test
-    void releaseStopsTickingTheTexture() {
+    void releaseRemovesTheEntryClosesItsTextureOnceAndStopsTickingIt() {
         FakeTickableTexture released = new FakeTickableTexture();
         FakeTickableTexture kept = new FakeTickableTexture();
         this.byPath.put(FIRST_ID, released);
@@ -62,9 +34,17 @@ class TextureManagerReleaserTest {
         this.tickableTextures.add(kept);
 
         this.release(FIRST_ID);
+        this.release(FIRST_ID);
 
-        assertEquals(Set.of(kept), this.tickableTextures);
+        assertFalse(this.byPath.containsKey(FIRST_ID));
         assertEquals(1, released.closeCalls);
+        assertEquals(1, released.releaseIdCalls);
+        // Other entries stay as they are
+        assertSame(kept, this.byPath.get(SECOND_ID));
+        assertEquals(1, this.byPath.size());
+        assertEquals(Set.of(kept), this.tickableTextures);
+        assertEquals(0, kept.closeCalls);
+        assertEquals(0, kept.releaseIdCalls);
     }
 
     @Test
@@ -78,18 +58,6 @@ class TextureManagerReleaserTest {
         assertSame(this.missingTexture, this.byPath.get(SECOND_ID));
         assertEquals(0, this.missingTexture.closeCalls);
         assertEquals(0, this.missingTexture.releaseIdCalls);
-    }
-
-    @Test
-    void releaseOfAnUnknownLocationChangesNothing() {
-        FakeTexture kept = new FakeTexture();
-        this.byPath.put(SECOND_ID, kept);
-
-        this.release(FIRST_ID);
-
-        assertSame(kept, this.byPath.get(SECOND_ID));
-        assertEquals(0, kept.closeCalls);
-        assertEquals(0, kept.releaseIdCalls);
     }
 
     @Test

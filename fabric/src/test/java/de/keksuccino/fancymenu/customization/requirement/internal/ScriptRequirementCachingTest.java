@@ -7,6 +7,7 @@ import de.keksuccino.fancymenu.customization.action.blocks.statements.ElseIfExec
 import de.keksuccino.fancymenu.customization.action.blocks.statements.IfExecutableBlock;
 import de.keksuccino.fancymenu.customization.action.blocks.statements.WhileExecutableBlock;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
@@ -14,7 +15,6 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * so every cached result stays usable for rendering during the whole test.
  * Conditions whose values contain placeholders or {@code $$} references get checked with placeholder caching turned on too.
  */
-@ResourceLock("RequirementContainer caching settings")
 class ScriptRequirementCachingTest {
 
     /** Fails a test whose loop never stops, instead of letting it run into the timeout of the loop. */
@@ -73,7 +72,6 @@ class ScriptRequirementCachingTest {
     }
 
     @Test
-    @ResourceLock("PlaceholderParser global state")
     void whileLoopWhoseConditionParsesAPlaceholderItsContentsChangeStops() {
         String key = "script_requirement_caching_while_placeholder";
         AtomicInteger counter = new AtomicInteger();
@@ -83,7 +81,6 @@ class ScriptRequirementCachingTest {
     }
 
     @Test
-    @ResourceLock("PlaceholderParser global state")
     void whileLoopWhoseConditionParsesAVariableReferenceItsContentsChangeStops() {
         String reference = "$$script_requirement_caching_while_counter";
         AtomicInteger counter = new AtomicInteger();
@@ -147,9 +144,7 @@ class ScriptRequirementCachingTest {
      * @param loopContents Increases the count, so the next parse of the condition value gets the new count.
      */
     private static void assertWhileLoopStopsWithPlaceholderCaching(@NotNull String conditionValue, @NotNull AtomicInteger counter, @NotNull Runnable loopContents) {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> true, () -> 60000L));
-        try {
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.on()) {
             CountingTestRequirement requirement = new CountingTestRequirement(value -> Integer.parseInt(value) < 3);
             RequirementContainer condition = requirement.newContainer(conditionValue);
             // Rendering cached the parsed value and "met" right before the script runs
@@ -170,8 +165,6 @@ class ScriptRequirementCachingTest {
             assertFalse(condition.requirementsMet());
             assertEquals("3", PlaceholderParser.replacePlaceholders(conditionValue));
             assertEquals(5, requirement.checks());
-        } finally {
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 

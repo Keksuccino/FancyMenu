@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 @SuppressWarnings("unused")
@@ -36,8 +37,9 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
     protected final RinkuBrowser browser;
     private final BrowserAudioMuteController audioMuteController;
     protected final Minecraft minecraft = Minecraft.getInstance();
-    protected final BrowserNavigationTracker navigationTracker;
+    protected final AtomicLong mainFrameNavigationGeneration = new AtomicLong();
     protected final BrowserInputState inputState = new BrowserInputState();
+    @Nullable protected volatile String expectedMainFrameUrl;
     protected boolean interactable = true;
     @Nullable protected InputArea inputArea;
     protected float opacity = 1.0F;
@@ -77,7 +79,7 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
 
         super(0, 0, 0, 0, Component.empty());
 
-        this.navigationTracker = new BrowserNavigationTracker(url);
+        this.expectedMainFrameUrl = url;
 
         // Initialize the global message router if not already done
         ActionBridge.initialize();
@@ -134,10 +136,10 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
     protected void injectJavaScriptAPI() {
         try {
             LOGGER.info("[FANCYMENU] Injecting FancyMenu JavaScript API into browser (ID: {})", this.getIdentifier());
-            long navigationGeneration = this.navigationTracker.captureGeneration();
+            long navigationGeneration = this.mainFrameNavigationGeneration.get();
             // Execute the JavaScript injection with a delay to ensure the page and message router are ready
             EXECUTOR.schedule(() -> {
-                if (this.closed || !this.navigationTracker.isCurrentGeneration(navigationGeneration)) return;
+                if (this.closed || this.mainFrameNavigationGeneration.get() != navigationGeneration) return;
                 try {
                     this.browser.executeJavaScript(ActionBridge.JAVASCRIPT_API, this.browser.getURL(), 0);
                     LOGGER.info("[FANCYMENU] JavaScript API injection completed for browser (ID: {})", this.getIdentifier());
@@ -487,7 +489,7 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
 
     public void goBack() {
         if (this.browser.canGoBack()) {
-            this.navigationTracker.invalidateGeneration();
+            this.mainFrameNavigationGeneration.incrementAndGet();
             this.browser.goBack();
         }
         if (initialized) {
@@ -497,7 +499,7 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
 
     public void goForward() {
         if (this.browser.canGoForward()) {
-            this.navigationTracker.invalidateGeneration();
+            this.mainFrameNavigationGeneration.incrementAndGet();
             this.browser.goForward();
         }
         if (initialized) {
@@ -510,23 +512,26 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
     }
 
     public void setUrl(@NotNull String url) {
-        this.navigationTracker.beginMainFrameNavigation(url);
+        this.expectedMainFrameUrl = url;
+        this.mainFrameNavigationGeneration.incrementAndGet();
         this.browser.loadURL(url);
     }
 
     void onMainFrameLoadStartedForTracking(@Nullable String url) {
-        this.navigationTracker.beginMainFrameNavigation(url);
+        this.expectedMainFrameUrl = url;
+        this.mainFrameNavigationGeneration.incrementAndGet();
         // CEF owns browser audio independently of the page DOM, so reapply here while the native browser is guaranteed to exist.
         this.audioMuteController.reapply();
     }
 
     @Nullable
     String getExpectedMainFrameUrlForTracking() {
-        return this.navigationTracker.getExpectedMainFrameUrl();
+        return this.expectedMainFrameUrl;
     }
 
     public void reload() {
-        this.navigationTracker.beginMainFrameNavigation(this.browser.getURL());
+        this.expectedMainFrameUrl = this.browser.getURL();
+        this.mainFrameNavigationGeneration.incrementAndGet();
         this.browser.reload();
         if (initialized) {
             this.setVolume(this.volume);
@@ -588,8 +593,8 @@ public class WrappedRinkuBrowser extends ModernAbstractWidget implements Closeab
         if (this.closed) return;
         this.setFocused(false);
         this.closed = true;
-        this.navigationTracker.invalidateGeneration();
         this.inputState.reset();
+        this.mainFrameNavigationGeneration.incrementAndGet();
         // Unregister from the global handler manager
         if (this.browser != null) {
             BrowserLoadEventListenerManager.getInstance().unregisterAllListenersForBrowser(this.getIdentifier());

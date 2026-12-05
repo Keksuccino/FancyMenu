@@ -21,7 +21,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import sun.misc.Unsafe;
 
 import java.lang.reflect.Field;
@@ -41,7 +40,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Previews of a real resource picker, loaded by its own loader through fake resource handlers that replace the global ones.<br>
  * The picker skips its constructor, because the constructor of Minecraft's Screen reads the font of the game, which doesn't exist in unit tests.
  */
-@ResourceLock("ResourceHandlers global state")
 class BrowserPreviewResourceLifecycleTest {
 
     private static final Unsafe UNSAFE = loadUnsafe();

@@ -1,10 +1,10 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,21 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link PlaceholderParser#containsPlaceholders(String)} decides if a text gets parsed at all, so it has to accept every placeholder start
  * that the scanner accepts, also when it is the only placeholder of the text.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderParserContainsPlaceholdersTest {
-
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterEach
-    void restoreCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
-    }
 
     static Stream<String> spacedPlaceholders() {
         String echo = TestPlaceholders.echoIdentifier();

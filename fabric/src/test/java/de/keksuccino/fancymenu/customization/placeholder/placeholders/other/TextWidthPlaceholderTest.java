@@ -3,12 +3,12 @@ package de.keksuccino.fancymenu.customization.placeholder.placeholders.other;
 import de.keksuccino.fancymenu.customization.placeholder.DeserializedPlaceholderString;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderRegistry;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,24 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * Text Width measures what gets rendered, so {@code &} formatting codes get converted to the {@code §} codes the font knows before measuring.
  * The tests measure with a stand-in for the font, which needs a running Minecraft client.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class TextWidthPlaceholderTest {
 
     /** Every text the registered placeholder measured. Only used while the global parser state is locked. */
     private static final List<String> MEASURED = new ArrayList<>();
 
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
 
     @BeforeEach
     void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
         MEASURED.clear();
-    }
-
-    @AfterEach
-    void restoreCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test

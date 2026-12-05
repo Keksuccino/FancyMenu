@@ -6,11 +6,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.IExtendedWidget;
-import de.keksuccino.fancymenu.util.rendering.ui.widget.ImageButtonRenderPolicy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,7 +34,7 @@ public abstract class MixinImageButton extends GuiComponent {
 		CustomizableWidget customizable = (CustomizableWidget)this;
 
 		boolean renderVanilla = customizable.renderCustomBackgroundFancyMenu(button, graphics, button.x, button.y, button.getWidth(), button.getHeight());
-		boolean renderCustomLabel = ImageButtonRenderPolicy.shouldRenderCustomLabel(customizable.getCustomLabelFancyMenu() != null, customizable.getHoverLabelFancyMenu() != null, button.isHoveredOrFocused(), button.visible, button.active);
+		boolean renderCustomLabel = this.shouldRenderCustomLabel_FancyMenu(button, customizable);
 		if (renderCustomLabel) {
 			int labelColor = button.active ? 16777215 : 10526880;
 			// Rendered the same way other Vanilla buttons render their labels, so all label customizations apply to them too
@@ -46,7 +46,7 @@ public abstract class MixinImageButton extends GuiComponent {
 
 		RenderSystem.enableBlend();
 		graphics.setColor(this.cachedShaderColor_FancyMenu[0], this.cachedShaderColor_FancyMenu[1], this.cachedShaderColor_FancyMenu[2], ((IMixinAbstractWidget)button).getAlphaFancyMenu());
-		return ImageButtonRenderPolicy.shouldRenderVanillaIcon(renderVanilla, renderCustomLabel);
+		return renderVanilla && !renderCustomLabel;
 	}
 
 	@Inject(method = "renderButton", at = @At("RETURN"))
@@ -54,6 +54,16 @@ public abstract class MixinImageButton extends GuiComponent {
 		if (this.cachedShaderColor_FancyMenu == null) this.cachedShaderColor_FancyMenu = new float[] { 1.0F, 1.0F, 1.0F, 1.0F };
 		RenderSystem.setShaderColor(this.cachedShaderColor_FancyMenu[0], this.cachedShaderColor_FancyMenu[1], this.cachedShaderColor_FancyMenu[2], this.cachedShaderColor_FancyMenu[3]);
 		this.cachedShaderColor_FancyMenu = null;
+	}
+
+	/**
+	 * Image buttons don't render their message, so an explicit FancyMenu label replaces their icon, while a hover label
+	 * only does that in the same active hover state FancyMenu's label resolver uses.
+	 */
+	@Unique
+	private boolean shouldRenderCustomLabel_FancyMenu(@NotNull ImageButton button, @NotNull CustomizableWidget customizable) {
+		if ((customizable.getHoverLabelFancyMenu() != null) && button.isHoveredOrFocused() && button.visible && button.active) return true;
+		return customizable.getCustomLabelFancyMenu() != null;
 	}
 
 }

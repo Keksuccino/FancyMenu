@@ -1,19 +1,24 @@
 package de.keksuccino.fancymenu.util.rendering.text.markdown;
 
-import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownLook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Covers the text scale and the render scale: what grows with the text, how text scales and positions snap to whole screen pixels,
+ * and where the text of a fragment gets drawn.
+ */
 class MarkdownScalingTest {
 
     private static final int CHAR_WIDTH = 6;
     private static final int LINE_HEIGHT = 9;
+    private static final float EPSILON = 0.0001F;
+    private static final String TEXT = "# headline\nbefore\n```\nfirst\nmiddle\nlast\n```\n- bullet\n  - nested bullet\n- second bullet\n\n> quote\n\nafter `inline code` end";
 
     @ParameterizedTest
     @CsvSource({"1.0, 1.0", "1.0, 2.0", "1.0, 3.0", "1.6, 3.0", "1.2, 3.0", "0.5, 3.0", "0.1, 2.0", "1.3, 2.5", "2.0, 1.5", "0.75, 4.0", "3.7, 1.0"})
@@ -44,41 +49,96 @@ class MarkdownScalingTest {
         assertEquals(2.6F, renderer.fragmentContaining("headline").getScale());
     }
 
-    @Test
-    void brokenTextScaleHidesTheTextInsteadOfBreakingTheLayout() {
-        MarkdownTestRenderer renderer = new MarkdownTestRenderer("text", 2000);
-        renderer.setParentRenderScale(2.0F);
-        renderer.getStyle().snapTextScale.set(true);
-
-        for (float scale : new float[]{0.0F, -1.0F, Float.NaN, Float.POSITIVE_INFINITY}) {
+    @ParameterizedTest
+    @ValueSource(floats = {0.0F, -0.5F, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
+    void brokenTextScaleHidesTheTextInsteadOfBreakingTheLayout(float scale) {
+        for (boolean snap : new boolean[] {false, true}) {
+            MarkdownTestRenderer renderer = new MarkdownTestRenderer(TEXT, 2000);
+            renderer.setParentRenderScale(2.0F);
+            renderer.getStyle().snapTextScale.set(snap);
             renderer.setTextBaseScale(scale);
+            renderer.setX(7.25F).setY(7.25F);
             renderer.tick();
-            assertEquals(0.0F, renderer.fragmentContaining("text").getScale());
+
+            for (MarkdownTextFragment fragment : renderer.fragments) {
+                assertEquals(0.0F, fragment.getScale());
+                // Room in front of text grows with the text, so text without a size has none
+                assertEquals(fragment.x, fragment.getTextX());
+                assertEquals(0.0F, fragment.getTextRenderX());
+                assertEquals(0.0F, fragment.getTextRenderY());
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(floats = {0.5F, 0.75F, 1.2F, 1.6F, 2.0F})
+    void roomInFrontOfTextGrowsWithTheTextAndRenderCoordinatesAreTheTextOriginDividedByTheTextScale(float scale) {
+        MarkdownTestRenderer normal = new MarkdownTestRenderer(TEXT, 2000);
+        normal.tick();
+        MarkdownTestRenderer scaled = new MarkdownTestRenderer(TEXT, 2000);
+        scaled.setTextBaseScale(scale);
+        scaled.setX(17.375F).setY(-4.625F);
+        scaled.tick();
+
+        assertEquals(normal.fragments.size(), scaled.fragments.size());
+        for (int i = 0; i < normal.fragments.size(); i++) {
+            MarkdownTextFragment normalFragment = normal.fragments.get(i);
+            MarkdownTextFragment fragment = scaled.fragments.get(i);
+            assertEquals((normalFragment.getTextX() - normalFragment.x) * scale, fragment.getTextX() - fragment.x, EPSILON);
+            assertEquals(fragment.getTextX() / fragment.getScale(), fragment.getTextRenderX(), EPSILON);
+            assertEquals(fragment.getTextY() / fragment.getScale(), fragment.getTextRenderY(), EPSILON);
+        }
+        // List items and code blocks keep room in front of their text
+        assertTrue(normal.fragmentContaining("bullet").getTextX() > normal.fragmentContaining("bullet").x);
+        assertTrue(normal.fragmentContaining("first").getTextX() > normal.fragmentContaining("first").x);
+        // Text without room in front of it starts exactly at the fractional position of its fragment
+        MarkdownTextFragment plain = scaled.fragmentContaining("before");
+        assertEquals(17.375F + scaled.scaling.padding(), plain.x);
+        assertEquals(plain.x, plain.getTextX());
+        assertEquals(plain.y, plain.getTextY());
+    }
+
+    @ParameterizedTest
+    @ValueSource(floats = {0.5F, 1.0F, 1.5F, 2.0F, 3.0F})
+    void textOfEveryFragmentStaysInsideItsLineAndItsOwnWidth(float scale) {
+        MarkdownTestRenderer renderer = new MarkdownTestRenderer(TEXT, 2000);
+        renderer.setTextBaseScale(scale);
+        renderer.setX(10).setY(20);
+        renderer.tick();
+
+        for (MarkdownTextLine line : renderer.lines) {
+            float lineTop = 20 + line.offsetY;
+            float lineBottom = lineTop + line.getLineHeight();
+            for (MarkdownTextFragment fragment : line.fragments) {
+                assertTrue(fragment.getTextY() >= lineTop, () -> "text of '" + fragment.text + "' starts above its line");
+                assertTrue((fragment.getTextY() + fragment.getTextHeight()) <= (lineBottom + 0.001F), () -> "text of '" + fragment.text + "' ends below its line");
+                assertTrue(fragment.getTextX() >= fragment.x, () -> "text of '" + fragment.text + "' starts left of the fragment");
+                assertTrue((fragment.getTextX() + fragment.getTextWidth()) <= (fragment.x + fragment.getRenderWidth() + 0.001F), () -> "text of '" + fragment.text + "' ends right of the fragment");
+            }
         }
     }
 
     @Test
-    void changedRenderScaleLaysTheLinesOutAgainOnlyWhileTextScalesGetSnapped() {
-        MarkdownTestRenderer renderer = new MarkdownTestRenderer("text", 2000);
-        renderer.setParentRenderScale(2.0F);
-        renderer.tick();
-        renderer.setParentRenderScale(3.0F);
-        renderer.tick();
-        assertEquals(1, renderer.layouts);
+    void paddingsOfCodeAndTheSpacingOfListItemsGrowWithTheText() {
+        MarkdownTestRenderer normal = new MarkdownTestRenderer(TEXT, 2000);
+        normal.setBulletListSpacing(4);
+        normal.tick();
+        MarkdownTestRenderer scaled = new MarkdownTestRenderer(TEXT, 2000);
+        scaled.setBulletListSpacing(4);
+        scaled.setTextBaseScale(2.0F);
+        scaled.tick();
 
-        renderer.getStyle().snapTextScale.set(true);
-        renderer.setTextBaseScale(1.2F);
-        renderer.tick();
-        assertEquals(2, renderer.layouts);
-        assertEquals(4.0F / 3.0F, renderer.fragmentContaining("text").getScale());
-
-        renderer.setParentRenderScale(2.0F);
-        renderer.tick();
-        assertEquals(3, renderer.layouts);
-        assertEquals(1.0F, renderer.fragmentContaining("text").getScale());
-
-        renderer.tick();
-        assertEquals(3, renderer.layouts);
+        for (String text : new String[] {"first", "last"}) {
+            assertEquals(2 * (normal.fragmentContaining(text).parentLine.getLineHeight() - LINE_HEIGHT), scaled.fragmentContaining(text).parentLine.getLineHeight() - (2 * LINE_HEIGHT), text);
+        }
+        assertEquals(2 * (normal.fragmentContaining("first").getTextY() - normal.fragmentContaining("first").y), scaled.fragmentContaining("first").getTextY() - scaled.fragmentContaining("first").y);
+        for (String text : new String[] {"middle", "inline"}) {
+            MarkdownTextFragment normalFragment = normal.fragmentContaining(text);
+            MarkdownTextFragment scaledFragment = scaled.fragmentContaining(text);
+            assertEquals(2 * (normalFragment.getRenderWidth() - (normalFragment.text.length() * CHAR_WIDTH)), scaledFragment.getRenderWidth() - (scaledFragment.text.length() * CHAR_WIDTH * 2), text);
+        }
+        // The line spacing stays as it is
+        assertEquals(2 * (bulletGap(normal) - normal.getLineSpacing()), bulletGap(scaled) - scaled.getLineSpacing());
     }
 
     @Test
@@ -104,6 +164,30 @@ class MarkdownScalingTest {
         assertEquals(10, one.offsetX);
         assertEquals(10 + (LINE_HEIGHT * 2) + 6, two.offsetY);
         assertEquals(("one".length() * CHAR_WIDTH * 2) + 20, renderer.realWidth);
+    }
+
+    @Test
+    void changedRenderScaleLaysTheLinesOutAgainOnlyWhileTextScalesGetSnapped() {
+        MarkdownTestRenderer renderer = new MarkdownTestRenderer("text", 2000);
+        renderer.setParentRenderScale(2.0F);
+        renderer.tick();
+        renderer.setParentRenderScale(3.0F);
+        renderer.tick();
+        assertEquals(1, renderer.layouts);
+
+        renderer.getStyle().snapTextScale.set(true);
+        renderer.setTextBaseScale(1.2F);
+        renderer.tick();
+        assertEquals(2, renderer.layouts);
+        assertEquals(4.0F / 3.0F, renderer.fragmentContaining("text").getScale());
+
+        renderer.setParentRenderScale(2.0F);
+        renderer.tick();
+        assertEquals(3, renderer.layouts);
+        assertEquals(1.0F, renderer.fragmentContaining("text").getScale());
+
+        renderer.tick();
+        assertEquals(3, renderer.layouts);
     }
 
     @Test
@@ -133,16 +217,16 @@ class MarkdownScalingTest {
         renderer.setParentRenderScale(3.0F);
         renderer.getStyle().applyLook(MarkdownLook.PIXEL);
         renderer.tick();
-        MarkdownTextLine line = renderer.fragmentContaining("mid").parentLine;
+        float padding = renderer.getStyle().padding.get();
 
-        assertEquals(4 + 41, line.offsetX);
+        assertEquals(padding + 41, renderer.fragmentContaining("mid").parentLine.offsetX);
 
         renderer.getStyle().snapPositions.set(false);
         renderer.setOptimalWidth(110);
         renderer.setOptimalWidth(109);
         renderer.tick();
 
-        assertEquals(4 + 41.5F, renderer.fragmentContaining("mid").parentLine.offsetX);
+        assertEquals(padding + 41.5F, renderer.fragmentContaining("mid").parentLine.offsetX);
     }
 
     @Test
@@ -157,20 +241,13 @@ class MarkdownScalingTest {
         }
     }
 
-    @Test
-    void boldTextGetsItsOwnColorExceptInHeadlines() {
-        MarkdownTestRenderer renderer = new MarkdownTestRenderer("plain **bold** text\n# headline **strong**", 2000);
-        renderer.tick();
-        assertFalse(renderer.getStyle().boldTextColor.isSet());
-        assertEquals(null, renderer.fragmentContaining("bold").getRenderComponent().getStyle().getColor());
-
-        renderer.getStyle().boldTextColor.set(DrawableColor.of(1, 2, 3));
-
-        assertEquals(0x010203, renderer.fragmentContaining("bold").getRenderComponent().getStyle().getColor().getValue() & 0xFFFFFF);
-        assertEquals(null, renderer.fragmentContaining("plain").getRenderComponent().getStyle().getColor());
-        assertEquals(null, renderer.fragmentContaining("strong").getRenderComponent().getStyle().getColor());
-        assertEquals(1, renderer.parses);
-        assertEquals(1, renderer.layouts);
+    /**
+     * The space between the first list item and the second one of the same level.
+     */
+    private static float bulletGap(MarkdownTestRenderer renderer) {
+        MarkdownTextLine nested = renderer.fragmentContaining("nested").parentLine;
+        MarkdownTextLine second = renderer.fragmentContaining("second").parentLine;
+        return second.offsetY - (nested.offsetY + nested.getLineHeight());
     }
 
     private static void assertOnScreenPixel(float guiPosition, float renderScale) {

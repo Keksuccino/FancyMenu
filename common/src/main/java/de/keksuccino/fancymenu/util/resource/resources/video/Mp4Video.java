@@ -287,12 +287,11 @@ public class Mp4Video implements IVideo {
             this.queuePlayerInitializationTask();
             return;
         }
-        boolean soundEngineReloading = Mp4VideoSoundEngineReloadHandler.isSoundEngineReloading();
-        if (!this.playRequested || soundEngineReloading) return;
+        if (!this.playRequested || Mp4VideoSoundEngineReloadHandler.isSoundEngineReloading()) return;
         boolean openAlReady = this.isOpenAlReadyForPlayerCreation();
-        // LWJGL's OpenAL ICD becomes permanently unusable if Watermedia requests it before Minecraft creates the first capabilities instance.
-        // Initial unavailability must remain retryable until the first sound-engine reload has established or failed to establish OpenAL.
-        if (!Mp4VideoSoundEngineLifecyclePolicy.shouldCreatePlayer(this.playRequested, soundEngineReloading, openAlReady, Mp4VideoSoundEngineReloadHandler.hasSoundEngineReloadCompleted())) return;
+        // The first sound reload creates Minecraft's OpenAL capabilities. Calling Watermedia's ALEngine before that
+        // point permanently poisons LWJGL's write-once capability holder, so initial unavailability must stay retryable.
+        if (!openAlReady && !Mp4VideoSoundEngineReloadHandler.hasSoundEngineReloadCompleted()) return;
         if (this.mediaPlayer != null) return;
         Object cachedMrl = this.mrl;
         if (cachedMrl == null) return;
@@ -662,8 +661,15 @@ public class Mp4Video implements IVideo {
         long closeReleaseVersion = -1L;
         synchronized (this.playerInitLock) {
             if (this.closed) return;
-            this.closed = true;
             this.stopRequestVersion++;
+            this.closed = true;
+            this.playRequested = false;
+            this.pausedRequested = false;
+            this.seekRequestedMs = -1L;
+            this.restartFromBeginningOnNextPlay = false;
+            this.lastPlayRequestTimestampMs = -1L;
+            this.looping = false;
+            this.resetVideoPlaybackListenerState();
             cachedPlayer = this.mediaPlayer;
             this.mediaPlayer = null;
             this.mrl = null;
@@ -675,13 +681,6 @@ public class Mp4Video implements IVideo {
                 if (deferPlayerRelease) closeReleaseVersion = this.closeReleaseController.schedule(cachedPlayer);
             }
         }
-        this.playRequested = false;
-        this.pausedRequested = false;
-        this.seekRequestedMs = -1L;
-        this.restartFromBeginningOnNextPlay = false;
-        this.lastPlayRequestTimestampMs = -1L;
-        this.looping = false;
-        this.resetVideoPlaybackListenerState();
         if (cachedPlayer != null) {
             if (deferPlayerRelease) {
                 // FFmpeg can still enqueue render-thread upload tasks right after stop.
@@ -770,21 +769,23 @@ public class Mp4Video implements IVideo {
     }
 
     /**
-     * Detaches this player while Minecraft's old OpenAL context is still current. Playback intent is deliberately kept
-     * so the same resource can recreate its player after the reload without element-specific replacement logic.
+     * Releases the players of this video while Minecraft's old OpenAL context is still current: the active player and a player that
+     * {@link #close()} detached and that still waits for its deferred release, which would otherwise get released through the new context.
+     * Playback intent is deliberately kept, so the same resource can recreate its player after the reload without element-specific replacement logic.
      */
     void releasePlayerBeforeSoundEngineReload() {
-        Object cachedPlayer = null;
         Object pendingCloseReleasePlayer;
+        Object cachedPlayer = null;
         synchronized (this.playerInitLock) {
+            // Claiming the pending player invalidates the deferred release tasks that close() already queued for it
             pendingCloseReleasePlayer = this.closeReleaseController.claimForSoundEngineReload();
             if (!this.closed) {
                 cachedPlayer = this.mediaPlayer;
                 if (cachedPlayer != null) {
-                    if (Mp4VideoSoundEngineLifecyclePolicy.shouldCaptureResumePosition(this.playRequested, this.seekRequestedMs)) {
+                    if (this.playRequested && (this.seekRequestedMs < 0L)) {
                         // An explicit seek that is still waiting for metadata takes precedence over the last reported time.
                         long playTimeMs = WatermediaReflectionBridge.playerTime(cachedPlayer);
-                        this.seekRequestedMs = Mp4VideoSoundEngineLifecyclePolicy.resolveResumePosition(this.playRequested, this.seekRequestedMs, playTimeMs);
+                        if (playTimeMs > 0L) this.seekRequestedMs = playTimeMs;
                     }
                     this.stopRequestVersion++;
                     this.mediaPlayer = null;
@@ -794,16 +795,17 @@ public class Mp4Video implements IVideo {
         }
         if (pendingCloseReleasePlayer != null) {
             WatermediaReflectionBridge.playerPause(pendingCloseReleasePlayer, true);
+            // Releasing through the tracker makes it forget the player, so the client shutdown can't release it a second time
             WatermediaDeferredPlayerReleaseTracker.release(pendingCloseReleasePlayer);
         }
-        if ((cachedPlayer != null) && (cachedPlayer != pendingCloseReleasePlayer)) {
+        if (cachedPlayer != null) {
             WatermediaReflectionBridge.playerPause(cachedPlayer, true);
             WatermediaReflectionBridge.playerRelease(cachedPlayer);
         }
     }
 
     void retryPlayerAfterSoundEngineReload() {
-        if (!Mp4VideoSoundEngineLifecyclePolicy.shouldRetryPlayer(this.closed, this.playRequested, this.mediaPlayer != null)) return;
+        if (this.closed || !this.playRequested || this.mediaPlayer != null) return;
         this.queuePlayerInitializationTask();
     }
 
@@ -819,15 +821,20 @@ public class Mp4Video implements IVideo {
     }
 
     protected boolean isLoadingPlayerStatus(@NotNull String statusName) {
-        return WatermediaFramePresentationPolicy.isLoadingStatus(statusName);
+        return statusName.equals("WAITING") || statusName.equals("LOADING") || statusName.equals("BUFFERING");
     }
 
     protected boolean isTerminalPlayerStatus(@NotNull String statusName) {
-        return WatermediaFramePresentationPolicy.isTerminalStatus(statusName);
+        return statusName.equals("STOPPED") || statusName.equals("ENDED") || statusName.equals("ERROR");
     }
 
     protected boolean shouldPresentFrame(@NotNull String statusName) {
-        return WatermediaFramePresentationPolicy.shouldPresentFrame(statusName, this.playRequested, this.framePresented);
+        if (!this.playRequested) return false;
+        if (this.isLoadingPlayerStatus(statusName)) {
+            // Watermedia keeps its last GL texture alive while repeat seeks and ordinary seeks temporarily enter BUFFERING. Preserve that frame once one was presented so renderers do not expose their fallback between decoded frames.
+            return this.framePresented;
+        }
+        return !this.isTerminalPlayerStatus(statusName);
     }
 
     protected void startPlayerForCurrentRequest(@NotNull Object player) {

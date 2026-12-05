@@ -59,8 +59,8 @@ public class BrowserLoadEventListenerManager {
             if (loadListeners != null) {
                 synchronized (loadListeners) {
                     if (loadListeners.isEmpty()) return;
-                    if (BrowserLoadEventPolicy.isStalePreloadedPage(frame.getURL(), loadListeners.get(0).getBrowser().getExpectedMainFrameUrlForTracking())) return;
-                    boolean success = BrowserLoadEventPolicy.isSuccessfulLoad(frame.getURL(), httpStatusCode);
+                    if (isStalePreloadedPage(frame.getURL(), loadListeners.get(0).getBrowser().getExpectedMainFrameUrlForTracking())) return;
+                    boolean success = isSuccessfulLoad(frame.getURL(), httpStatusCode);
                     processListeners(loadListeners, success);
                 }
             } else {
@@ -79,7 +79,7 @@ public class BrowserLoadEventListenerManager {
             if (loadListeners != null) {
                 synchronized (loadListeners) {
                     if (loadListeners.isEmpty()) return;
-                    if (BrowserLoadEventPolicy.isStalePreloadedPage(failedUrl, loadListeners.get(0).getBrowser().getExpectedMainFrameUrlForTracking())) return;
+                    if (isStalePreloadedPage(failedUrl, loadListeners.get(0).getBrowser().getExpectedMainFrameUrlForTracking())) return;
                     LOGGER.error("[FANCYMENU] Browser [ID:{}] load error: {}, {}, URL: {}", browserId, errorCode, errorText, failedUrl);
                     processListeners(loadListeners, false);
                 }
@@ -221,6 +221,16 @@ public class BrowserLoadEventListenerManager {
             return false;
         }
         return true;
+    }
+
+    static boolean isSuccessfulLoad(@Nullable String url, int httpStatusCode) {
+        if ((httpStatusCode >= 200) && (httpStatusCode < 300)) return true;
+        if (httpStatusCode != 0 || url == null) return false;
+        return url.startsWith("file:") || url.equalsIgnoreCase("about:blank");
+    }
+
+    static boolean isStalePreloadedPage(@Nullable String eventUrl, @Nullable String expectedMainFrameUrl) {
+        return (eventUrl != null) && eventUrl.equalsIgnoreCase("about:blank") && (expectedMainFrameUrl != null) && !expectedMainFrameUrl.equalsIgnoreCase("about:blank");
     }
 
 }

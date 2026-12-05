@@ -5,7 +5,6 @@ import de.keksuccino.fancymenu.testing.ConcurrentTestCalls;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -18,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("RequirementContainer caching settings")
 class RequirementContainerCacheTest {
 
     private static final long CACHING_DURATION_MILLIS = 100L;

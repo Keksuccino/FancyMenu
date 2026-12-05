@@ -900,6 +900,8 @@ public class TextEditorWindowBody extends PiPWindowBody {
         double selectionMouseY = Mth.clamp(mouseY, this.headerHeight, this.height - this.footerHeight);
 
         TextEditorLine first = this.startHighlightLine;
+        // Resolve against the clipped vertical intervals instead of raw widget hit boxes. This keeps selection
+        // out of fully clipped lines at the bottom edge and also supports empty horizontal editor space.
         TextEditorLine hovered = this.getClosestVisibleLineAtY(selectionMouseY);
         if ((hovered != null) && !hovered.isFocused() && (first != null)) {
 
@@ -1144,8 +1146,28 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
     @Nullable
     protected TextEditorLine getClosestVisibleLineAtY(double mouseY) {
-        int index = TextEditorSelectionMath.findClosestVisibleIndex(mouseY, this.getEditorAreaY(), this.getEditorAreaY() + this.getEditorAreaHeight(), this.textFieldLines, TextEditorLine::getY, TextEditorLine::getHeight);
-        return index >= 0 ? this.textFieldLines.get(index) : null;
+        TextEditorLine closest = null;
+        double closestDistance = Double.MAX_VALUE;
+        int editorTop = this.getEditorAreaY();
+        int editorBottom = editorTop + this.getEditorAreaHeight();
+        for (TextEditorLine line : this.textFieldLines) {
+            int visibleTop = Math.max(line.getY(), editorTop);
+            int visibleBottom = Math.min(line.getY() + line.getHeight(), editorBottom);
+            if (visibleBottom <= visibleTop) {
+                continue;
+            }
+            // Widget hit boxes use a half-open vertical range. Resolve containment first so a shared boundary belongs
+            // to the following line instead of tying at distance zero and incorrectly retaining the previous line.
+            if ((mouseY >= visibleTop) && (mouseY < visibleBottom)) {
+                return line;
+            }
+            double distance = mouseY < visibleTop ? visibleTop - mouseY : mouseY - visibleBottom;
+            if (distance < closestDistance) {
+                closest = line;
+                closestDistance = distance;
+            }
+        }
+        return closest;
     }
 
     public int getLineIndex(TextEditorLine inputBox) {

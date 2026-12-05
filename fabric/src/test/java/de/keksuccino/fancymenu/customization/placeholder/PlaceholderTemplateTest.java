@@ -1,12 +1,12 @@
 package de.keksuccino.fancymenu.customization.placeholder;
 
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,22 +34,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Texts get compiled into {@link PlaceholderTemplate}s once, which stay valid until processors or registered placeholders change,
  * and can be compiled and replaced by many threads at the same time.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class PlaceholderTemplateTest {
 
     private final List<Long> processorIds = new ArrayList<>();
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
 
     @AfterEach
     void restoreGlobalState() {
         for (long id : this.processorIds) PlaceholderParser.removeParsingProcessor(id);
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test

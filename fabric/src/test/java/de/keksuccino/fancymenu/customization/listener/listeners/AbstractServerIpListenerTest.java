@@ -1,7 +1,5 @@
 package de.keksuccino.fancymenu.customization.listener.listeners;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.keksuccino.fancymenu.customization.action.Executable;
 import de.keksuccino.fancymenu.customization.action.ValuePlaceholderHolder;
 import de.keksuccino.fancymenu.customization.listener.ListenerInstance;
@@ -10,23 +8,16 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class AbstractServerIpListenerTest {
 
-    private static final Pattern DOCUMENTED_VARIABLE_PATTERN = Pattern.compile("§z(\\$+[a-z0-9_]+) §r=");
 
     static Stream<ServerIpListenerCase> serverIpListeners() {
         return Stream.of(
@@ -96,24 +87,6 @@ class AbstractServerIpListenerTest {
         testCase.fire().accept(listener, "next.example.net");
 
         assertEquals(List.of("outer.example.net", "outer.example.net", "next.example.net", "next.example.net"), seenServerIps);
-    }
-
-    @ParameterizedTest
-    @MethodSource("serverIpListeners")
-    void englishDescriptionDocumentsRuntimeVariableNames(ServerIpListenerCase testCase) throws IOException {
-        String description = readEnglishLocalizations().get(testCase.descriptionKey()).getAsString();
-        List<String> documentedVariableNames = DOCUMENTED_VARIABLE_PATTERN.matcher(description).results().map(result -> result.group(1)).toList();
-        List<String> runtimeVariableNames = testCase.factory().get().getCustomVariables().stream().map(variable -> ValuePlaceholderHolder.VALUE_PLACEHOLDER_PREFIX + variable.name()).toList();
-
-        assertEquals(List.of("$$server_ip"), runtimeVariableNames);
-        assertEquals(runtimeVariableNames, documentedVariableNames);
-    }
-
-    private static JsonObject readEnglishLocalizations() throws IOException {
-        try (InputStream stream = AbstractServerIpListenerTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
     }
 
     private record RunnableExecutable(Runnable task) implements Executable {

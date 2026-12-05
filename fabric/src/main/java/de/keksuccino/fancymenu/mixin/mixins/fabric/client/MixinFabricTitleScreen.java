@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinFabricTitleScreen {
 
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/TitleScreen;drawString(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"))
-    private boolean cancelFabricVanillaBrandingRendering_FancyMenu(PoseStack pose, Font font, String text, int x, int y, int color) {
+    private boolean cancel_FabricVanillaBrandingRendering_FancyMenu(PoseStack pose, Font font, String text, int x, int y, int color) {
         ((TitleScreenBrandingController)this).fancymenu$setBrandingText(text);
         return false;
     }

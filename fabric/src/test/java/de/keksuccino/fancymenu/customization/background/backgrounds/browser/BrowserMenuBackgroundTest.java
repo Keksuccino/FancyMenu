@@ -1,14 +1,12 @@
 package de.keksuccino.fancymenu.customization.background.backgrounds.browser;
 
-import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@ResourceLock("PlaceholderParser global state")
 class BrowserMenuBackgroundTest {
 
     @Test
@@ -27,14 +25,10 @@ class BrowserMenuBackgroundTest {
     }
 
     private static String resolveUrl(@Nullable String url) {
-        PlaceholderParser.PlaceholderCachingController originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        try {
-            PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
+        try (TestPlaceholderCaching.Restore ignored = TestPlaceholderCaching.off()) {
             BrowserMenuBackground background = new BrowserMenuBackground(new BrowserMenuBackgroundBuilder());
             background.url.set(url);
             return background.resolveUrl();
-        } finally {
-            PlaceholderParser.setPlaceholderCachingController(originalCachingController);
         }
     }
 

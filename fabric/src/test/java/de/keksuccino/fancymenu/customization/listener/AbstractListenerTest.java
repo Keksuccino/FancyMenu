@@ -1,164 +1,137 @@
 package de.keksuccino.fancymenu.customization.listener;
 
-import de.keksuccino.fancymenu.customization.action.blocks.GenericExecutableBlock;
+import de.keksuccino.fancymenu.customization.action.Executable;
+import de.keksuccino.fancymenu.util.properties.PropertyContainer;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbstractListenerTest {
 
     @Test
-    void lifecycleHooksOnlyRunForActiveStateTransitions() {
-        TestListener listener = new TestListener("test_listener");
-        ListenerInstance first = new ListenerInstance(listener);
-        ListenerInstance second = new ListenerInstance(listener);
+    void lifecycleAndRevisionFollowRealRegistryChanges() {
+        TestListener listener = new TestListener("lifecycle_test");
+        ListenerInstance first = listener.createFreshInstance();
+        ListenerInstance second = listener.createFreshInstance();
 
-        assertFalse(listener.hasInstancesListening());
         assertEquals(-1L, listener.getActiveInstanceRevision());
-
         listener.registerInstance(first);
         long firstRevision = listener.getActiveInstanceRevision();
-
-        assertTrue(listener.hasInstancesListening());
-        assertTrue(listener.isActiveAtRevision(firstRevision));
-        assertEquals(1, listener.activationCount);
-        assertEquals(0, listener.deactivationCount);
+        assertTrue(firstRevision >= 0L);
+        assertEquals(1, listener.activations);
+        assertEquals(0, listener.deactivations);
 
         listener.registerInstance(first);
-
         assertEquals(firstRevision, listener.getActiveInstanceRevision());
-        assertEquals(1, listener.activationCount);
 
         listener.registerInstance(second);
         long secondRevision = listener.getActiveInstanceRevision();
+        assertTrue(secondRevision > firstRevision);
+        assertEquals(1, listener.activations);
 
-        assertNotEquals(firstRevision, secondRevision);
-        assertFalse(listener.isActiveAtRevision(firstRevision));
-        assertEquals(1, listener.activationCount);
-
+        listener.unregisterInstance("missing");
+        assertEquals(secondRevision, listener.getActiveInstanceRevision());
         listener.unregisterInstance(first);
-
         assertTrue(listener.hasInstancesListening());
-        assertEquals(0, listener.deactivationCount);
-
         listener.unregisterInstance(second);
 
         assertFalse(listener.hasInstancesListening());
         assertEquals(-1L, listener.getActiveInstanceRevision());
-        assertEquals(1, listener.deactivationCount);
+        assertEquals(1, listener.activations);
+        assertEquals(1, listener.deactivations);
     }
 
     @Test
-    void replacingAnIdentifierMakesStaleIdentityRemovalHarmless() {
-        TestListener listener = new TestListener("test_listener");
-        ListenerInstance original = new ListenerInstance(listener);
-        ListenerInstance replacement = new ListenerInstance(listener);
-        replacement.instanceIdentifier = original.instanceIdentifier;
+    void replacementInvalidatesCapturedRevisionWithoutExtraLifecycleTransitions() {
+        TestListener listener = new TestListener("revision_test");
+        ListenerInstance original = listener.createFreshInstance();
+        original.instanceIdentifier = "shared";
+        listener.replaceInstances(List.of(original));
+        long capturedRevision = listener.getActiveInstanceRevision();
 
-        listener.registerInstance(original);
-        listener.registerInstance(replacement);
-        long replacementRevision = listener.getActiveInstanceRevision();
-        listener.unregisterInstance(original);
+        listener.replaceInstances(List.of(original));
+        assertTrue(listener.isActiveAtRevision(capturedRevision));
 
-        assertTrue(listener.hasInstancesListening());
-        assertEquals(replacementRevision, listener.getActiveInstanceRevision());
-        assertEquals(1, listener.activationCount);
-        assertEquals(0, listener.deactivationCount);
-    }
-
-    @Test
-    void bulkReplacementPublishesOneRevisionAndValidatesParentsBeforeMutation() {
-        TestListener listener = new TestListener("test_listener");
-        TestListener otherListener = new TestListener("other_listener");
-        ListenerInstance first = new ListenerInstance(listener);
-        ListenerInstance replacement = new ListenerInstance(listener);
-        ListenerInstance wrongParent = new ListenerInstance(otherListener);
-
-        listener.replaceInstances(List.of(first));
-        long firstRevision = listener.getActiveInstanceRevision();
-        listener.replaceInstances(List.of(first));
-
-        assertEquals(firstRevision, listener.getActiveInstanceRevision());
-
+        ListenerInstance replacement = listener.createFreshInstance();
+        replacement.instanceIdentifier = "shared";
         listener.replaceInstances(List.of(replacement));
-        long replacementRevision = listener.getActiveInstanceRevision();
 
-        assertNotEquals(firstRevision, replacementRevision);
-        assertEquals(1, listener.activationCount);
-        assertEquals(0, listener.deactivationCount);
+        assertFalse(listener.isActiveAtRevision(capturedRevision));
+        assertTrue(listener.isActiveAtRevision(listener.getActiveInstanceRevision()));
+        assertEquals(1, listener.activations);
+        assertEquals(0, listener.deactivations);
 
-        assertThrows(IllegalArgumentException.class, () -> listener.replaceInstances(List.of(wrongParent)));
-        assertEquals(replacementRevision, listener.getActiveInstanceRevision());
-        assertTrue(listener.hasInstancesListening());
+        listener.replaceInstances(List.of());
+        assertEquals(1, listener.deactivations);
     }
 
     @Test
-    void dispatchUsesAStableSnapshotWhenAnActionUnregistersItself() {
-        TestListener listener = new TestListener("test_listener");
-        ListenerInstance selfRemoving = new ListenerInstance(listener);
-        ListenerInstance remaining = new ListenerInstance(listener);
-        AtomicInteger selfRemovingExecutions = new AtomicInteger();
-        AtomicInteger remainingExecutions = new AtomicInteger();
-
-        selfRemoving.setActionScript(new CallbackExecutableBlock(() -> {
-            selfRemovingExecutions.incrementAndGet();
-            listener.unregisterInstance(selfRemoving);
+    void dispatchUsesSnapshotWhenInstancesRemoveEachOther() {
+        TestListener listener = new TestListener("snapshot_test");
+        ListenerInstance first = listener.createFreshInstance();
+        ListenerInstance second = listener.createFreshInstance();
+        AtomicInteger firstCalls = new AtomicInteger();
+        AtomicInteger secondCalls = new AtomicInteger();
+        first.getActionScript().addExecutable(new RunnableExecutable(() -> {
+            firstCalls.incrementAndGet();
+            listener.unregisterInstance(second);
         }));
-        remaining.setActionScript(new CallbackExecutableBlock(remainingExecutions::incrementAndGet));
-        listener.replaceInstances(List.of(selfRemoving, remaining));
+        second.getActionScript().addExecutable(new RunnableExecutable(() -> {
+            secondCalls.incrementAndGet();
+            listener.unregisterInstance(first);
+        }));
+        listener.replaceInstances(List.of(first, second));
 
-        listener.dispatch();
+        listener.fire();
 
-        assertEquals(1, selfRemovingExecutions.get());
-        assertEquals(1, remainingExecutions.get());
-        assertTrue(listener.hasInstancesListening());
-
-        listener.dispatch();
-
-        assertEquals(1, selfRemovingExecutions.get());
-        assertEquals(2, remainingExecutions.get());
+        assertEquals(1, firstCalls.get());
+        assertEquals(1, secondCalls.get());
+        assertFalse(listener.hasInstancesListening());
+        assertEquals(1, listener.deactivations);
     }
 
     @Test
-    void registeringAnInstanceWithTheWrongProviderIsRejected() {
-        TestListener listener = new TestListener("test_listener");
-        TestListener otherListener = new TestListener("other_listener");
-        ListenerInstance wrongParent = new ListenerInstance(otherListener);
+    void wrongParentInstancesAreRejectedAtomically() {
+        TestListener target = new TestListener("target_test");
+        TestListener other = new TestListener("other_test");
+        ListenerInstance wrong = other.createFreshInstance();
 
-        assertThrows(IllegalArgumentException.class, () -> listener.registerInstance(wrongParent));
-        assertFalse(listener.hasInstancesListening());
-        assertEquals(-1L, listener.getActiveInstanceRevision());
+        assertThrows(IllegalArgumentException.class, () -> target.registerInstance(wrong));
+        assertThrows(IllegalArgumentException.class, () -> target.replaceInstances(List.of(target.createFreshInstance(), wrong)));
+        assertFalse(target.hasInstancesListening());
+        assertEquals(0, target.activations);
     }
 
     private static final class TestListener extends AbstractListener {
 
-        private int activationCount;
-        private int deactivationCount;
+        private int activations;
+        private int deactivations;
 
         private TestListener(String identifier) {
             super(identifier);
         }
 
-        private void dispatch() {
+        private void fire() {
             this.notifyAllInstances();
         }
 
         @Override
         protected void onActivated() {
-            this.activationCount++;
+            this.activations++;
         }
 
         @Override
         protected void onDeactivated() {
-            this.deactivationCount++;
+            this.deactivations++;
         }
 
         @Override
@@ -166,28 +139,44 @@ class AbstractListenerTest {
         }
 
         @Override
-        public Component getDisplayName() {
-            return Component.empty();
+        public @NotNull Component getDisplayName() {
+            return Component.literal(this.identifier);
         }
 
         @Override
-        public List<Component> getDescription() {
+        public @NotNull List<Component> getDescription() {
             return List.of();
         }
 
     }
 
-    private static final class CallbackExecutableBlock extends GenericExecutableBlock {
+    private static final class RunnableExecutable implements Executable {
 
-        private final Runnable callback;
+        private final String identifier = UUID.randomUUID().toString();
+        private final Runnable runnable;
 
-        private CallbackExecutableBlock(Runnable callback) {
-            this.callback = callback;
+        private RunnableExecutable(Runnable runnable) {
+            this.runnable = runnable;
         }
 
         @Override
         public void execute() {
-            this.callback.run();
+            this.runnable.run();
+        }
+
+        @Override
+        public @NotNull String getIdentifier() {
+            return this.identifier;
+        }
+
+        @Override
+        public @NotNull Executable copy(boolean unique) {
+            return new RunnableExecutable(this.runnable);
+        }
+
+        @Override
+        public @NotNull PropertyContainer serialize() {
+            return new PropertyContainer("test_executable");
         }
 
     }
