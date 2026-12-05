@@ -38,12 +38,14 @@ public abstract class AbstractListener {
     }
 
     public void registerInstance(@NotNull ListenerInstance instance) {
-        this.validateParent(instance);
+        if (instance.parent != this) {
+            throw new IllegalArgumentException("Tried to register listener instance with the wrong provider: " + instance.instanceIdentifier);
+        }
         synchronized (this.instanceLock) {
             boolean wasActive = !this.instances.isEmpty();
             ListenerInstance previous = this.instances.put(instance.instanceIdentifier, instance);
             if (previous != instance) {
-                this.publishInstanceState(wasActive);
+                this.updateActiveInstances_FancyMenu(wasActive);
             }
         }
     }
@@ -52,7 +54,7 @@ public abstract class AbstractListener {
         synchronized (this.instanceLock) {
             boolean wasActive = !this.instances.isEmpty();
             if (this.instances.remove(identifier) != null) {
-                this.publishInstanceState(wasActive);
+                this.updateActiveInstances_FancyMenu(wasActive);
             }
         }
     }
@@ -61,7 +63,7 @@ public abstract class AbstractListener {
         synchronized (this.instanceLock) {
             boolean wasActive = !this.instances.isEmpty();
             if (this.instances.entrySet().removeIf(entry -> entry.getValue() == instance)) {
-                this.publishInstanceState(wasActive);
+                this.updateActiveInstances_FancyMenu(wasActive);
             }
         }
     }
@@ -83,7 +85,9 @@ public abstract class AbstractListener {
     public final void replaceInstances(@NotNull Collection<ListenerInstance> replacements) {
         Map<String, ListenerInstance> validatedReplacements = new HashMap<>();
         for (ListenerInstance instance : replacements) {
-            this.validateParent(instance);
+            if (instance.parent != this) {
+                throw new IllegalArgumentException("Tried to register listener instance with the wrong provider: " + instance.instanceIdentifier);
+            }
             validatedReplacements.put(instance.instanceIdentifier, instance);
         }
         synchronized (this.instanceLock) {
@@ -93,7 +97,7 @@ public abstract class AbstractListener {
             boolean wasActive = !this.instances.isEmpty();
             this.instances.clear();
             this.instances.putAll(validatedReplacements);
-            this.publishInstanceState(wasActive);
+            this.updateActiveInstances_FancyMenu(wasActive);
         }
     }
 
@@ -137,16 +141,7 @@ public abstract class AbstractListener {
         }
     }
 
-    private void validateParent(@NotNull ListenerInstance instance) {
-        if (instance.parent != this) {
-            throw new IllegalArgumentException("Tried to register listener instance with the wrong provider: " + instance.instanceIdentifier);
-        }
-    }
-
-    /**
-     * Publishes the immutable dispatch snapshot before lifecycle callbacks run so lock-free readers always observe the state represented by the callback.
-     */
-    private void publishInstanceState(boolean wasActive) {
+    private void updateActiveInstances_FancyMenu(boolean wasActive) {
         InstanceState previousState = this.instanceState;
         this.instanceState = new InstanceState(List.copyOf(this.instances.values()), previousState.revision + 1L);
         boolean isActive = !this.instanceState.instances.isEmpty();

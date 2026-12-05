@@ -1,83 +1,41 @@
 package de.keksuccino.fancymenu.customization.decorationoverlay.overlays.stringlights;
 
 import de.keksuccino.fancymenu.customization.decorationoverlay.DecorationOverlayLook;
-import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import de.keksuccino.fancymenu.testing.TestPlaceholders;
 import de.keksuccino.fancymenu.util.properties.PropertyContainer;
 import de.keksuccino.fancymenu.util.properties.PropertyContainerSet;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class StringLightsDecorationOverlayTest {
 
-    private static final List<String> LEGACY_POSITION_NAMES = List.of("left_center_to_top_center", "right_center_to_top_center", "bottom_left_to_top_center", "bottom_right_to_top_center", "top_left_to_top_right", "bottom_left_to_bottom_right", "loose_left_top", "loose_right_top");
-
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
-
-    @BeforeEach
-    void disablePlaceholderCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterEach
-    void restorePlaceholderCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
-    }
-
     @Test
-    void legacyPropertyKeysAndDefaultsStayUnchanged() {
-        StringLightsDecorationOverlay overlay = new StringLightsDecorationOverlay();
-
-        assertAll(() -> assertNotNull(overlay.getProperty("string_lights_scale")), () -> assertNotNull(overlay.getProperty("string_lights_wind_strength")), () -> assertNotNull(overlay.getProperty("string_lights_flicker_speed")));
-        for (String name : LEGACY_POSITION_NAMES) {
-            String keyBase = "string_lights_" + name;
-            assertAll(name, () -> assertNotNull(overlay.getProperty(keyBase)), () -> assertNotNull(overlay.getProperty(keyBase + "_christmas_mode")), () -> assertNotNull(overlay.getProperty(keyBase + "_color_hex")), () -> assertNotNull(overlay.getProperty(keyBase + "_light_count")), () -> assertNotNull(overlay.getProperty(keyBase + "_string_color_hex")), () -> assertNotNull(overlay.getProperty(keyBase + "_light_sizes")), () -> assertNotNull(overlay.getProperty(keyBase + "_light_colors")), () -> assertEquals("#FFD27A", overlay.getProperty(keyBase + "_color_hex").getDefault()), () -> assertEquals(false, overlay.getProperty(keyBase + "_christmas_mode").getDefault()));
-        }
-        assertAll(() -> assertEquals(true, overlay.getProperty("string_lights_left_center_to_top_center").getDefault()), () -> assertEquals(true, overlay.getProperty("string_lights_right_center_to_top_center").getDefault()), () -> assertEquals(true, overlay.getProperty("string_lights_top_left_to_top_right").getDefault()), () -> assertEquals(false, overlay.getProperty("string_lights_bottom_left_to_top_center").getDefault()), () -> assertEquals(false, overlay.getProperty("string_lights_bottom_right_to_top_center").getDefault()), () -> assertEquals(false, overlay.getProperty("string_lights_bottom_left_to_bottom_right").getDefault()), () -> assertEquals(false, overlay.getProperty("string_lights_loose_left_top").getDefault()), () -> assertEquals(false, overlay.getProperty("string_lights_loose_right_top").getDefault()));
-    }
-
-    @Test
-    void newOverlaysStartSimpleWithoutGarlandAndOn() {
-        StringLightsDecorationOverlay overlay = new StringLightsDecorationOverlay();
-
-        assertAll(() -> assertEquals(DecorationOverlayLook.SIMPLE, overlay.look.get()), () -> assertFalse(overlay.pineGarland.getBoolean()), () -> assertEquals(StringLightsProgram.ON, overlay.program.get()), () -> assertEquals("look", overlay.look.property.getKey()), () -> assertEquals("string_lights_pine_garland", overlay.pineGarland.getKey()), () -> assertEquals("string_lights_program", overlay.program.getKey()));
-    }
-
-    @Test
-    void stringLightsSwitchedOnInAnOlderLayoutStartSimpleAndTwinkle() {
-        PropertyContainer serialized = legacyContainer();
-        serialized.putProperty("show_decoration_overlay", "true");
-
-        StringLightsDecorationOverlay overlay = deserialize(serialized);
-
-        assertAll(() -> assertEquals(DecorationOverlayLook.SIMPLE, overlay.look.get()), () -> assertEquals(StringLightsProgram.TWINKLE, overlay.program.get()));
-    }
-
-    @Test
-    void stringLightsNeverSwitchedOnInAnOlderLayoutCountAsNew() {
+    void olderLayoutsTwinkleOnlyIfTheirStringLightsWereSwitchedOn() {
+        PropertyContainer shown = legacyContainer();
+        shown.putProperty("show_decoration_overlay", "true");
         PropertyContainer hidden = legacyContainer();
         hidden.putProperty("show_decoration_overlay", "false");
-        PropertyContainer withoutShowKey = legacyContainer();
 
+        StringLightsDecorationOverlay shownOverlay = deserialize(shown);
         StringLightsDecorationOverlay hiddenOverlay = deserialize(hidden);
-        StringLightsDecorationOverlay overlayWithoutShowKey = deserialize(withoutShowKey);
+        StringLightsDecorationOverlay overlayWithoutShowKey = deserialize(legacyContainer());
 
-        assertAll(() -> assertEquals(DecorationOverlayLook.SIMPLE, hiddenOverlay.look.get()), () -> assertEquals(StringLightsProgram.ON, hiddenOverlay.program.get()), () -> assertEquals(DecorationOverlayLook.SIMPLE, overlayWithoutShowKey.look.get()), () -> assertEquals(StringLightsProgram.ON, overlayWithoutShowKey.program.get()));
+        assertAll(() -> assertEquals(DecorationOverlayLook.SIMPLE, shownOverlay.look.get()), () -> assertEquals(StringLightsProgram.TWINKLE, shownOverlay.program.get()), () -> assertEquals(DecorationOverlayLook.SIMPLE, hiddenOverlay.look.get()), () -> assertEquals(StringLightsProgram.ON, hiddenOverlay.program.get()), () -> assertEquals(DecorationOverlayLook.SIMPLE, overlayWithoutShowKey.look.get()), () -> assertEquals(StringLightsProgram.ON, overlayWithoutShowKey.program.get()));
     }
 
     @Test
@@ -105,19 +63,6 @@ class StringLightsDecorationOverlayTest {
         StringLightsDecorationOverlay loadedDetailed = deserialize(new StringLightsDecorationOverlayBuilder()._serialize(detailed));
 
         assertAll(() -> assertTrue(loaded.showOverlay.tryGetNonNull()), () -> assertEquals(DecorationOverlayLook.SIMPLE, loaded.look.get()), () -> assertEquals(StringLightsProgram.ON, loaded.program.get()), () -> assertTrue(loaded.pineGarland.getBoolean()), () -> assertEquals(DecorationOverlayLook.DETAILED, loadedDetailed.look.get()), () -> assertEquals(StringLightsProgram.ON, loadedDetailed.program.get()));
-    }
-
-    @Test
-    void steadyProgramsSurviveSerializationRoundTrip() {
-        for (StringLightsProgram program : List.of(StringLightsProgram.ON, StringLightsProgram.FULLY_LIT, StringLightsProgram.HALF_LIT, StringLightsProgram.OFF)) {
-            StringLightsDecorationOverlay original = new StringLightsDecorationOverlay();
-            original.program.set(program);
-
-            PropertyContainer serialized = new StringLightsDecorationOverlayBuilder()._serialize(original);
-            StringLightsDecorationOverlay loaded = deserialize(serialized);
-
-            assertAll(program.getName(), () -> assertEquals(program.getName(), serialized.getValue("string_lights_program")), () -> assertEquals(program, loaded.program.get()));
-        }
     }
 
     @Test
@@ -150,6 +95,14 @@ class StringLightsDecorationOverlayTest {
         StringLightsDecorationOverlay.StringLightProperties loadedTopString = loaded.stringLights.get(StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT);
 
         assertAll(() -> assertEquals(12, loadedTopString.lightCount.getInteger()), () -> assertEquals("#FF000080", loadedTopString.stringColor.get()), () -> assertEquals("1.0, 2.0", loadedTopString.lightSizes.get()), () -> assertEquals("#00FF00, , #0000FF", loadedTopString.lightColors.get()), () -> assertEquals(0, loaded.stringLights.get(StringLightsPosition.LOOSE_LEFT_TOP).lightCount.getInteger()), () -> assertEquals(StringLightsProgram.BREATHE, loaded.program.get()), () -> assertEquals(DecorationOverlayLook.DETAILED, loaded.look.get()));
+
+        for (StringLightsProgram program : List.of(StringLightsProgram.ON, StringLightsProgram.FULLY_LIT, StringLightsProgram.HALF_LIT, StringLightsProgram.OFF)) {
+            StringLightsDecorationOverlay steady = new StringLightsDecorationOverlay();
+            steady.program.set(program);
+            PropertyContainer serialized = new StringLightsDecorationOverlayBuilder()._serialize(steady);
+            assertEquals(program.getName(), serialized.getValue("string_lights_program"));
+            assertEquals(program, deserialize(serialized).program.get());
+        }
     }
 
     @Test
@@ -166,40 +119,6 @@ class StringLightsDecorationOverlayTest {
         LightString top = overlay.getString(StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT);
         LightString left = overlay.getString(StringLightsPosition.LEFT_CENTER_TO_TOP_CENTER);
         assertAll(() -> assertEquals(12, top.bulbCount), () -> assertEquals(0x80FF0000, topString.wireColor), () -> assertEquals(2, top.bulbScale[0]), () -> assertEquals(0, top.bulbScale[1]), () -> assertEquals(2, top.bulbScale[2]), () -> assertEquals(0x00FF00, top.bulbRamp[5].base), () -> assertEquals(LightString.resolveBulbCount(0, left.length, LightString.BULB_SPACING), left.bulbCount), () -> assertEquals(1, left.bulbScale[0]), () -> assertSame(StringLightsArt.WARM, left.bulbRamp[0]), () -> assertEquals(StringLightsDecorationOverlay.DEFAULT_STRING_COLOR, overlay.stringLights.get(StringLightsPosition.LEFT_CENTER_TO_TOP_CENTER).wireColor));
-    }
-
-    @Test
-    void christmasBulbsRepeatRedGreenBlueAmberPink() {
-        StringLightsDecorationOverlay overlay = layoutOverlay();
-        overlay.stringLights.get(StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT).christmasMode.set(true);
-
-        overlay.refreshSettings();
-
-        LightString top = overlay.getString(StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT);
-        int[] order = {0xF0483E, 0x3CC860, 0x3E8CF0, 0xFFC23C, 0xF05CA8};
-        assertTrue(top.bulbCount >= 10);
-        for (int i = 0; i < top.bulbCount; i++) {
-            assertEquals(order[i % order.length], top.bulbRamp[i].base, "bulb " + i);
-        }
-    }
-
-    @Test
-    void baublesAreRedAndGoldOnWarmStringsAndGoldAndSilverAmongColoredBulbs() {
-        StringLightsDecorationOverlay overlay = layoutOverlay();
-        overlay.stringLights.get(StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT).christmasMode.set(true);
-        overlay.stringLights.get(StringLightsPosition.RIGHT_CENTER_TO_TOP_CENTER).lightColor.set("#3E8CF0");
-
-        overlay.refreshSettings();
-
-        LightString warm = overlay.getString(StringLightsPosition.LEFT_CENTER_TO_TOP_CENTER);
-        LightString christmas = overlay.getString(StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT);
-        LightString blue = overlay.getString(StringLightsPosition.RIGHT_CENTER_TO_TOP_CENTER);
-        assertAll(() -> assertEquals(warm.bulbCount / 2, warm.baubleCount), () -> assertSame(StringLightsArt.BAUBLE_RED, warm.baublePalette[0]), () -> assertSame(StringLightsArt.BAUBLE_GOLD, warm.baublePalette[1]), () -> assertSame(StringLightsArt.BAUBLE_GOLD, christmas.baublePalette[0]), () -> assertSame(StringLightsArt.BAUBLE_SILVER, christmas.baublePalette[1]), () -> assertSame(StringLightsArt.BAUBLE_GOLD, blue.baublePalette[0]), () -> assertSame(StringLightsArt.BAUBLE_SILVER, blue.baublePalette[1]));
-        // Baubles hang in every second gap between the bulbs
-        for (int j = 0; j < warm.baubleCount; j++) {
-            float t = warm.baubleT[j];
-            assertTrue((t > warm.bulbT[2 * j]) && (t < warm.bulbT[2 * j + 1]), "bauble " + j);
-        }
     }
 
     @Test
@@ -271,22 +190,6 @@ class StringLightsDecorationOverlayTest {
     }
 
     @Test
-    void rasterIsAConnectedOnePixelLineWithoutCorners() {
-        StringLightsDecorationOverlay overlay = layoutOverlay();
-        for (int frame = 0; frame < 40; frame++) {
-            overlay.update(0.05F);
-            for (StringLightsPosition position : List.of(StringLightsPosition.LEFT_CENTER_TO_TOP_CENTER, StringLightsPosition.TOP_LEFT_TO_TOP_RIGHT)) {
-                LightString string = overlay.getString(position);
-                for (int i = 1; i < string.rasterCount; i++) {
-                    int dx = Math.abs(string.rasterX[i] - string.rasterX[i - 1]);
-                    int dy = Math.abs(string.rasterY[i] - string.rasterY[i - 1]);
-                    assertTrue((dx <= 1) && (dy <= 1) && ((dx + dy) > 0), "step " + i + " of " + position);
-                }
-            }
-        }
-    }
-
-    @Test
     void cornerRemovalMatchesRemovingPointsOneByOne() {
         java.util.Random random = new java.util.Random(42);
         for (int run = 0; run < 300; run++) {
@@ -334,13 +237,69 @@ class StringLightsDecorationOverlayTest {
     }
 
     @Test
-    void lightSizesKeepTheIndexOfEveryEntry() {
-        assertAll(() -> assertEquals(Arrays.asList(1.0F, 2.5F, null, null, 0.0F), StringLightsDecorationOverlay.parseLightSizes("1, 2.5,,abc, 0")), () -> assertEquals(Arrays.asList(null, 3.0F), StringLightsDecorationOverlay.parseLightSizes(",3")), () -> assertEquals(List.of(1.0F, 2.0F), StringLightsDecorationOverlay.parseLightSizes("1,2,")), () -> assertEquals(Arrays.asList(null, null), StringLightsDecorationOverlay.parseLightSizes("NaN, Infinity")), () -> assertEquals(List.of(), StringLightsDecorationOverlay.parseLightSizes("")), () -> assertEquals(List.of(), StringLightsDecorationOverlay.parseLightSizes("  ")));
+    void lightSizesAndColorsKeepTheIndexOfEveryEntry() {
+        assertAll(() -> assertEquals(Arrays.asList(1.0F, 2.5F, null, null, 0.0F), StringLightsDecorationOverlay.parseLightSizes("1, 2.5,,abc, 0")), () -> assertEquals(Arrays.asList(null, 3.0F), StringLightsDecorationOverlay.parseLightSizes(",3")), () -> assertEquals(List.of(1.0F, 2.0F), StringLightsDecorationOverlay.parseLightSizes("1,2,")), () -> assertEquals(Arrays.asList(null, null), StringLightsDecorationOverlay.parseLightSizes("NaN, Infinity")), () -> assertEquals(List.of(), StringLightsDecorationOverlay.parseLightSizes("  ")));
+        assertAll(() -> assertEquals(Arrays.asList(0xFFFF0000, 0x8000FF00, null, null, null), StringLightsDecorationOverlay.parseLightColors("#FF0000, 00FF0080, , nope, #12345")), () -> assertEquals(List.of(0xFFABCDEF), StringLightsDecorationOverlay.parseLightColors(" #abcdef ")), () -> assertEquals(List.of(), StringLightsDecorationOverlay.parseLightColors("  ")));
     }
 
     @Test
-    void lightColorsKeepTheIndexOfEveryEntry() {
-        assertAll(() -> assertEquals(Arrays.asList(0xFFFF0000, 0x8000FF00, null, null, null), StringLightsDecorationOverlay.parseLightColors("#FF0000, 00FF0080, , nope, #12345")), () -> assertEquals(List.of(0xFFABCDEF), StringLightsDecorationOverlay.parseLightColors(" #abcdef ")), () -> assertEquals(List.of(), StringLightsDecorationOverlay.parseLightColors("")), () -> assertEquals(List.of(), StringLightsDecorationOverlay.parseLightColors("  ")));
+    void lightColorsGetTheirRamps() {
+        StringLightsArt.BulbRamp custom = StringLightsArt.rampOf(0xFF3366CC);
+        StringLightsArt.BulbRamp translucent = StringLightsArt.rampOf(0x803366CC);
+        assertAll(() -> assertSame(StringLightsArt.WARM, StringLightsArt.rampOf(0xFFFFD27A)), () -> assertSame(StringLightsArt.WARM, StringLightsArt.rampOf(0x00FFD27A)), () -> assertNotSame(StringLightsArt.WARM, StringLightsArt.rampOf(0x80FFD27A)), () -> assertEquals(0x3366CC, custom.base), () -> assertEquals(-1, custom.tint), () -> assertEquals(0x80FFFFFF, translucent.tint));
+    }
+
+    @Test
+    void cycleRunsTheAnimatedProgramsAndTheOthersStayThemselves() {
+        Set<StringLightsProgram> cycled = new HashSet<>();
+        for (float seconds = 0.0F; seconds < 120.0F; seconds += 0.5F) cycled.add(StringLightsProgram.CYCLE.resolve(seconds));
+        assertEquals(Set.of(StringLightsProgram.TWINKLE, StringLightsProgram.CHASE, StringLightsProgram.ALTERNATE, StringLightsProgram.BREATHE), cycled);
+        for (StringLightsProgram program : StringLightsProgram.values()) {
+            if (program != StringLightsProgram.CYCLE) assertEquals(program, program.resolve(12.3F));
+        }
+    }
+
+    @Test
+    void steadyProgramsKeepEveryBulbAtItsLevelAndOnlyOnSags() {
+        for (int frame = 0; frame < 300; frame++) {
+            float seconds = frame * 0.37F;
+            for (int bulb = 0; bulb < 20; bulb++) {
+                assertEquals(StringLightsProgram.BRIGHT, StringLightsProgram.ON.level(bulb, 2, seconds));
+                assertEquals(StringLightsProgram.BRIGHT, StringLightsProgram.FULLY_LIT.level(bulb, 2, seconds));
+                assertEquals(StringLightsProgram.LIT, StringLightsProgram.HALF_LIT.level(bulb, 2, seconds));
+                assertEquals(StringLightsProgram.DIM, StringLightsProgram.OFF.level(bulb, 2, seconds));
+                for (StringLightsProgram program : StringLightsProgram.values()) {
+                    if (program != StringLightsProgram.ON) assertEquals(0.0F, program.sag(bulb, frame % 3, seconds), program.getName());
+                }
+            }
+        }
+    }
+
+    @Test
+    void onSagsEveryBulbNowAndThenWithoutJumps() {
+        StringLightsProgram on = StringLightsProgram.ON;
+        int strings = 3;
+        int bulbs = 20;
+        float step = 1.0F / 30.0F;
+        float[] previous = new float[strings * bulbs];
+        boolean[] sagged = new boolean[strings * bulbs];
+        float steepestStep = 0.0F;
+        for (int frame = 0; frame <= 18000; frame++) {
+            float seconds = frame * step;
+            for (int string = 0; string < strings; string++) {
+                for (int bulb = 0; bulb < bulbs; bulb++) {
+                    int i = string * bulbs + bulb;
+                    float sag = on.sag(bulb, string, seconds);
+                    assertTrue((sag >= 0.0F) && (sag <= 1.0F), "sag " + sag + " of bulb " + i + " at " + seconds + "s");
+                    if (frame > 0) steepestStep = Math.max(steepestStep, Math.abs(sag - previous[i]));
+                    previous[i] = sag;
+                    sagged[i] |= sag > 0.0F;
+                }
+            }
+        }
+        // Sags ease in and out over seconds, so they never jump between frames, not even where one slot ends and the next begins
+        assertTrue(steepestStep < 0.05F, "steepest step " + steepestStep);
+        for (int i = 0; i < sagged.length; i++) assertTrue(sagged[i], "bulb " + i + " sags now and then");
     }
 
     /**

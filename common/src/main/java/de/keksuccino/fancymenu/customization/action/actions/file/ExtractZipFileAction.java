@@ -2,7 +2,6 @@ package de.keksuccino.fancymenu.customization.action.actions.file;
 
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.action.ActionInstance;
-import de.keksuccino.fancymenu.customization.listener.RevisionSafeListenerDispatch;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
@@ -91,7 +90,10 @@ public class ExtractZipFileAction extends Action {
             String finalResolvedTarget = (targetDirectory != null) ? targetDirectory.path().toString() : rawTargetDirectoryPath;
             boolean finalSuccess = success;
             String finalFailureReason = failureReason;
-            RevisionSafeListenerDispatch.scheduleIfActive(Listeners.ON_ZIP_EXTRACTED, task -> MainThreadTaskExecutor.executeInMainThread(task, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK), () -> Listeners.ON_ZIP_EXTRACTED.onZipExtracted(finalResolvedSource, finalResolvedTarget, finalSuccess, finalFailureReason));
+            long listenerRevision = Listeners.ON_ZIP_EXTRACTED.getActiveInstanceRevision();
+            if (listenerRevision >= 0L) {
+                MainThreadTaskExecutor.executeInMainThread(() -> { if (Listeners.ON_ZIP_EXTRACTED.isActiveAtRevision(listenerRevision)) Listeners.ON_ZIP_EXTRACTED.onZipExtracted(finalResolvedSource, finalResolvedTarget, finalSuccess, finalFailureReason); }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+            }
         });
     }
 

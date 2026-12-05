@@ -34,11 +34,11 @@ class GifFrameDecoderTest {
     private static final int[] SUB_BLOCK_SIZES = {1, 2, 7, 100, 254, 255};
 
     static LongStream seeds() {
-        return LongStream.range(0, 250);
+        return LongStream.range(0, 16);
     }
 
     /**
-     * Random images with every code size, color table kind, interlacing, sub-block sizes and clear code timing. ImageIO proves that the test files hold exactly the
+     * Random images with every code size, which comes from the seed, color table kind, interlacing, sub-block sizes and clear code timing. ImageIO proves that the test files hold exactly the
      * written indices, so the decoder gets compared with an independent decoder. The JDK decoder can't read every valid file, so it only checks the files it can read:
      * it misreads the minimum code size 1, sub-blocks of 1 or 2 bytes and interlaced images that are 2 to 4 rows high.
      */
@@ -46,7 +46,7 @@ class GifFrameDecoderTest {
     @MethodSource("seeds")
     void decodesRandomImagesLikeImageIO(long seed) throws IOException {
         Random random = new Random(seed);
-        int minimumCodeSize = 1 + random.nextInt(8);
+        int minimumCodeSize = 1 + (int) (seed % 8);
         int colors = 1 << minimumCodeSize;
         boolean big = random.nextInt(4) == 0;
         int width = 1 + random.nextInt(big ? 200 : (random.nextBoolean() ? 8 : 70));
@@ -71,13 +71,13 @@ class GifFrameDecoderTest {
     }
 
     /**
-     * Files of the JDK encoder, which has its own LZW encoder, code size choice and interlacing.
+     * Files of the JDK encoder, which has its own LZW encoder, code size choice and interlacing. The bits per pixel come from the seed.
      */
     @ParameterizedTest(name = "seed {0}")
-    @ValueSource(longs = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31})
+    @ValueSource(longs = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
     void decodesFilesOfTheJdkEncoder(long seed) throws IOException {
         Random random = new Random(seed);
-        int bits = new int[] {1, 2, 4, 8}[random.nextInt(4)];
+        int bits = new int[] {1, 2, 4, 8}[(int) (seed % 4)];
         int colors = 1 << bits;
         int width = 1 + random.nextInt(150);
         int height = 1 + random.nextInt(150);

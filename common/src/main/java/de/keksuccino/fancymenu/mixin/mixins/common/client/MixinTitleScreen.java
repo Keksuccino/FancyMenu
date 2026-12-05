@@ -11,7 +11,6 @@ import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayer;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler;
 import de.keksuccino.fancymenu.customization.panorama.LocalTexturePanoramaRenderer;
 import de.keksuccino.fancymenu.mixin.interfaces.TitleScreenBrandingController;
-import de.keksuccino.fancymenu.mixin.support.client.TitleScreenBrandingCapture;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
 import de.keksuccino.fancymenu.events.screen.RenderedScreenBackgroundEvent;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
@@ -48,9 +47,9 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
     @Unique private int cached_mouseY_FancyMenu = -1;
     @Unique private float cached_partial_FancyMenu = -1f;
     @Unique @Nullable private GuiGraphics cached_graphics_FancyMenu;
-    @Unique private final TitleScreenBrandingCapture brandingCapture_FancyMenu = new TitleScreenBrandingCapture();
     @Unique @Nullable private BrandingRenderer brandingRenderer_FancyMenu;
     @Unique @Nullable private RendererWidget brandingWidget_FancyMenu;
+    @Unique @Nullable private String capturedBrandingText_FancyMenu;
 
     //unused dummy constructor
     @SuppressWarnings("all")
@@ -100,8 +99,7 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
 
         this.brandingRenderer_FancyMenu = new BrandingRenderer(this.height);
         BrandingRenderer branding = this.brandingRenderer_FancyMenu;
-        String capturedBrandingText = this.brandingCapture_FancyMenu.getCapturedText();
-        if (capturedBrandingText != null) branding.setLines(List.of(Component.literal(capturedBrandingText)));
+        if (this.capturedBrandingText_FancyMenu != null) branding.setLines(List.of(Component.literal(this.capturedBrandingText_FancyMenu)));
         this.brandingWidget_FancyMenu = this.addRenderableWidget(new RendererWidget(branding.getDefaultPositionX(), branding.getDefaultPositionY() + 1, branding.getTotalWidth(), branding.getTotalHeight(),
                         (graphics, mouseX, mouseY, partial, x, y, width, height, renderer) -> {
                             branding.setOpacity(renderer.getAlpha());
@@ -189,15 +187,14 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
 
     @Override
     public void fancymenu$setBrandingText(@NotNull String brandingText) {
+        if (brandingText.equals(this.capturedBrandingText_FancyMenu)) return;
         BrandingRenderer branding = this.brandingRenderer_FancyMenu;
         RendererWidget widget = this.brandingWidget_FancyMenu;
         if ((branding == null) || (widget == null)) return;
-        CustomizableWidget customizableWidget = (CustomizableWidget)widget;
-        TitleScreenBrandingCapture.Update update = this.brandingCapture_FancyMenu.capture(brandingText, customizableWidget.getCustomWidthFancyMenu(), customizableWidget.getCustomHeightFancyMenu());
-        if (!update.textChanged()) return;
+        this.capturedBrandingText_FancyMenu = brandingText;
         branding.setLines(List.of(Component.literal(brandingText)));
-        if (update.resizeWidth()) widget.setWidth(branding.getTotalWidth());
-        if (update.resizeHeight()) ((IMixinAbstractWidget)widget).setHeightFancyMenu(branding.getTotalHeight());
+        if (((CustomizableWidget)widget).getCustomWidthFancyMenu() == null) widget.setWidth(branding.getTotalWidth());
+        if (((CustomizableWidget)widget).getCustomHeightFancyMenu() == null) ((IMixinAbstractWidget)widget).setHeightFancyMenu(branding.getTotalHeight());
     }
 
 }

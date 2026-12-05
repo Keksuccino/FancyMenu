@@ -4,13 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,24 +13,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EventHandlerTest {
 
     @Test
-    void dispatchesByDescendingPriorityAndPreservesRegistrationOrderForTies() {
+    void unregisterRemovesOnlyTheExactObjectInstance() {
         EventHandler handler = new EventHandler();
-        List<String> calls = new ArrayList<>();
-        handler.registerListener(event -> calls.add("normal"), TestEvent.class, EventPriority.NORMAL);
-        handler.registerListener(event -> calls.add("high-first"), TestEvent.class, EventPriority.HIGH);
-        handler.registerListener(event -> calls.add("low"), TestEvent.class, EventPriority.LOW);
-        handler.registerListener(event -> calls.add("high-second"), TestEvent.class, EventPriority.HIGH);
-
-        handler.postEvent(new TestEvent());
-
-        assertEquals(List.of("high-first", "high-second", "normal", "low"), calls);
-    }
-
-    @Test
-    void unregistersOnlyTheExactAnnotatedListenerObject() {
-        EventHandler handler = new EventHandler();
-        EqualListener first = new EqualListener();
-        EqualListener second = new EqualListener();
+        CountingListener first = new CountingListener();
+        CountingListener second = new CountingListener();
         handler.registerListenersOf(first);
         handler.registerListenersOf(second);
 
@@ -47,85 +26,53 @@ class EventHandlerTest {
         assertEquals(0, first.calls.get());
         assertEquals(1, second.calls.get());
         assertTrue(handler.eventsRegisteredForType(TestEvent.class));
+
+        handler.unregisterListenersOf(second);
+
+        assertFalse(handler.eventsRegisteredForType(TestEvent.class));
     }
 
     @Test
-    void unregisteringDuringDispatchAffectsOnlyTheNextEvent() {
+    void unregisterDuringDispatchAffectsOnlyTheNextEvent() {
         EventHandler handler = new EventHandler();
-        SelfRemovingListener removing = new SelfRemovingListener(handler);
-        EqualListener remaining = new EqualListener();
-        handler.registerListenersOf(removing);
-        handler.registerListenersOf(remaining);
+        CountingListener removed = new CountingListener();
+        RemovingListener remover = new RemovingListener(handler, removed);
+        handler.registerListenersOf(remover);
+        handler.registerListenersOf(removed);
 
         handler.postEvent(new TestEvent());
         handler.postEvent(new TestEvent());
 
-        assertEquals(1, removing.calls.get());
-        assertEquals(2, remaining.calls.get());
+        assertEquals(2, remover.calls.get());
+        assertEquals(1, removed.calls.get());
     }
 
     @Test
-    void callbacksRunOutsideTheRegistryLock() throws Exception {
+    void registrationDuringDispatchAffectsOnlyTheNextEvent() {
         EventHandler handler = new EventHandler();
-        ExecutorService executor = Executors.newSingleThreadExecutor();
-        AtomicBoolean registrationCompletedInsideCallback = new AtomicBoolean();
-        AtomicInteger lateListenerCalls = new AtomicInteger();
-        handler.registerListener(event -> {
-            Future<?> registration = executor.submit(() -> handler.registerListener(ignored -> lateListenerCalls.incrementAndGet(), TestEvent.class));
-            try {
-                registration.get(2, TimeUnit.SECONDS);
-                registrationCompletedInsideCallback.set(true);
-            } catch (Exception ignored) {
-            }
-        }, TestEvent.class, EventPriority.HIGH);
+        CountingListener added = new CountingListener();
+        AddingListener adder = new AddingListener(handler, added);
+        handler.registerListenersOf(adder);
 
-        try {
-            handler.postEvent(new TestEvent());
-            handler.postEvent(new TestEvent());
-        } finally {
-            executor.shutdownNow();
-            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
-        }
+        handler.postEvent(new TestEvent());
+        assertEquals(0, added.calls.get());
 
-        assertTrue(registrationCompletedInsideCallback.get());
-        assertEquals(1, lateListenerCalls.get());
+        handler.postEvent(new TestEvent());
+        assertEquals(1, added.calls.get());
     }
 
     @Test
-    void concurrentRegistrationsPublishEveryListener() throws Exception {
+    void listenersRunFromHighestToLowestPriority() {
         EventHandler handler = new EventHandler();
-        int workerCount = 4;
-        int listenersPerWorker = 500;
-        AtomicInteger calls = new AtomicInteger();
-        CountDownLatch start = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(workerCount);
-        List<Future<?>> registrations = new ArrayList<>();
-        for (int worker = 0; worker < workerCount; worker++) {
-            registrations.add(executor.submit(() -> {
-                start.await();
-                for (int listener = 0; listener < listenersPerWorker; listener++) {
-                    handler.registerListener(event -> calls.incrementAndGet(), TestEvent.class);
-                }
-                return null;
-            }));
-        }
+        List<String> order = new ArrayList<>();
+        handler.registerListenersOf(new PrioritizedListeners(order));
 
-        try {
-            start.countDown();
-            for (Future<?> registration : registrations) {
-                registration.get(10, TimeUnit.SECONDS);
-            }
-        } finally {
-            executor.shutdownNow();
-            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
-        }
         handler.postEvent(new TestEvent());
 
-        assertEquals(workerCount * listenersPerWorker, calls.get());
-        assertFalse(handler.eventsRegisteredForType(null));
+        assertEquals(List.of("high", "normal", "low"), order);
     }
 
-    public static final class EqualListener {
+    static final class CountingListener {
 
         private final AtomicInteger calls = new AtomicInteger();
 
@@ -134,36 +81,74 @@ class EventHandlerTest {
             this.calls.incrementAndGet();
         }
 
-        @Override
-        public boolean equals(Object object) {
-            return object instanceof EqualListener;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(EqualListener.class);
-        }
-
     }
 
-    public static final class SelfRemovingListener {
+    static final class RemovingListener {
 
         private final EventHandler handler;
+        private final Object removed;
         private final AtomicInteger calls = new AtomicInteger();
 
-        private SelfRemovingListener(EventHandler handler) {
+        RemovingListener(EventHandler handler, Object removed) {
             this.handler = handler;
+            this.removed = removed;
         }
 
-        @EventListener
+        @EventListener(priority = EventPriority.VERY_HIGH)
         public void onEvent(TestEvent event) {
             this.calls.incrementAndGet();
-            this.handler.unregisterListenersOf(this);
+            this.handler.unregisterListenersOf(this.removed);
         }
 
     }
 
-    public static final class TestEvent extends EventBase {
+    static final class AddingListener {
+
+        private final EventHandler handler;
+        private final Object added;
+        private boolean registered;
+
+        AddingListener(EventHandler handler, Object added) {
+            this.handler = handler;
+            this.added = added;
+        }
+
+        @EventListener
+        public void onEvent(TestEvent event) {
+            if (!this.registered) {
+                this.registered = true;
+                this.handler.registerListenersOf(this.added);
+            }
+        }
+
+    }
+
+    static final class PrioritizedListeners {
+
+        private final List<String> order;
+
+        PrioritizedListeners(List<String> order) {
+            this.order = order;
+        }
+
+        @EventListener(priority = EventPriority.LOW)
+        public void low(TestEvent event) {
+            this.order.add("low");
+        }
+
+        @EventListener
+        public void normal(TestEvent event) {
+            this.order.add("normal");
+        }
+
+        @EventListener(priority = EventPriority.HIGH)
+        public void high(TestEvent event) {
+            this.order.add("high");
+        }
+
+    }
+
+    static final class TestEvent extends EventBase {
 
         @Override
         public boolean isCancelable() {

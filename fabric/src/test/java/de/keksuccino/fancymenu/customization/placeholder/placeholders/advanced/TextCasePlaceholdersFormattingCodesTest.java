@@ -3,12 +3,12 @@ package de.keksuccino.fancymenu.customization.placeholder.placeholders.advanced;
 import de.keksuccino.fancymenu.customization.placeholder.Placeholder;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderRegistry;
+import de.keksuccino.fancymenu.testing.TestPlaceholderCaching;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import static de.keksuccino.fancymenu.testing.TestPlaceholders.echo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,10 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * The case placeholders keep the formatting codes of their text working, no matter if the text contains placeholders or not.
  * Values never get their {@code &} codes converted, so the placeholders always get the codes as they got written.
  */
-@ResourceLock("PlaceholderParser global state")
+@ExtendWith(TestPlaceholderCaching.class)
 class TextCasePlaceholdersFormattingCodesTest {
-
-    private PlaceholderParser.PlaceholderCachingController originalCachingController;
 
     @BeforeAll
     static void registerCasePlaceholders() {
@@ -80,17 +78,6 @@ class TextCasePlaceholdersFormattingCodesTest {
      */
     private static void register(@NotNull Placeholder placeholder) {
         if (PlaceholderRegistry.getPlaceholder(placeholder.getIdentifier()) == null) PlaceholderRegistry.register(placeholder);
-    }
-
-    @BeforeEach
-    void disableCaching() {
-        this.originalCachingController = PlaceholderParser.getPlaceholderCachingController();
-        PlaceholderParser.setPlaceholderCachingController(new PlaceholderParser.PlaceholderCachingController(() -> false, () -> 0L));
-    }
-
-    @AfterEach
-    void restoreCaching() {
-        PlaceholderParser.setPlaceholderCachingController(this.originalCachingController);
     }
 
     @Test

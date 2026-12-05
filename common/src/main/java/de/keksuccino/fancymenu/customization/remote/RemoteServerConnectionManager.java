@@ -1,6 +1,5 @@
 package de.keksuccino.fancymenu.customization.remote;
 
-import de.keksuccino.fancymenu.customization.listener.RevisionSafeListenerDispatch;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import org.apache.logging.log4j.LogManager;
@@ -778,14 +777,18 @@ public final class RemoteServerConnectionManager {
     private static void notifyConnected(@NotNull String requestId, @NotNull String remoteServerUrl) {
         synchronized (LIFECYCLE_LOCK) {
             if (SHUTDOWN_STARTED.get()) return;
-            RevisionSafeListenerDispatch.scheduleIfActive(Listeners.ON_REMOTE_SERVER_CONNECTED, task -> MainThreadTaskExecutor.executeInMainThread(task, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK), () -> { if (!SHUTDOWN_STARTED.get()) Listeners.ON_REMOTE_SERVER_CONNECTED.onRemoteServerConnected(requestId, remoteServerUrl); });
+            long listenerRevision = Listeners.ON_REMOTE_SERVER_CONNECTED.getActiveInstanceRevision();
+            if (listenerRevision < 0L) return;
+            MainThreadTaskExecutor.executeInMainThread(() -> { if (!SHUTDOWN_STARTED.get() && Listeners.ON_REMOTE_SERVER_CONNECTED.isActiveAtRevision(listenerRevision)) Listeners.ON_REMOTE_SERVER_CONNECTED.onRemoteServerConnected(requestId, remoteServerUrl); }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
         }
     }
 
     private static void notifyConnectionClosed(@NotNull String requestId, @NotNull String remoteServerUrl, boolean intentionallyClosed, boolean crashed, boolean unknownCloseReason) {
         synchronized (LIFECYCLE_LOCK) {
             if (SHUTDOWN_STARTED.get()) return;
-            RevisionSafeListenerDispatch.scheduleIfActive(Listeners.ON_REMOTE_SERVER_CONNECTION_CLOSED, task -> MainThreadTaskExecutor.executeInMainThread(task, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK), () -> { if (!SHUTDOWN_STARTED.get()) Listeners.ON_REMOTE_SERVER_CONNECTION_CLOSED.onRemoteServerConnectionClosed(requestId, remoteServerUrl, intentionallyClosed, crashed, unknownCloseReason); });
+            long listenerRevision = Listeners.ON_REMOTE_SERVER_CONNECTION_CLOSED.getActiveInstanceRevision();
+            if (listenerRevision < 0L) return;
+            MainThreadTaskExecutor.executeInMainThread(() -> { if (!SHUTDOWN_STARTED.get() && Listeners.ON_REMOTE_SERVER_CONNECTION_CLOSED.isActiveAtRevision(listenerRevision)) Listeners.ON_REMOTE_SERVER_CONNECTION_CLOSED.onRemoteServerConnectionClosed(requestId, remoteServerUrl, intentionallyClosed, crashed, unknownCloseReason); }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
         }
     }
 

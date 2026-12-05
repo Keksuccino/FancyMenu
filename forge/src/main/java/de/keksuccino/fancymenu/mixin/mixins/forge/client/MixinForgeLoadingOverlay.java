@@ -49,7 +49,6 @@ public class MixinForgeLoadingOverlay {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;init(Lnet/minecraft/client/Minecraft;II)V"))
     private void wrap_init_FancyMenu(Screen instance, Minecraft mc, int width, int height, Operation<Void> original) {
 
-        // Forge overrides LoadingOverlay.render during startup, so this path must share the same retry-safe intro start as later vanilla reload overlays.
         if (GameIntroHandler.tryStartIntro(instance)) return;
 
         ScreenCustomization.setIsNewMenu(true);

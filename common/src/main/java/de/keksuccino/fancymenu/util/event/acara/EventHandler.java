@@ -1,4 +1,3 @@
-
 //Acara - Simple Java Event System
 
 //Copyright (c) 2023 Keksuccino.
@@ -43,15 +42,15 @@ public class EventHandler {
 	 * </pre>
 	 */
 	public void postEvent(EventBase event) {
-		List<ListenerContainer> listeners;
+		List<ListenerContainer> l;
 		synchronized (this.events) {
 			List<ListenerContainer> registeredListeners = this.events.get(event.getClass());
 			if (registeredListeners == null || registeredListeners.isEmpty()) {
 				return;
 			}
-			listeners = new ArrayList<>(registeredListeners);
+			l = new ArrayList<>(registeredListeners);
 		}
-		listeners.sort((o1, o2) -> {
+		l.sort((o1, o2) -> {
 			if (o1.priority < o2.priority) {
 				return 1;
 			} else if (o1.priority > o2.priority) {
@@ -59,8 +58,8 @@ public class EventHandler {
 			}
 			return 0;
 		});
-		for (ListenerContainer listener : listeners) {
-			listener.notifyListener(event);
+		for (ListenerContainer c : l) {
+			c.notifyListener(event);
 		}
 	}
 

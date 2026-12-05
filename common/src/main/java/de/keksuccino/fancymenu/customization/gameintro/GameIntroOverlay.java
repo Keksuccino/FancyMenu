@@ -34,7 +34,6 @@ import net.minecraft.sounds.SoundSource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 public class GameIntroOverlay extends Overlay {
@@ -48,7 +47,6 @@ public class GameIntroOverlay extends Overlay {
     @NotNull
     protected Screen fadeTo;
     protected PlayableResource intro;
-    private final GameIntroLifecycleController lifecycle;
     protected float opacity = 1.0F;
     protected final GameIntroEndTracker endTracker = new GameIntroEndTracker();
     protected boolean fadeToInitialized = false;
@@ -65,12 +63,12 @@ public class GameIntroOverlay extends Overlay {
     protected float watermediaBinariesDownloadWidth_FancyMenu = Float.NaN;
     protected float watermediaBinariesDownloadHeight_FancyMenu = Float.NaN;
     protected boolean watermediaLeftMouseWasDown_FancyMenu = false;
+    protected boolean closed = false;
 
     public GameIntroOverlay(@NotNull Screen fadeTo, @NotNull PlayableResource intro) {
         super();
         this.fadeTo = Objects.requireNonNull(fadeTo);
         this.intro = Objects.requireNonNull(intro);
-        this.lifecycle = new GameIntroLifecycleController(this.intro::stop, this::initFadeToScreenIfNeeded, () -> GameIntroHandler.introPlayed = true, () -> Minecraft.getInstance().setOverlay(null), throwable -> LOGGER.error("[FANCYMENU] Failed to stop game intro resource!", throwable));
         this.intro.waitForReady(5000);
     }
 
@@ -100,6 +98,9 @@ public class GameIntroOverlay extends Overlay {
 
         boolean endOfIntroReached = this.endOfIntroReached();
         if (endOfIntroReached && !this.fadeToInitialized) {
+            // Initializing the target screen runs customization callbacks, which can replace this overlay (like a resource reload),
+            // so the finished intro counts as played first, to not play it again after the replacement
+            GameIntroHandler.introPlayed = true;
             this.initFadeToScreen();
         }
 
@@ -252,18 +253,35 @@ public class GameIntroOverlay extends Overlay {
     }
 
     protected void close() {
-        this.lifecycle.complete();
+        if (this.closed) return;
+        this.closed = true;
+        GameIntroHandler.introPlayed = true;
+        this.stopIntroSafely();
+        if (!this.fadeToInitialized) this.initFadeToScreen();
+        // Initializing the target screen runs customization callbacks, which can replace this overlay (like a resource reload), so only remove the overlay if it is still the intro
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.getOverlay() == this) minecraft.setOverlay(null);
     }
 
     /**
-     * Stops an intro displaced by another overlay without consuming it or initializing its target screen.
+     * Stops an intro that was displaced by another overlay. An intro that did not reach its end yet stays unconsumed,
+     * so startup resource reloads can retry it after their final loading overlay completes.
      */
-    public void onReplaced(@Nullable Overlay replacementOverlay) {
-        this.lifecycle.replaceIfDisplaced(this, replacementOverlay);
+    public void onReplaced() {
+        if (this.closed) return;
+        this.closed = true;
+        this.stopIntroSafely();
     }
 
-    private void initFadeToScreenIfNeeded() {
-        if (!this.fadeToInitialized) this.initFadeToScreen();
+    /**
+     * Playable resources can delegate to native or third-party code. A cleanup failure must never prevent the overlay transition from completing.
+     */
+    private void stopIntroSafely() {
+        try {
+            this.intro.stop();
+        } catch (Throwable throwable) {
+            LOGGER.error("[FANCYMENU] Failed to stop game intro resource!", throwable);
+        }
     }
 
     public void keyPressed(int keycode, int scancode, int modifiers) {

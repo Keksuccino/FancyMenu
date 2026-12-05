@@ -1,6 +1,6 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
-import de.keksuccino.fancymenu.customization.widget.identification.PauseMenuWidgetIdentifierResolver;
+import de.keksuccino.fancymenu.mixin.support.client.PauseScreenWidgetIdentifierResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.UniqueWidget;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -38,8 +38,9 @@ public class MixinPauseScreen extends Screen {
         for (GuiEventListener guiEventListener : this.children()) {
             if (guiEventListener instanceof AbstractWidget w) {
                 if (w.getMessage().getContents() instanceof TranslatableContents c) {
-                    String identifier = PauseMenuWidgetIdentifierResolver.resolve(c.getKey(), hasSendFeedbackButton, hasReportBugsButton);
-                    if (identifier != null) ((UniqueWidget)w).setWidgetIdentifierFancyMenu(identifier);
+                    UniqueWidget u = ((UniqueWidget)w);
+                    String identifier = PauseScreenWidgetIdentifierResolver.resolve(c.getKey(), hasSendFeedbackButton, hasReportBugsButton);
+                    if (identifier != null) u.setWidgetIdentifierFancyMenu(identifier);
                 }
             }
         }

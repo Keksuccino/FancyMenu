@@ -1,23 +1,19 @@
 package de.keksuccino.fancymenu.customization.element.scrolling;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.keksuccino.fancymenu.customization.element.SerializedElement;
+import de.keksuccino.fancymenu.testing.TestLocalizations;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.properties.PropertyHolder;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ScrollSettingsTest {
@@ -31,11 +27,7 @@ class ScrollSettingsTest {
 
     @Test
     void everySettingHasANameInTheEnglishLanguageFile() throws IOException {
-        JsonObject english;
-        try (InputStream stream = ScrollSettingsTest.class.getResourceAsStream("/assets/fancymenu/lang/en_us.json")) {
-            assertNotNull(stream, "English localization resource is missing from the test runtime classpath");
-            english = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-        }
+        JsonObject english = TestLocalizations.readEnglish();
         TestElement element = new TestElement();
         settings(element, ScrollDirection.BOTH, TEXT_SNAP_MODES);
         for (Property<?> property : element.getProperties()) {

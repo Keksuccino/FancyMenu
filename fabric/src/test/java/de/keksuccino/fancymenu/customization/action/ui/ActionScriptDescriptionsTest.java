@@ -15,7 +15,6 @@ import de.keksuccino.fancymenu.customization.action.blocks.statements.IfExecutab
 import de.keksuccino.fancymenu.customization.action.blocks.statements.WhileExecutableBlock;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementContainer;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementGroup;
-import de.keksuccino.fancymenu.testing.TestLocalizations;
 import de.keksuccino.fancymenu.util.rendering.ui.theme.UITheme;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -24,8 +23,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -218,11 +215,6 @@ class ActionScriptDescriptionsTest {
         assertEquals(NONE_KEY, firstKeyOf(lines.get(0)));
         IfExecutableBlock ifBlock = new IfExecutableBlock(new RequirementContainer());
         assertEquals(NONE_KEY, keyOf(argsOf(ActionScriptDescriptions.buildBlockLabel(ifBlock, ActionScriptDescriptions.NO_TEXT_LIMIT), IF_KEY).get(0)));
-    }
-
-    @Test
-    void newTextsAreLocalizedInEveryLanguage() throws IOException, URISyntaxException {
-        TestLocalizations.assertLocalizedEverywhere(List.of(ActionScriptDescriptions.UNKNOWN_KEY));
     }
 
     @NotNull

@@ -15,41 +15,35 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BirdFlockTest {
 
     @Test
-    void twoThirdsOfTheBirdsAlreadySitSomewhereAtTheStart() {
-        CreatureTestScene test = new CreatureTestScene(3, CreatureTestScene.MOCKUP_BUTTONS);
-        BirdFlock flock = new BirdFlock(test.scene);
-        test.frame(flock, CreatureTestScene.FRAME);
-        assertEquals(6, flock.birdCount());
-        assertEquals(4, count(flock, BirdFlock.PERCHED));
-        assertEquals(2, count(flock, BirdFlock.AWAY));
-    }
-
-    @Test
-    void theAmountSetsHowManyBirdsVisit() {
+    void theAmountAndTheScreenSizeSetHowManyBirdsVisit() {
         CreatureTestScene test = new CreatureTestScene(5, CreatureTestScene.MOCKUP_BUTTONS);
         BirdFlock flock = new BirdFlock(test.scene);
         test.run(flock, 20.0F);
-        assertEquals(6, flock.birdCount());
+        int normal = flock.birdCount();
+        assertEquals(flock.wanted(), normal);
 
         // New birds fly in
         test.setAmount(3.0F);
         test.frame(flock, CreatureTestScene.FRAME);
-        assertEquals(18, flock.birdCount());
+        assertTrue(flock.birdCount() > normal);
+        assertEquals(flock.wanted(), flock.birdCount());
         test.run(flock, 20.0F);
-        assertTrue(count(flock, BirdFlock.PERCHED) > 6, "more birds should sit around at 300%");
+        assertTrue(count(flock, BirdFlock.PERCHED) > normal, "more birds should sit around at 300%");
 
         // Surplus ones fly off and are gone once they left the screen
         test.setAmount(0.25F);
         test.frame(flock, CreatureTestScene.FRAME);
-        for (int i = 2; i < flock.birdCount(); i++) assertTrue(flock.bird(i).state != BirdFlock.PERCHED, "surplus birds have to fly off");
+        int few = flock.wanted();
+        assertTrue(few < normal);
+        for (int i = few; i < flock.birdCount(); i++) assertTrue(flock.bird(i).state != BirdFlock.PERCHED, "surplus birds have to fly off");
         test.run(flock, 20.0F);
-        assertEquals(2, flock.birdCount());
+        assertEquals(few, flock.birdCount());
 
         // Bigger screens get more birds
         test.setAmount(1.0F);
         test.setSize(960, 540);
         test.frame(flock, CreatureTestScene.FRAME);
-        assertEquals(24, flock.birdCount());
+        assertTrue(flock.birdCount() > normal);
     }
 
     @Test

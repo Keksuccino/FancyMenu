@@ -72,7 +72,7 @@ public class ListenerHandler {
     @NotNull
     public static synchronized List<ListenerInstance> getInstances() {
         assertInitialized();
-        return getInstancesSnapshot();
+        return new ArrayList<>(INSTANCES.values());
     }
 
     private static void writeToFile() {
@@ -113,7 +113,7 @@ public class ListenerHandler {
         replaceInstancesInternal(loadedInstances);
     }
 
-    static synchronized void replaceInstancesInternal(@NotNull Collection<ListenerInstance> replacements) {
+    private static void replaceInstancesInternal(@NotNull Collection<ListenerInstance> replacements) {
         Map<String, ListenerInstance> replacementMap = new HashMap<>();
         for (ListenerInstance instance : replacements) {
             replacementMap.put(instance.instanceIdentifier, instance);
@@ -127,11 +127,6 @@ public class ListenerHandler {
         }
         INSTANCES.clear();
         INSTANCES.putAll(replacementMap);
-    }
-
-    @NotNull
-    static synchronized List<ListenerInstance> getInstancesSnapshot() {
-        return new ArrayList<>(INSTANCES.values());
     }
 
     public static void assertInitialized() {

@@ -2,8 +2,8 @@ package de.keksuccino.fancymenu.customization.requirement.requirements.gui;
 
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.requirement.Requirement;
-import de.keksuccino.fancymenu.customization.requirement.internal.RequirementContainer;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementInstance;
+import de.keksuccino.fancymenu.customization.requirement.internal.RequirementInstance.RequirementMode;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorFormattingRule;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -15,73 +15,150 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HoverRequirementUtilsTest {
 
     @Test
-    void selfHoverRequirementProbesTheOwnersOtherRenderConditions() {
-        ElementHoverRequirement requirement = new ElementHoverRequirement();
+    void selfHoverEvaluatesTheOwningRequirementOnce() {
         TestElement element = new TestElement("self");
-        requirement.elements.put("self", element);
-        RequirementInstance instance = createInstance(requirement, "self", RequirementInstance.RequirementMode.IF, element.requirementContainer);
-        element.renderEligibility = instance::requirementMet;
+        TestHoverRequirement requirement = new TestHoverRequirement(element);
+        RequirementInstance instance = addRequirement(element, requirement, element.getInstanceIdentifier(), RequirementMode.IF);
 
-        assertTrue(element.shouldRender());
+        assertTrue(instance.requirementMet());
+        assertEquals(1, requirement.evaluationCount.get());
     }
 
     @Test
-    void selfHoverNegationIsAppliedOnlyByTheOuterEvaluation() {
-        ElementHoverRequirement requirement = new ElementHoverRequirement();
-        TestElement element = new TestElement("negated");
-        requirement.elements.put("negated", element);
-        RequirementInstance instance = createInstance(requirement, "negated", RequirementInstance.RequirementMode.IF_NOT, element.requirementContainer);
-        element.renderEligibility = instance::requirementMet;
+    void invertedSelfHoverPreservesNegationAndEvaluatesOnce() {
+        TestElement element = new TestElement("inverted_self");
+        TestHoverRequirement requirement = new TestHoverRequirement(element);
+        RequirementInstance instance = addRequirement(element, requirement, element.getInstanceIdentifier(), RequirementMode.IF_NOT);
 
-        assertFalse(element.shouldRender());
+        assertFalse(instance.requirementMet());
+        assertEquals(1, requirement.evaluationCount.get());
     }
 
     @Test
-    void sameTypeOwnerRequirementsKeepTheirExactInstanceContexts() {
-        ElementHoverRequirement requirement = new ElementHoverRequirement();
-        TestElement element = new TestElement("nested");
-        requirement.elements.put("nested", element);
-        RequirementInstance first = createInstance(requirement, "nested", RequirementInstance.RequirementMode.IF, element.requirementContainer);
-        RequirementInstance second = createInstance(requirement, "nested", RequirementInstance.RequirementMode.IF, element.requirementContainer);
-        element.renderEligibility = () -> first.requirementMet() && second.requirementMet();
+    void selfHoverStillRequiresTheOwnersOtherRenderConditions() {
+        TestElement element = new TestElement("gated_self");
+        TestHoverRequirement hoverRequirement = new TestHoverRequirement(element);
+        RequirementInstance hoverInstance = addRequirement(element, hoverRequirement, element.getInstanceIdentifier(), RequirementMode.IF);
+        element.remainingRenderGate = () -> false;
 
-        assertTrue(element.shouldRender());
+        assertFalse(hoverInstance.requirementMet());
+        assertEquals(1, hoverRequirement.evaluationCount.get());
     }
 
     @Test
-    void crossElementCycleFailsClosedAndCleansTheActiveProbeSet() {
-        ElementHoverRequirement requirement = new ElementHoverRequirement();
-        TestElement firstElement = new TestElement("first");
-        TestElement secondElement = new TestElement("second");
-        requirement.elements.put("first", firstElement);
-        requirement.elements.put("second", secondElement);
-        RequirementInstance first = createInstance(requirement, "second", RequirementInstance.RequirementMode.IF, firstElement.requirementContainer);
-        RequirementInstance second = createInstance(requirement, "first", RequirementInstance.RequirementMode.IF, secondElement.requirementContainer);
-        firstElement.renderEligibility = first::requirementMet;
-        secondElement.renderEligibility = second::requirementMet;
+    void twoElementHoverCycleFailsClosedAndCleansUpTheGuard() {
+        TestElement first = new TestElement("first");
+        TestElement second = new TestElement("second");
+        TestHoverRequirement requirement = new TestHoverRequirement(first, second);
+        RequirementInstance firstInstance = addRequirement(first, requirement, second.getInstanceIdentifier(), RequirementMode.IF);
+        addRequirement(second, requirement, first.getInstanceIdentifier(), RequirementMode.IF);
 
-        assertFalse(firstElement.shouldRender());
-
-        first.value = "first";
-        assertTrue(firstElement.shouldRender());
+        assertFalse(firstInstance.requirementMet());
+        assertFalse(firstInstance.requirementMet());
+        assertEquals(6, requirement.evaluationCount.get());
     }
 
-    private static RequirementInstance createInstance(Requirement requirement, String value, RequirementInstance.RequirementMode mode, RequirementContainer parent) {
-        RequirementInstance instance = new RequirementInstance(requirement, value, mode, parent);
-        parent.addInstance(instance);
+    private static RequirementInstance addRequirement(TestElement owner, Requirement requirement, @Nullable String value, RequirementMode mode) {
+        RequirementInstance instance = new RequirementInstance(requirement, value, mode, owner.requirementContainer);
+        owner.requirementContainer.addInstance(instance);
         return instance;
+    }
+
+    private static class ConstantRequirement extends Requirement {
+
+        private final boolean result;
+
+        private ConstantRequirement(boolean result) {
+            super("test_constant_hover_requirement");
+            this.result = result;
+        }
+
+        @Override
+        public boolean checkAsync() {
+            return true;
+        }
+
+        @Override
+        public boolean hasValue() {
+            return false;
+        }
+
+        @Override
+        public boolean isRequirementMet(@Nullable String value) {
+            return this.result;
+        }
+
+        @Override
+        public @NotNull Component getDisplayName() {
+            return Component.empty();
+        }
+
+        @Override
+        public @Nullable Component getDescription() {
+            return null;
+        }
+
+        @Override
+        public @Nullable String getCategory() {
+            return null;
+        }
+
+        @Override
+        public @Nullable Component getValueDisplayName() {
+            return null;
+        }
+
+        @Override
+        public @Nullable String getValuePreset() {
+            return null;
+        }
+
+        @Override
+        public @Nullable List<TextEditorFormattingRule> getValueFormattingRules() {
+            return null;
+        }
+
+    }
+
+    private static final class TestHoverRequirement extends ConstantRequirement {
+
+        private final Map<String, TestElement> elementsByIdentifier = new HashMap<>();
+        private final AtomicInteger evaluationCount = new AtomicInteger();
+
+        private TestHoverRequirement(TestElement... elements) {
+            super(false);
+            for (TestElement element : elements) {
+                this.elementsByIdentifier.put(element.getInstanceIdentifier(), element);
+            }
+        }
+
+        @Override
+        public boolean hasValue() {
+            return true;
+        }
+
+        @Override
+        public boolean isRequirementMet(@Nullable String value) {
+            this.evaluationCount.incrementAndGet();
+            RequirementInstance currentInstance = this.getCurrentInstance();
+            TestElement element = this.elementsByIdentifier.get(value);
+            return (element != null) && HoverRequirementUtils.isElementHovered(element, 5, 5, currentInstance);
+        }
+
     }
 
     private static final class TestElement extends AbstractElement {
 
-        private BooleanSupplier renderEligibility = () -> true;
+        private BooleanSupplier remainingRenderGate = () -> true;
 
         private TestElement(String identifier) {
             super(null);
@@ -89,8 +166,16 @@ class HoverRequirementUtilsTest {
         }
 
         @Override
+        public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        }
+
+        @Override
         public boolean shouldRender() {
-            return this.renderEligibility.getAsBoolean();
+            if (!this.remainingRenderGate.getAsBoolean()) return false;
+            for (RequirementInstance instance : this.requirementContainer.getInstances()) {
+                if (!instance.requirementMet()) return false;
+            }
+            return true;
         }
 
         @Override
@@ -111,67 +196,6 @@ class HoverRequirementUtilsTest {
         @Override
         public int getAbsoluteHeight() {
             return 10;
-        }
-
-        @Override
-        public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partial) {
-        }
-
-    }
-
-    private static final class ElementHoverRequirement extends Requirement {
-
-        private final Map<String, TestElement> elements = new HashMap<>();
-
-        private ElementHoverRequirement() {
-            super("hover_requirement_utils_test");
-        }
-
-        @Override
-        public boolean checkAsync() {
-            return true;
-        }
-
-        @Override
-        public boolean hasValue() {
-            return true;
-        }
-
-        @Override
-        public boolean isRequirementMet(@Nullable String value) {
-            RequirementInstance currentInstance = this.getCurrentInstance();
-            TestElement element = this.elements.get(value);
-            return element != null && HoverRequirementUtils.isElementHovered(element, 5, 5, currentInstance);
-        }
-
-        @Override
-        public Component getDisplayName() {
-            return Component.literal("test");
-        }
-
-        @Override
-        public Component getDescription() {
-            return null;
-        }
-
-        @Override
-        public String getCategory() {
-            return null;
-        }
-
-        @Override
-        public Component getValueDisplayName() {
-            return Component.literal("value");
-        }
-
-        @Override
-        public String getValuePreset() {
-            return "element";
-        }
-
-        @Override
-        public List<TextEditorFormattingRule> getValueFormattingRules() {
-            return null;
         }
 
     }

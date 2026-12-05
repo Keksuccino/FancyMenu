@@ -28,7 +28,6 @@ import de.keksuccino.fancymenu.util.player.CameraRotationObserver;
 import de.keksuccino.fancymenu.util.player.PlayerPositionObserver;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
-import de.keksuccino.fancymenu.util.window.InitialLoadingOverlayIconRefreshController;
 import de.keksuccino.fancymenu.util.window.LoadingOverlayResizeTaskGate;
 import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
 import java.net.SocketAddress;
@@ -75,7 +74,8 @@ public class MixinMinecraft {
 
 	@Unique private boolean lateClientInitDone_FancyMenu = false;
 	@Unique private Screen lastScreen_FancyMenu = null;
-	@Unique private final InitialLoadingOverlayIconRefreshController initialLoadingOverlayIconRefreshController_FancyMenu = new InitialLoadingOverlayIconRefreshController();
+	@Unique private boolean initialLoadingOverlayShown_FancyMenu = false;
+	@Unique private boolean windowIconRefreshedAfterLoading_FancyMenu = false;
 	@Unique private boolean hasActiveServerConnection_FancyMenu;
 	@Unique private boolean pendingServerJoinEvent_FancyMenu;
 	@Unique @Nullable private String lastServerIp_FancyMenu;
@@ -116,7 +116,7 @@ public class MixinMinecraft {
 	@Inject(method = "setOverlay", at = @At("HEAD"))
 	private void before_setOverlay_FancyMenu(@Nullable Overlay overlay, CallbackInfo info) {
 		if ((this.overlay != overlay) && (this.overlay instanceof GameIntroOverlay gameIntroOverlay)) {
-			gameIntroOverlay.onReplaced(overlay);
+			gameIntroOverlay.onReplaced();
 		}
 		if (!this.lateClientInitDone_FancyMenu) {
 			this.lateClientInitDone_FancyMenu = true;
@@ -127,7 +127,12 @@ public class MixinMinecraft {
 	/** @reason The initial icon updates happen before resource loading; refreshing after the accepted loading-overlay exit makes the custom icon visible before the first unobscured screen frame. */
 	@Inject(method = "setOverlay", at = @At("TAIL"))
 	private void after_setOverlay_FancyMenu(@Nullable Overlay overlay, CallbackInfo info) {
-		if (this.initialLoadingOverlayIconRefreshController_FancyMenu.afterOverlayAssignment(this.overlay instanceof LoadingOverlay)) {
+		// Vanilla only sets the window icon while it builds the client, so only the end of the initial loading overlay needs a refresh, never later reload overlays
+		if (this.windowIconRefreshedAfterLoading_FancyMenu) return;
+		if (this.overlay instanceof LoadingOverlay) {
+			this.initialLoadingOverlayShown_FancyMenu = true;
+		} else if (this.initialLoadingOverlayShown_FancyMenu) {
+			this.windowIconRefreshedAfterLoading_FancyMenu = true;
 			WindowHandler.updateCustomWindowIcon();
 		}
 	}

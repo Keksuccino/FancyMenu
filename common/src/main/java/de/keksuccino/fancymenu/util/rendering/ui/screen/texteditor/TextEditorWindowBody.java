@@ -47,7 +47,6 @@ import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -68,8 +67,6 @@ public class TextEditorWindowBody extends PiPWindowBody {
     private static final Pattern LINE_BREAK_PATTERN = Pattern.compile("\\R");
     /** The number of columns from one tab stop to the next, used to replace tabs with spaces. */
     private static final int TAB_WIDTH = 4;
-    private static final ToIntFunction<TextEditorLine> TEXT_EDITOR_LINE_TOP = TextEditorLine::getY;
-    private static final ToIntFunction<TextEditorLine> TEXT_EDITOR_LINE_HEIGHT = TextEditorLine::getHeight;
 
     public static final String NEWLINE_CODE = "%!n!%";
     public static final String SPACE_CODE = "%!s!%";
@@ -1148,10 +1145,28 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
     @Nullable
     protected TextEditorLine getClosestVisibleLineAtY(double mouseY) {
+        TextEditorLine closest = null;
+        double closestDistance = Double.MAX_VALUE;
         int editorTop = this.getEditorAreaY();
         int editorBottom = editorTop + this.getEditorAreaHeight();
-        int lineIndex = TextEditorMouseSelectionPolicy.findClosestVisibleLineIndex(mouseY, editorTop, editorBottom, this.textFieldLines, TEXT_EDITOR_LINE_TOP, TEXT_EDITOR_LINE_HEIGHT);
-        return lineIndex >= 0 ? this.textFieldLines.get(lineIndex) : null;
+        for (TextEditorLine line : this.textFieldLines) {
+            int visibleTop = Math.max(line.getY(), editorTop);
+            int visibleBottom = Math.min(line.getY() + line.getHeight(), editorBottom);
+            if (visibleBottom <= visibleTop) {
+                continue;
+            }
+            // Widget hit boxes use a half-open vertical range. Resolve containment first so a shared boundary belongs
+            // to the following line instead of tying at distance zero and incorrectly retaining the previous line.
+            if ((mouseY >= visibleTop) && (mouseY < visibleBottom)) {
+                return line;
+            }
+            double distance = mouseY < visibleTop ? visibleTop - mouseY : mouseY - visibleBottom;
+            if (distance < closestDistance) {
+                closest = line;
+                closestDistance = distance;
+            }
+        }
+        return closest;
     }
 
     public int getLineIndex(TextEditorLine inputBox) {
@@ -1470,7 +1485,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
         PiPWindow window = this.getWindow();
         boolean windowOwnsCapture = window == null || (window.isVisible() && !window.isInputLocked() && PiPWindowHandler.INSTANCE.isWindowFocused(window));
         boolean leftMouseDown = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        if (!TextEditorMouseSelectionPolicy.isCaptureValid(windowOwnsCapture, leftMouseDown)) {
+        if (!windowOwnsCapture || !leftMouseDown) {
             this.stopMouseHighlighting();
         }
     }

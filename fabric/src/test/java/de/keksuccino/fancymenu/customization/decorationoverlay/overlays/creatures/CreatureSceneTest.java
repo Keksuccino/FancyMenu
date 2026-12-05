@@ -36,24 +36,18 @@ class CreatureSceneTest {
     void spotsStayBetweenTheInsetsOfTheirSurface() {
         CreatureScene scene = scene(List.of(new CollisionAreaBounds(165, 92, 150, 18)));
         CreatureScene.Spot spot = new CreatureScene.Spot();
-        int found = 0;
         for (int i = 0; i < 2000; i++) {
-            if (!scene.pickSpot(10.0F, 14.0F, 6, spot)) continue;
-            found++;
+            assertTrue(scene.pickSpot(10.0F, 14.0F, 6, spot));
             PixelSurfaces.Surface<?> surface = spot.surface;
             assertTrue(surface != null);
             assertEquals(surface.restY(), spot.y);
             assertTrue((spot.x >= surface.x() + 10) && (spot.x <= surface.right() - 14), "column " + spot.x + " is outside of the insets");
         }
-        assertEquals(2000, found);
-    }
 
-    @Test
-    void surfacesTooNarrowForTheInsetsGetNoSpots() {
-        CreatureScene scene = scene(List.of(new CollisionAreaBounds(100, 100, 12, 20)));
-        CreatureScene.Spot spot = new CreatureScene.Spot();
+        // Surfaces too narrow for the insets get no spots
+        CreatureScene narrow = scene(List.of(new CollisionAreaBounds(100, 100, 12, 20)));
         for (int i = 0; i < 500; i++) {
-            if (scene.pickSpot(8.0F, 8.0F, 6, spot)) assertTrue(spot.surface.isFloor());
+            if (narrow.pickSpot(8.0F, 8.0F, 6, spot)) assertTrue(spot.surface.isFloor());
         }
     }
 

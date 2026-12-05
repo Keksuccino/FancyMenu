@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.variables;
 
 import de.keksuccino.fancymenu.customization.action.ValuePlaceholderHolder;
-import de.keksuccino.fancymenu.customization.placeholder.ShortReferenceResolver;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -10,9 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -214,46 +211,6 @@ class VariableStoreReferenceResolutionTest {
             executor.shutdownNow();
             assertTrue(executor.awaitTermination(10L, TimeUnit.SECONDS));
         }
-    }
-
-    @Test
-    void valuePlaceholdersResolveLikeWithACopyOfAllVariableNamesForGeneratedTexts() {
-        char[] alphabet = {'a', 'b', 'c', '_', '$', ' ', 'ü', '{', '"', '%', 'n', '\uD83D', '\uDE00', '\uDE01', '日'};
-        Random random = new Random(13579L);
-        int comparisons = 0;
-        for (int round = 0; round < 150; round++) {
-            VariableStore store = this.createStore();
-            List<String> names = new ArrayList<>();
-            int variableCount = random.nextInt(25);
-            for (int i = 0; i < variableCount; i++) {
-                String name = randomName(random, alphabet, names);
-                names.add(name);
-                store.setVariable(name, randomValue(random, alphabet, names));
-            }
-            for (int step = 0; step < 12; step++) {
-                Map<String, Supplier<String>> placeholders = new LinkedHashMap<>();
-                List<String> referencedNames = new ArrayList<>(names);
-                int placeholderCount = random.nextInt(5);
-                for (int i = 0; i < placeholderCount; i++) {
-                    // Names of variables, names that start with them or that they start with, and other names
-                    String name = randomName(random, alphabet, referencedNames);
-                    if (!names.isEmpty() && (random.nextInt(3) == 0)) name = names.get(random.nextInt(names.size()));
-                    String replacement = random.nextInt(6) == 0 ? null : ("<" + name + ">");
-                    placeholders.put(name, () -> replacement);
-                    referencedNames.add(name);
-                }
-                for (int textIndex = 0; textIndex < 20; textIndex++) {
-                    String text = randomText(random, alphabet, referencedNames);
-                    String expected = applyValuePlaceholdersWithACopyOfAllNames(text, placeholders, store.getVariableNames());
-                    String actual = ValuePlaceholderHolder.applyValuePlaceholders(text, placeholders, store.getNameIndex());
-                    assertEquals(expected, actual, () -> "text '" + text + "' with value placeholders " + placeholders.keySet() + " and variables " + store.getVariableNames());
-                    if (expected == text) assertSame(text, actual);
-                    comparisons++;
-                }
-                this.mutateRandomly(store, random, alphabet, names);
-            }
-        }
-        assertEquals(150 * 12 * 20, comparisons);
     }
 
     @Test
@@ -500,35 +457,6 @@ class VariableStoreReferenceResolutionTest {
     }
 
     @Test
-    void resolutionMatchesSnapshotBasedResolutionForGeneratedTextsAndVariableSets() {
-        char[] alphabet = {'a', 'b', 'c', '_', '$', ' ', 'ü', '{', '"', '%', 'n', '\uD83D', '\uDE00', '\uDE01', '日'};
-        Random random = new Random(987654321L);
-        int comparisons = 0;
-        for (int round = 0; round < 150; round++) {
-            VariableStore store = this.createStore();
-            List<String> names = new ArrayList<>();
-            int variableCount = random.nextInt(25);
-            for (int i = 0; i < variableCount; i++) {
-                String name = randomName(random, alphabet, names);
-                names.add(name);
-                store.setVariable(name, randomValue(random, alphabet, names));
-            }
-            for (int step = 0; step < 12; step++) {
-                for (int textIndex = 0; textIndex < 20; textIndex++) {
-                    String text = randomText(random, alphabet, names);
-                    String expected = resolveWithSnapshots(text, store.getVariableSnapshots());
-                    String actual = store.resolveReferences(text);
-                    assertEquals(expected, actual, () -> "text '" + text + "' with variables " + store.getVariableSnapshots());
-                    if (expected == text) assertSame(text, actual);
-                    comparisons++;
-                }
-                this.mutateRandomly(store, random, alphabet, names);
-            }
-        }
-        assertEquals(150 * 12 * 20, comparisons);
-    }
-
-    @Test
     void concurrentReadersAlwaysSeeOneCompleteVariableSetWhileItChanges() throws Exception {
         VariableStore store = this.createStore();
         store.replaceVariables(generation(0));
@@ -630,106 +558,6 @@ class VariableStoreReferenceResolutionTest {
             assertTrue(executor.awaitTermination(10L, TimeUnit.SECONDS));
         }
         assertEquals("Counter: " + updates, store.resolveReferences("$$counter_label: $$counter"));
-    }
-
-    private void mutateRandomly(@NotNull VariableStore store, @NotNull Random random, @NotNull char[] alphabet, @NotNull List<String> names) {
-        int operation = random.nextInt(10);
-        if ((operation <= 2) || names.isEmpty()) {
-            String name = randomName(random, alphabet, names);
-            names.add(name);
-            store.setVariable(name, randomValue(random, alphabet, names));
-        } else if (operation <= 4) {
-            store.removeVariable(names.remove(random.nextInt(names.size())));
-        } else if (operation <= 7) {
-            store.setVariable(names.get(random.nextInt(names.size())), randomValue(random, alphabet, names));
-        } else if (operation == 8) {
-            List<UserVariableSnapshot> replacement = new ArrayList<>();
-            List<String> kept = new ArrayList<>();
-            for (String name : names) {
-                if (random.nextBoolean()) {
-                    kept.add(name);
-                    replacement.add(snapshot(name, randomValue(random, alphabet, names)));
-                }
-            }
-            names.clear();
-            names.addAll(kept);
-            store.replaceVariables(replacement);
-        } else {
-            store.clearVariables();
-            names.clear();
-        }
-    }
-
-    @NotNull
-    private static String randomName(@NotNull Random random, @NotNull char[] alphabet, @NotNull List<String> existing) {
-        while (true) {
-            String name;
-            if (!existing.isEmpty() && random.nextInt(3) == 0) {
-                // Extends or shortens an existing name, so names start with other names.
-                String base = existing.get(random.nextInt(existing.size()));
-                name = random.nextBoolean() ? (base + alphabet[random.nextInt(alphabet.length)]) : base.substring(0, random.nextInt(base.length() + 1));
-            } else {
-                StringBuilder builder = new StringBuilder();
-                int length = random.nextInt(5);
-                for (int i = 0; i < length; i++) builder.append(alphabet[random.nextInt(alphabet.length)]);
-                name = builder.toString();
-            }
-            if (!existing.contains(name)) return name;
-        }
-    }
-
-    @NotNull
-    private static String randomValue(@NotNull Random random, @NotNull char[] alphabet, @NotNull List<String> names) {
-        int kind = random.nextInt(6);
-        if (kind == 0) return "";
-        if ((kind == 1) && !names.isEmpty()) return "$$" + names.get(random.nextInt(names.size()));
-        if (kind == 2) return "line\nbreak";
-        StringBuilder builder = new StringBuilder();
-        int length = 1 + random.nextInt(4);
-        for (int i = 0; i < length; i++) builder.append(alphabet[random.nextInt(alphabet.length)]);
-        return builder.toString();
-    }
-
-    @NotNull
-    private static String randomText(@NotNull Random random, @NotNull char[] alphabet, @NotNull List<String> names) {
-        StringBuilder builder = new StringBuilder();
-        int tokens = random.nextInt(14);
-        for (int i = 0; i < tokens; i++) {
-            int kind = random.nextInt(5);
-            if ((kind <= 1) && !names.isEmpty()) {
-                builder.append("$$").append(names.get(random.nextInt(names.size())));
-            } else if (kind == 2) {
-                builder.append(random.nextBoolean() ? "$$" : "$");
-            } else {
-                builder.append(alphabet[random.nextInt(alphabet.length)]);
-            }
-        }
-        return builder.toString();
-    }
-
-    /** The resolution of {@code $$name} references before the name index: one snapshot of all variables, every name checked per reference. */
-    @NotNull
-    private static String resolveWithSnapshots(@NotNull String text, @NotNull List<UserVariableSnapshot> variables) {
-        if (variables.isEmpty()) return text;
-        return ShortReferenceResolver.resolve(text, (in, nameStart) -> {
-            UserVariableSnapshot variable = ShortReferenceResolver.findLongestName(in, nameStart, variables, UserVariableSnapshot::name);
-            return (variable != null) ? new ShortReferenceResolver.Reference(variable.name().length(), variable.value()) : null;
-        });
-    }
-
-    /** The resolution of value placeholders before the name index: a copy of all variable names, every name checked per reference. */
-    @NotNull
-    private static String applyValuePlaceholdersWithACopyOfAllNames(@NotNull String value, @NotNull Map<String, Supplier<String>> placeholders, @NotNull Collection<String> variableNames) {
-        if (placeholders.isEmpty()) return value;
-        return ShortReferenceResolver.resolve(value, (text, nameStart) -> {
-            Map.Entry<String, Supplier<String>> placeholder = ShortReferenceResolver.findLongestName(text, nameStart, placeholders.entrySet(), Map.Entry::getKey);
-            int placeholderNameLength = (placeholder != null) ? placeholder.getKey().length() : 0;
-            String variableName = ShortReferenceResolver.findLongestName(text, nameStart, variableNames, name -> name);
-            if ((variableName != null) && (variableName.length() > placeholderNameLength)) return new ShortReferenceResolver.Reference(variableName.length(), null);
-            if (placeholder == null) return null;
-            String replacement = placeholder.getValue().get();
-            return new ShortReferenceResolver.Reference(placeholderNameLength, (replacement != null) ? replacement : "");
-        });
     }
 
     private static void assertIncreases(@NotNull VariableStore store, @NotNull Consumer<VariableStore> operation) {

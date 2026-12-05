@@ -156,7 +156,7 @@ public class OnWorldSoundTriggeredListener extends AbstractListener {
 
     private void setSoundEngineSubscription(boolean active) {
         if (Minecraft.getInstance().getSoundManager() instanceof WorldSoundListenerController controller) {
-            controller.setWorldSoundListenerActive_FancyMenu(active);
+            controller.fancymenu$setWorldSoundListenerActive(active);
         }
     }
 }

@@ -10,30 +10,29 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class LastDeathMessageTracker {
 
-    private static final Snapshot EMPTY_SNAPSHOT = new Snapshot(null, null);
-
-    private static volatile Snapshot snapshot = EMPTY_SNAPSHOT;
+    @Nullable private static String cachedPlainText;
+    @Nullable private static String cachedJson;
 
     private LastDeathMessageTracker() {
     }
 
-    public static void record(@Nullable Component deathMessage) {
-        snapshot = deathMessage != null ? new Snapshot(deathMessage.getString(), ComponentParser.toJson(deathMessage)) : EMPTY_SNAPSHOT;
+    public static synchronized void record(@Nullable Component deathMessage) {
+        if (deathMessage == null) {
+            cachedPlainText = null;
+            cachedJson = null;
+            return;
+        }
+        cachedPlainText = deathMessage.getString();
+        cachedJson = ComponentParser.toJson(deathMessage);
     }
 
     @Nullable
-    public static String getPlainText() {
-        return snapshot.plainText;
+    public static synchronized String getPlainText() {
+        return cachedPlainText;
     }
 
     @Nullable
-    public static String getJson() {
-        return snapshot.json;
-    }
-
-    /**
-     * Publishing both representations as one immutable snapshot prevents readers from observing values from different deaths.
-     */
-    private record Snapshot(@Nullable String plainText, @Nullable String json) {
+    public static synchronized String getJson() {
+        return cachedJson;
     }
 }

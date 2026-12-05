@@ -1,76 +1,81 @@
 package de.keksuccino.fancymenu.customization.element.elements.animationcontroller.keyframe.editor;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class AnimationPreviewViewportTest {
 
     @Test
-    void identityViewportPreservesPositionsAndSizes() {
+    void defaultsToSafeIdentityViewport() {
         AnimationPreviewViewport viewport = new AnimationPreviewViewport();
-        viewport.update(1920, 1080, 1920, 1080);
 
-        assertEquals(1920, viewport.getDisplayWidth());
-        assertEquals(1080, viewport.getDisplayHeight());
-        assertEquals(731, viewport.toDisplayX(731));
-        assertEquals(-219, viewport.toDisplayY(-219));
-        assertEquals(731, viewport.toSourceX(731));
-        assertEquals(-219, viewport.toSourceY(-219));
+        assertEquals(1, viewport.getDisplayWidth());
+        assertEquals(1, viewport.getDisplayHeight());
+        assertEquals(12, viewport.toDisplayX(12));
+        assertEquals(-7, viewport.toSourceY(-7));
     }
 
     @Test
-    void asymmetricViewportScalesEachAxisIndependently() {
+    void mapsParentViewportAcrossFullExpandedManagerGrid() {
         AnimationPreviewViewport viewport = new AnimationPreviewViewport();
-        viewport.update(1600, 900, 2400, 1800);
+        viewport.update(960, 540, 1920, 1080);
 
-        assertEquals(1200, viewport.toDisplayX(800));
-        assertEquals(900, viewport.toDisplayY(450));
-        assertEquals(800, viewport.toSourceX(1200));
-        assertEquals(450, viewport.toSourceY(900));
+        assertEquals(960, viewport.toDisplayX(480));
+        assertEquals(540, viewport.toDisplayY(270));
+        assertEquals(480, viewport.toSourceX(960));
+        assertEquals(270, viewport.toSourceY(540));
+        assertEquals(200, viewport.toDisplayX(100));
+        assertEquals(100, viewport.toSourceY(200));
     }
 
     @Test
-    void conversionUsesMathRoundForPositiveAndNegativeValues() {
+    void scalesAxesIndependentlyAndPreservesNegativeOffsets() {
         AnimationPreviewViewport viewport = new AnimationPreviewViewport();
-        viewport.update(3, 3, 2, 2);
+        viewport.update(100, 50, 250, 75);
 
-        assertEquals(1, viewport.toDisplayX(1));
-        assertEquals(-1, viewport.toDisplayX(-1));
-        assertEquals(2, viewport.toSourceY(1));
-        assertEquals(-1, viewport.toSourceY(-1));
+        assertEquals(50, viewport.toDisplayX(20));
+        assertEquals(30, viewport.toDisplayY(20));
+        assertEquals(-50, viewport.toDisplayX(-20));
+        assertEquals(-30, viewport.toDisplayY(-20));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-853, -479, -1, 0, 1, 239, 479, 853})
+    void expandedViewportHasLosslessSourceRoundTrip(int sourceValue) {
+        AnimationPreviewViewport viewport = new AnimationPreviewViewport();
+        viewport.update(853, 479, 1920, 1080);
+
+        assertEquals(sourceValue, viewport.toSourceX(viewport.toDisplayX(sourceValue)));
+        assertEquals(sourceValue, viewport.toSourceY(viewport.toDisplayY(sourceValue)));
     }
 
     @Test
-    void invalidDimensionsAreClampedBeforeConversion() {
+    void resizeRemapCapturesOldDisplayAndAppliesNewDisplayWithoutDrift() {
+        AnimationPreviewViewport viewport = new AnimationPreviewViewport();
+        viewport.update(960, 540, 1920, 1080);
+        int sourceX = viewport.toSourceX(1200);
+        int sourceY = viewport.toSourceY(700);
+
+        viewport.update(960, 540, 1280, 720);
+
+        assertEquals(600, sourceX);
+        assertEquals(350, sourceY);
+        assertEquals(800, viewport.toDisplayX(sourceX));
+        assertEquals(467, viewport.toDisplayY(sourceY));
+    }
+
+    @Test
+    void nonPositiveDimensionsAreClampedToOne() {
         AnimationPreviewViewport viewport = new AnimationPreviewViewport();
         viewport.update(0, -10, 0, -20);
 
         assertEquals(1, viewport.getDisplayWidth());
         assertEquals(1, viewport.getDisplayHeight());
-        assertEquals(17, viewport.toDisplayX(17));
-        assertEquals(-23, viewport.toSourceY(-23));
-    }
-
-    @Test
-    void sourceRoundTripIsLosslessWhenDisplayViewportIsNotSmaller() {
-        AnimationPreviewViewport viewport = new AnimationPreviewViewport();
-        viewport.update(7, 11, 10, 19);
-
-        for (int value = -100; value <= 100; value++) {
-            assertEquals(value, viewport.toSourceX(viewport.toDisplayX(value)));
-            assertEquals(value, viewport.toSourceY(viewport.toDisplayY(value)));
-        }
-    }
-
-    @Test
-    void smallerDisplayViewportCanCollapseSourceCoordinates() {
-        AnimationPreviewViewport viewport = new AnimationPreviewViewport();
-        viewport.update(8, 8, 4, 4);
-
-        assertEquals(viewport.toDisplayX(1), viewport.toDisplayX(2));
-        assertNotEquals(1, viewport.toSourceX(viewport.toDisplayX(1)));
+        assertEquals(9, viewport.toDisplayX(9));
+        assertEquals(-4, viewport.toSourceY(-4));
     }
 
 }

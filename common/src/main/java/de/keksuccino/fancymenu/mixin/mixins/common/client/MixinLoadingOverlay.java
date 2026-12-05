@@ -49,7 +49,6 @@ public abstract class MixinLoadingOverlay {
 	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;init(Lnet/minecraft/client/Minecraft;II)V"))
 	private void wrap_init_FancyMenu(Screen instance, Minecraft mc, int width, int height, Operation<Void> original) {
 
-		// A queued reload can replace this intro on the next tick. It remains unconsumed until its overlay completes so the final loading overlay can retry it.
 		if (GameIntroHandler.tryStartIntro(instance)) return;
 
 		ScreenCustomization.setIsNewMenu(true);

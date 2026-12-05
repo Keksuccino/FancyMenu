@@ -3,7 +3,6 @@ package de.keksuccino.fancymenu.customization.action.actions.file;
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.customization.listener.AbstractListener;
-import de.keksuccino.fancymenu.customization.listener.RevisionSafeListenerDispatch;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
@@ -145,7 +144,10 @@ public class DownloadFileAction extends Action {
      * Delivers the notification in the main thread, but only if the listener's instances did not change in the meantime, so reloaded or closed layouts never receive stale download events.
      */
     private static void notifyListenerInMainThread(@NotNull AbstractListener listener, @NotNull Runnable notification) {
-        RevisionSafeListenerDispatch.scheduleIfActive(listener, task -> MainThreadTaskExecutor.executeInMainThread(task, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK), notification);
+        long listenerRevision = listener.getActiveInstanceRevision();
+        if (listenerRevision >= 0L) {
+            MainThreadTaskExecutor.executeInMainThread(() -> { if (listener.isActiveAtRevision(listenerRevision)) notification.run(); }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+        }
     }
 
     boolean cleanupTemporaryFile(@NotNull GameDirectoryActionPathResolver.ResolvedPath temporaryFile) {
