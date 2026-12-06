@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.customization.action.actions.layout;
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.layout.Layout;
 import de.keksuccino.fancymenu.customization.layout.LayoutHandler;
+import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlay;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +31,7 @@ public class DisableLayoutAction extends Action {
 
             Layout l = LayoutHandler.getLayout(value);
             if ((l != null) && l.isEnabled()) {
-                l.setEnabled(false, true);
+                CustomizationOverlay.runKeepingMenuBar(() -> l.setEnabled(false, true));
             }
 
         }
