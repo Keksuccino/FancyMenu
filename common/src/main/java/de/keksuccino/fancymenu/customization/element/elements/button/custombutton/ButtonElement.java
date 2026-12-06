@@ -706,17 +706,25 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
     public static ButtonElement getTopActiveTemplateElement(boolean forSlider) {
         ScreenCustomizationLayer layer = ScreenCustomizationLayerHandler.getActiveLayer();
         if (layer == null) return null;
-        return TEMPLATE_CACHE.resolve(layer, forSlider, () -> {
-            for (AbstractElement e : layer.allElements) {
-                if (e instanceof ButtonElement b) {
-                    boolean validTemplate = true;
-                    if (forSlider && (b.templateShareWith == TemplateSharing.BUTTONS)) validTemplate = false;
-                    if (!forSlider && (b.templateShareWith == TemplateSharing.SLIDERS)) validTemplate = false;
-                    if (b.isTemplate && b.shouldRender() && validTemplate) return b;
-                }
+        return TEMPLATE_CACHE.resolve(layer, forSlider, () -> findTopActiveTemplateElement(layer.allElements, forSlider));
+    }
+
+    /**
+     * Returns the first template of the given elements that applies to buttons or sliders.<br>
+     * A template is active while it renders. Templates that share their visibility stay active while they're hidden,
+     * because the buttons and sliders that use them need to hide with them.
+     */
+    @Nullable
+    static ButtonElement findTopActiveTemplateElement(@NotNull List<AbstractElement> elements, boolean forSlider) {
+        for (AbstractElement e : elements) {
+            if (e instanceof ButtonElement b) {
+                boolean validTemplate = true;
+                if (forSlider && (b.templateShareWith == TemplateSharing.BUTTONS)) validTemplate = false;
+                if (!forSlider && (b.templateShareWith == TemplateSharing.SLIDERS)) validTemplate = false;
+                if (b.isTemplate && validTemplate && (b.templateApplyVisibility || b.shouldRender())) return b;
             }
-            return null;
-        });
+        }
+        return null;
     }
 
     public static void resetTemplateCache() {
