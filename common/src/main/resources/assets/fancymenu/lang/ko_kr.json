@@ -3264,7 +3264,7 @@
   "fancymenu.placeholders.mouseposy": "마우스 Y 위치",
   "fancymenu.placeholders.mouseposy.desc": "마우스의 Y 위치를 가져옵니다.\n\n§x편집기에서는 항상 10을 반환하므로,\n§x고급 크기 조절/위치 조절을 할 때도\n§x요소가 마우스를 따라다니지 않게\n§x편집할 수 있습니다.",
   "fancymenu.placeholders.nbt_data_get.client": "NBT 데이터 가져오기(클라이언트 측)",
-  "fancymenu.placeholders.nbt_data_get.client.desc": "클라이언트의 월드 상태에서 NBT를 직접 읽습니다.\ntype/name/tag/limit/sort/distance/x/y/z/dx/dy/dz 옵션이 있는 엔티티 선택자,\n그리고 절대, 상대(~), 로컬(^) 블록 위치를 지원하며, 값,\n문자열, SNBT 형식을 완전히 클라이언트 측에서 반환합니다.",
+  "fancymenu.placeholders.nbt_data_get.client.desc": "클라이언트의 월드 상태에서 NBT를 직접 읽습니다.\ntype/name/tag/limit/sort/distance/x/y/z/dx/dy/dz 옵션이 있는 엔티티 선택자,\n그리고 절대, 상대(~), 로컬(^) 블록 위치를 지원하며, 값,\n문자열, SNBT, JSON 형식을 완전히 클라이언트 측에서 반환합니다.",
   "fancymenu.placeholders.nbt_data_get.server": "NBT 데이터 가져오기(서버 측)",
   "fancymenu.placeholders.nbt_data_get.server.desc": "§x이 기능은 서버에 FancyMenu가 설치되어 있어야 합니다.§r\n\n서버에서 실시간 NBT 데이터를 가져오며, '/data get'이 지원하는 모든 대상과 동일하게 동작합니다.\n서버 응답이 올 때까지 빈 값을 반환합니다.\n\n이 플레이스홀더는 '/data get' 명령과 정확히 동일하게 작동하므로, 명령으로 가능한 것은 플레이스홀더로도 가능해야 합니다.\n\n지원되는 source_type 값:\n- entity: 완전한 선택자 문법(scores, advancements, predicates, rotation, gamemode 등)\n- block: 바닐라 명령처럼 절대, 상대(~), 로컬(^) 좌표\n- storage: 명령 저장소 식별자(namespace:key)\n\n선택 인수:\n- nbt_path: '/data get'과 동일한 경로 규칙\n- scale: 숫자 결과에 곱하는 배율(기본값 1.0)\n- return_type: 'value', 'string', 'snbt', 또는 'json'\n\n요청 폭주를 막기 위해 응답은 100ms 동안 캐시됩니다.",
   "fancymenu.placeholders.negate_number": "숫자 부호 반전",
