@@ -146,9 +146,10 @@ public class ScreenOverlayHandler {
     }
 
     public void renderAll(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+        Screen screen = this.currentScreenSupplier.get();
         for (Map.Entry<Long, Renderable> entry : overlays.entrySet()) {
             Renderable renderable = entry.getValue();
-            if (!isOverlayVisible(entry.getKey(), renderable)) {
+            if (!isOverlayVisible(entry.getKey(), renderable, screen)) {
                 continue;
             }
             renderable.extractRenderState(graphics, mouseX, mouseY, partial);
@@ -216,11 +217,12 @@ public class ScreenOverlayHandler {
     }
 
     public void tick() {
+        Screen screen = this.currentScreenSupplier.get();
         List<Map.Entry<Long, Renderable>> ordered = new ArrayList<>(overlays.entrySet());
         for (int i = ordered.size() - 1; i >= 0; i--) {
             Map.Entry<Long, Renderable> entry = ordered.get(i);
             Renderable overlay = entry.getValue();
-            if (!isOverlayVisible(entry.getKey(), overlay)) {
+            if (!isOverlayVisible(entry.getKey(), overlay, screen)) {
                 continue;
             }
             if (overlay instanceof Tickable tickable) {
@@ -262,14 +264,19 @@ public class ScreenOverlayHandler {
 
     @Nullable
     private GuiEventListener findEventConsumer(@NotNull OverlayEvent handler) {
+        Screen screen = this.currentScreenSupplier.get();
+        // Overlays only render on top of screens, so without a screen (in worlds) they must not take gameplay input.
+        if (screen == null) {
+            return null;
+        }
         List<Map.Entry<Long, Renderable>> ordered = new ArrayList<>(overlays.entrySet());
         for (int i = ordered.size() - 1; i >= 0; i--) {
             Map.Entry<Long, Renderable> entry = ordered.get(i);
             Renderable overlay = entry.getValue();
-            if (!isOverlayVisible(entry.getKey(), overlay)) {
+            if (!isOverlayVisible(entry.getKey(), overlay, screen)) {
                 continue;
             }
-            if (!isOverlayInputEnabled(entry.getKey(), overlay)) {
+            if (!isOverlayInputEnabled(entry.getKey(), overlay, screen)) {
                 continue;
             }
             if (overlay instanceof GuiEventListener listener && handler.handle(listener)) {
@@ -280,14 +287,19 @@ public class ScreenOverlayHandler {
     }
 
     private void dispatchVoidEvent(@NotNull Consumer<GuiEventListener> handler) {
+        Screen screen = this.currentScreenSupplier.get();
+        // Same as findEventConsumer: overlays never get input while no screen is open.
+        if (screen == null) {
+            return;
+        }
         List<Map.Entry<Long, Renderable>> ordered = new ArrayList<>(overlays.entrySet());
         for (int i = ordered.size() - 1; i >= 0; i--) {
             Map.Entry<Long, Renderable> entry = ordered.get(i);
             Renderable overlay = entry.getValue();
-            if (!isOverlayVisible(entry.getKey(), overlay)) {
+            if (!isOverlayVisible(entry.getKey(), overlay, screen)) {
                 continue;
             }
-            if (!isOverlayInputEnabled(entry.getKey(), overlay)) {
+            if (!isOverlayInputEnabled(entry.getKey(), overlay, screen)) {
                 continue;
             }
             if (overlay instanceof GuiEventListener listener) {
@@ -296,11 +308,11 @@ public class ScreenOverlayHandler {
         }
     }
 
-    private boolean isOverlayVisible(long overlayId, @NotNull Renderable overlay) {
+    private boolean isOverlayVisible(long overlayId, @NotNull Renderable overlay, @Nullable Screen screen) {
         if (isPlaceholder(overlay)) {
             return false;
         }
-        Screen screen = this.currentScreenSupplier.get();
+        // Overlays keep ticking in worlds, where there is no screen to ask the controller about. Input dispatch never gets here without a screen.
         if (screen == null) {
             return true;
         }
@@ -311,13 +323,9 @@ public class ScreenOverlayHandler {
         return controller.isVisible(screen);
     }
 
-    private boolean isOverlayInputEnabled(long overlayId, @NotNull Renderable overlay) {
+    private boolean isOverlayInputEnabled(long overlayId, @NotNull Renderable overlay, @NotNull Screen screen) {
         if (isPlaceholder(overlay)) {
             return false;
-        }
-        Screen screen = this.currentScreenSupplier.get();
-        if (screen == null) {
-            return true;
         }
         OverlayInputConsumptionController controller = inputConsumptionControllers.get(overlayId);
         if (controller == null) {
