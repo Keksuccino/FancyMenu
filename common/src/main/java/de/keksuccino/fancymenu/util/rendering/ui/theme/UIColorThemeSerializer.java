@@ -48,11 +48,33 @@ public class UIColorThemeSerializer {
         Objects.requireNonNull(json);
         try {
             Gson gson = buildGsonInstance();
-            return gson.fromJson(json, UITheme.class);
+            return validateDeserializedTheme(gson.fromJson(json, UITheme.class));
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to deserialize FancyMenu theme!", ex);
         }
         return null;
+    }
+
+    /**
+     * Theme JSON files can be written by hand, so they can miss fields that themes made in code always have.
+     * Rejects themes without identifier, because the theme registry and the theme option need one,
+     * and gives themes without display name their identifier as display name, so theme lists can still show them.
+     */
+    @Nullable
+    private static UITheme validateDeserializedTheme(@Nullable UITheme theme) {
+        if (theme == null) {
+            LOGGER.error("[FANCYMENU] Failed to deserialize FancyMenu theme! The theme JSON is empty.");
+            return null;
+        }
+        if ((theme.identifier == null) || theme.identifier.isBlank()) {
+            LOGGER.error("[FANCYMENU] Failed to deserialize FancyMenu theme! The theme has no identifier.");
+            return null;
+        }
+        if ((theme.display_name == null) || theme.display_name.isBlank()) {
+            LOGGER.warn("[FANCYMENU] FancyMenu theme '" + theme.identifier + "' has no display name! Using its identifier as display name.");
+            theme.display_name = theme.identifier;
+        }
+        return theme;
     }
 
     @Nullable
