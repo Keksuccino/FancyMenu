@@ -15,8 +15,8 @@ take the window focus, move or lock the mouse cursor, play audible sound or open
 ## Unit tests
 
 - `util/LanguageFilesTest` checks all language files against English (same keys, no empty texts, the same format arguments,
-  `%%` for a single percent sign), and `customization/FeatureTextsTest` checks the names and descriptions of actions, requirements
-  and listeners. Don't add tests for the translations of single features.
+  `%%` for a single percent sign), and `customization/FeatureTextsTest` checks the names and descriptions of actions, requirements,
+  listeners and world placeholders. Don't add tests for the translations of single features.
 - `testing/TestPlaceholderCaching` sets the global placeholder caching for tests and restores it afterwards:
   `@ExtendWith(TestPlaceholderCaching.class)` for every test of a class, `off()`/`on()` in a try-with-resources block for parts of a test.
 - JUnit runs the tests one after the other, so they need no `@ResourceLock` or `@Execution` annotations.
