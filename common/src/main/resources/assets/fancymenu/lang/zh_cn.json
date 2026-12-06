@@ -3264,7 +3264,7 @@
   "fancymenu.placeholders.mouseposy": "鼠标 Y 坐标",
   "fancymenu.placeholders.mouseposy.desc": "获取鼠标的 Y 坐标。\n\n§x在编辑器里总是返回 10，\n§x这样你在用它做高级大小/定位时，\n§x仍然可以编辑元素，\n§x而不会让它跟着鼠标跑。",
   "fancymenu.placeholders.nbt_data_get.client": "获取 NBT 数据（客户端）",
-  "fancymenu.placeholders.nbt_data_get.client.desc": "直接从客户端的世界状态读取 NBT。\n支持带有 type/name/tag/limit/sort/distance/x/y/z/dx/dy/dz 选项的实体选择器，\n以及绝对、相对（~）或局部（^）方块坐标，完全在客户端返回数值、\n字符串或 SNBT 格式。",
+  "fancymenu.placeholders.nbt_data_get.client.desc": "直接从客户端的世界状态读取 NBT。\n支持带有 type/name/tag/limit/sort/distance/x/y/z/dx/dy/dz 选项的实体选择器，\n以及绝对、相对（~）或局部（^）方块坐标，完全在客户端返回数值、\n字符串、SNBT 或 JSON 格式。",
   "fancymenu.placeholders.nbt_data_get.server": "获取 NBT 数据（服务端）",
   "fancymenu.placeholders.nbt_data_get.server.desc": "§x需要服务器上也安装 FancyMenu 才能用。§r\n\n从服务器获取实时 NBT 数据，覆盖 '/data get' 支持的所有目标。\n在服务器响应到达前返回空值。\n\n这个占位符的工作方式和 '/data get' 命令完全一样，所以命令能做到的，\n占位符也都应该能做到。\n\n支持的 source_type 值：\n- entity：完整选择器语法（分数、进度、谓词、旋转、游戏模式等）\n- block：像原版命令那样使用绝对、相对（~）或局部（^）坐标\n- storage：命令存储标识符（namespace:key）\n\n可选参数：\n- nbt_path：和 '/data get' 相同的路径规则\n- scale：将数值结果乘以该值（默认 1.0）\n- return_type：'value'、'string'、'snbt' 或 'json'\n\n响应会缓存 100ms，避免刷爆服务器。",
   "fancymenu.placeholders.negate_number": "取负数",

@@ -3264,7 +3264,7 @@
   "fancymenu.placeholders.mouseposy": "マウスのY位置",
   "fancymenu.placeholders.mouseposy.desc": "マウスのY位置を取得します。\n\n§xエディター内では常に10を返すので、\n§x高度なサイズ調整や位置調整で使うときも、\n§xマウスに追従せずに要素を編集できます。",
   "fancymenu.placeholders.nbt_data_get.client": "NBTデータを取得（クライアント側）",
-  "fancymenu.placeholders.nbt_data_get.client.desc": "クライアントのワールド状態から直接NBTを読み取ります。\ntype/name/tag/limit/sort/distance/x/y/z/dx/dy/dz オプション付きのエンティティセレクターに対応し、\nさらに絶対、相対（~）、ローカル（^）のブロック位置も使えます。値、\n文字列、またはSNBT形式をすべてクライアント側だけで返します。",
+  "fancymenu.placeholders.nbt_data_get.client.desc": "クライアントのワールド状態から直接NBTを読み取ります。\ntype/name/tag/limit/sort/distance/x/y/z/dx/dy/dz オプション付きのエンティティセレクターに対応し、\nさらに絶対、相対（~）、ローカル（^）のブロック位置も使えます。値、\n文字列、SNBT、またはJSON形式をすべてクライアント側だけで返します。",
   "fancymenu.placeholders.nbt_data_get.server": "NBTデータを取得（サーバー側）",
   "fancymenu.placeholders.nbt_data_get.server.desc": "§xサーバーにFancyMenuがインストールされている必要があります。§r\n\nサーバーからライブのNBTデータを取得し、'/data get' が対応するすべての対象をそのまま再現します。\nサーバーからの応答が来るまでは空の値を返します。\n\nこのプレースホルダーは '/data get' コマンドとまったく同じように動くので、コマンドでできることはこのプレースホルダーでもできるはずです。\n\n対応する source_type の値:\n- entity: フルセレクター構文（scores, advancements, predicates, rotation, gamemode など）\n- block: バニラのコマンドと同じ絶対、相対（~）、ローカル（^）座標\n- storage: コマンドストレージ識別子（namespace:key）\n\n任意の引数:\n- nbt_path: '/data get' と同じパスルール\n- scale: 数値結果に乗算する係数（デフォルト 1.0）\n- return_type: 'value', 'string', 'snbt', または 'json'\n\n応答は100msキャッシュされ、サーバーへの連打を防ぎます。",
   "fancymenu.placeholders.negate_number": "符号反転",
