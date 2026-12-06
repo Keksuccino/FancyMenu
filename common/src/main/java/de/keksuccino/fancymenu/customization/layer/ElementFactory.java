@@ -8,6 +8,8 @@ import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.elements.button.vanillawidget.VanillaWidgetElementBuilder;
 import de.keksuccino.fancymenu.customization.layout.Layout;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
+import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
+import de.keksuccino.fancymenu.customization.requirement.internal.RequirementContainer;
 import de.keksuccino.fancymenu.customization.widget.identification.WidgetIdentifierHandler;
 import de.keksuccino.fancymenu.util.ListUtils;
 import org.jetbrains.annotations.NotNull;
@@ -110,6 +112,15 @@ public interface ElementFactory {
      */
     default void constructElementInstances(@Nullable String menuIdentifier, @Nullable List<WidgetMeta> vanillaWidgetMetaList, @NotNull Layout layout, @NotNull Layout.OrderedElementCollection normalElements, @Nullable List<VanillaWidgetElement> vanillaWidgetElements) {
         this.constructElementInstances(menuIdentifier, vanillaWidgetMetaList, ListUtils.of(layout), normalElements, vanillaWidgetElements);
+    }
+
+    /**
+     * Makes the placeholder and requirement caches forget their results. Elements read values while they get built, like the size of other elements,
+     * which can't be found until all elements are built. The caches must not serve these values once all elements are there.
+     */
+    static void clearValuesCachedWhileBuilding() {
+        PlaceholderParser.clearCachedResults();
+        RequirementContainer.clearCooldownCache();
     }
 
     /**
