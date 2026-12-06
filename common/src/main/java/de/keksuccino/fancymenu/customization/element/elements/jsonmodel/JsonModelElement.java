@@ -1,6 +1,5 @@
 package de.keksuccino.fancymenu.customization.element.elements.jsonmodel;
 
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
@@ -231,7 +230,6 @@ public class JsonModelElement extends AbstractElement {
         SubmitNodeStorage submitNodeStorage = new SubmitNodeStorage();
         submitNodeStorage.submitCustomGeometry(pose, renderType, (modelPose, consumer) -> renderModelQuads(quads, modelPose, consumer, red, green, blue, alpha));
         Minecraft.getInstance().gameRenderer.featureRenderDispatcher().renderAllFeatures(submitNodeStorage);
-        Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
     }
 
     private void applyLightSettings() {
@@ -247,7 +245,7 @@ public class JsonModelElement extends AbstractElement {
         rotation.transform(light1);
         light0.normalize();
         light1.normalize();
-        Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
+        JsonModelGuiDraw.setLights(light0, light1);
     }
 
     private static void applyDisplayTransform(@NotNull ItemTransform transform, @NotNull PoseStack poseStack, boolean leftHand) {
