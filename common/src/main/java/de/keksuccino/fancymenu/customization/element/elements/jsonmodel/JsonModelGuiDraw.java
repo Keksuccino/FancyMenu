@@ -1,8 +1,11 @@
 package de.keksuccino.fancymenu.customization.element.elements.jsonmodel;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.rendering.GuiRenderPhaseAction;
@@ -17,10 +20,15 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4fStack;
+import org.joml.Vector3fc;
+import org.lwjgl.system.MemoryStack;
+
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /**
  * Draws JSON models as a part of the GUI: where they are in the order of what the GUI draws, cut like everything around them,
- * and with a projection of their own.<br>
+ * and with a projection and lights of their own.<br>
  * A model can't be drawn while the GUI only collects what it is going to draw. Everything the GUI draws afterwards would end up
  * on top of it, and the projection that is set at that time is a leftover of whatever got drawn last.
  */
@@ -31,9 +39,13 @@ public final class JsonModelGuiDraw {
     private static final Projection PROJECTION = new Projection();
     /** X, Y, width and height of what a model gets cut to, in pixels of the render target with Y counted from the bottom. */
     private static final int[] TARGET_SCISSOR = new int[4];
+    /** The light directions that are in {@link #lightBuffer}: X, Y and Z of the first light, then of the second one. */
+    private static final float[] BUFFERED_LIGHTS = new float[6];
 
     @Nullable
     private static ProjectionMatrixBuffer projectionBuffer;
+    @Nullable
+    private static GpuBuffer lightBuffer;
 
     private JsonModelGuiDraw() {
     }
@@ -53,12 +65,42 @@ public final class JsonModelGuiDraw {
     }
 
     /**
+     * Lights the model that draws right now from the two given directions, instead of with the lights of the GUI.<br>
+     * Only call it from a draw of {@link #submit}, which gives the GUI its own lights back once the model is drawn.
+     */
+    static void setLights(@NotNull Vector3fc light0, @NotNull Vector3fc light1) {
+        if (lightBuffer == null) {
+            lightBuffer = RenderSystem.getDevice().createBuffer(() -> "FancyMenu JSON model lights", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, Lighting.UBO_SIZE);
+            // A new buffer holds no lights yet. NaN equals no direction, so the lights get written below.
+            Arrays.fill(BUFFERED_LIGHTS, Float.NaN);
+        }
+        // Most models keep their lights, so the buffer only gets written when they change
+        if ((light0.x() != BUFFERED_LIGHTS[0]) || (light0.y() != BUFFERED_LIGHTS[1]) || (light0.z() != BUFFERED_LIGHTS[2]) || (light1.x() != BUFFERED_LIGHTS[3]) || (light1.y() != BUFFERED_LIGHTS[4]) || (light1.z() != BUFFERED_LIGHTS[5])) {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                ByteBuffer lights = Std140Builder.onStack(stack, Lighting.UBO_SIZE).putVec3(light0).putVec3(light1).get();
+                RenderSystem.getDevice().createCommandEncoder().writeToBuffer(lightBuffer.slice(), lights);
+            }
+            BUFFERED_LIGHTS[0] = light0.x();
+            BUFFERED_LIGHTS[1] = light0.y();
+            BUFFERED_LIGHTS[2] = light0.z();
+            BUFFERED_LIGHTS[3] = light1.x();
+            BUFFERED_LIGHTS[4] = light1.y();
+            BUFFERED_LIGHTS[5] = light1.z();
+        }
+        RenderSystem.setShaderLights(lightBuffer.slice());
+    }
+
+    /**
      * Frees what drawing models needs of the graphics card. It gets made again when the next model gets drawn.
      */
     public static void close() {
         if (projectionBuffer != null) {
             projectionBuffer.close();
             projectionBuffer = null;
+        }
+        if (lightBuffer != null) {
+            lightBuffer.close();
+            lightBuffer = null;
         }
     }
 
@@ -70,6 +112,7 @@ public final class JsonModelGuiDraw {
         PROJECTION.setupOrtho(-DEPTH_RANGE, DEPTH_RANGE, (float) (target.width / guiScale), (float) (target.height / guiScale), true);
         GpuBufferSlice previousProjection = RenderSystem.getProjectionMatrixBuffer();
         ProjectionType previousProjectionType = RenderSystem.getProjectionType();
+        GpuBufferSlice previousLights = RenderSystem.getShaderLights();
         RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(PROJECTION), ProjectionType.ORTHOGRAPHIC);
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         modelView.pushMatrix();
@@ -83,8 +126,9 @@ public final class JsonModelGuiDraw {
         } finally {
             if (scissor != null) RenderSystem.disableScissorForRenderTypeDraws();
             modelView.popMatrix();
-            // The GUI goes on drawing with the projection it had
+            // The GUI goes on drawing with the projection and lights it had
             if (previousProjection != null) RenderSystem.setProjectionMatrix(previousProjection, previousProjectionType);
+            if (previousLights != null) RenderSystem.setShaderLights(previousLights);
         }
     }
 
