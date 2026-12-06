@@ -3,6 +3,8 @@ package de.keksuccino.fancymenu.util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.LoadingOverlay;
+import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import org.junit.jupiter.api.Test;
 import sun.misc.Unsafe;
@@ -101,6 +103,24 @@ class ScreenUtilsTest {
         setField(Minecraft.class, "gui", minecraft, gui);
 
         withMinecraftInstance(minecraft, () -> assertSame(screen, ScreenUtils.getScreen()));
+    }
+
+    @Test
+    void getOverlayReturnsNullBeforeMinecraftGuiIsAssigned() throws ReflectiveOperationException {
+        Minecraft startingMinecraft = allocateWithoutConstructor(Minecraft.class);
+
+        withMinecraftInstance(startingMinecraft, () -> assertNull(ScreenUtils.getOverlay()));
+    }
+
+    @Test
+    void getOverlayReturnsCurrentGuiOverlay() throws ReflectiveOperationException {
+        Overlay overlay = allocateWithoutConstructor(LoadingOverlay.class);
+        Gui gui = allocateWithoutConstructor(Gui.class);
+        setField(Gui.class, "overlay", gui, overlay);
+        Minecraft minecraft = allocateWithoutConstructor(Minecraft.class);
+        setField(Minecraft.class, "gui", minecraft, gui);
+
+        withMinecraftInstance(minecraft, () -> assertSame(overlay, ScreenUtils.getOverlay()));
     }
 
     /**

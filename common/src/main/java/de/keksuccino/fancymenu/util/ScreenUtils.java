@@ -2,6 +2,7 @@ package de.keksuccino.fancymenu.util;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +32,13 @@ public class ScreenUtils {
         // that queries the screen earlier during startup, like resize hooks fired by a loader's window handoff.
         Gui gui = Minecraft.getInstance().gui;
         return (gui != null) ? gui.screen() : null;
+    }
+
+    @Nullable
+    public static Overlay getOverlay() {
+        // Null-safe for the same reason as getScreen(), because that window handoff also runs FancyMenu's framebuffer resize hook
+        Gui gui = Minecraft.getInstance().gui;
+        return (gui != null) ? gui.overlay() : null;
     }
 
     public static void setScreen(@Nullable Screen screen) {
