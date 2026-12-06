@@ -430,11 +430,7 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
     }
     
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        String keyName = GLFW.glfwGetKeyName(keyCode, scanCode);
-        if (keyName == null) {
-            keyName = "";
-        }
-        keyName = keyName.toLowerCase();
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
         boolean contextMenuActive = (this.rightClickContextMenu != null) && this.rightClickContextMenu.isOpen();
 
         if (keyCode == InputConstants.KEY_DELETE) {
@@ -443,24 +439,24 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
             }
         }
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && "z".equals(keyName)) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (shortcutKey == GLFW.GLFW_KEY_Z)) {
             if (this.undo()) {
                 return true;
             }
         }
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && "y".equals(keyName)) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (shortcutKey == GLFW.GLFW_KEY_Y)) {
             if (this.redo()) {
                 return true;
             }
         }
 
-        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == GLFW.GLFW_KEY_A)) {
+        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (shortcutKey == GLFW.GLFW_KEY_A)) {
             this.onAddRequirement();
             return true;
         }
 
-        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == GLFW.GLFW_KEY_G)) {
+        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (shortcutKey == GLFW.GLFW_KEY_G)) {
             this.onAddGroup();
             return true;
         }
@@ -483,7 +479,7 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
             }
         }
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == GLFW.GLFW_KEY_S)) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (shortcutKey == GLFW.GLFW_KEY_S)) {
             this.triggerDoneAction();
             return true;
         }

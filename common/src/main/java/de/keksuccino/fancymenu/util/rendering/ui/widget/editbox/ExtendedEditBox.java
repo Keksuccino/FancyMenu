@@ -664,7 +664,9 @@ public class ExtendedEditBox extends EditBox implements UniqueWidget, Navigatabl
             this.setHighlightPos((this.inputPrefix != null) ? this.inputPrefix.length() : 0);
             return true;
         }
-        return super.keyPressed(VanillaEvents.keyEvent(keycode, scancode, modifiers));
+        // Vanilla's edit shortcuts like copy and paste only follow the keyboard layout with the shortcut key. Vanilla handles no other printable keys here, and
+        // the shortcut key of every other key is the key itself.
+        return super.keyPressed(InputUtils.toShortcutKeyEvent(keycode, scancode, modifiers));
     }
 
     @Override
