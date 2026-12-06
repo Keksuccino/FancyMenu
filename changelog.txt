@@ -1,3 +1,49 @@
+
+CHANGELOG | FANCYMENU v3.11.1
+
+- Block/Item JSON Model elements can now show flat item models, like minecraft:models/item/diamond_sword.json
+- The difficulty lock button now has its own padlock icon, which custom labels replace like on other icon buttons (#1907)
+- FancyMenu for NeoForge on MC 26.3 now needs NeoForge 26.3.0.119 or newer
+- Fixed the game crashing on startup when a custom UI theme has no identifier, and when opening the UI theme menu with a theme that has no display name (#1914)
+- Fixed the game crashing on start with an early loading screen on NeoForge, like NeoForge's own or Drippy's (#1906)
+- Fixed hidden screen overlays taking key and mouse input in-game, so for example Drippy's title screen tab blocked jumping and needed a second ESC press to open the Pause screen (#1926)
+- Fixed keyboard shortcuts being on the wrong keys with keyboard layouts like AZERTY or Dvorak, and editor shortcuts firing while typing with AltGr (#1925)
+- Fixed global custom menu music skipping its first track and waiting up to 30 seconds before playing (#1878)
+- Fixed Image elements with Minecraft's logo, edition or panorama overlay texture staying invisible on loading screens during the first resource reload (#1905)
+- Fixed Block/Item JSON Model elements showing models upside down and inside out (#1890)
+- Fixed the light direction settings of Block/Item JSON Model elements having no effect (#1891)
+- Fixed slideshows stopping on their first image when their fade speed is 0 or lower (#1898)
+- Fixed slideshow fades taking longer at low frame rates, like on an idle Title screen (#1896)
+- Fixed slideshows not loading when their properties file is called properties.txt.txt, which happens easily on Windows because it hides file extensions (#1897)
+- Fixed Dragger elements jumping back to their layout position when a Custom GUI opens in popup mode (#1920)
+- Fixed Share Width and Share Height in Template Mode doing nothing for buttons and sliders (#1901)
+- Fixed Share Visibility in Template Mode not hiding buttons and sliders when their template is hidden (#1902)
+- Fixed buttons and sliders in Scrollable Areas that arrange their elements losing their place and size when their template shares its position or size (#1901)
+- Fixed element width, height and position placeholders logging errors and briefly using wrong values when they point at elements like Scrollable Areas (#1904)
+- Fixed the Get NBT Data (Client-Side) placeholder not supporting relative (~) and local (^) block positions (#1889)
+- Fixed the description of the Get NBT Data (Client-Side) placeholder not listing JSON as a return format
+- Fixed the Last World or Server placeholder cutting server addresses and world names off at dots when full_world_path is off, like play.example.net becoming play.example (#1888)
+- Fixed the Current Player Absorption Health (Percent) placeholder showing the name and description of Current Player Absorption Health (#1887)
+- Fixed the difficulty lock button ignoring custom button textures (#1907)
+- Fixed open menu bar dropdowns closing when Update Screen or the Toggle/Enable/Disable Layout actions reload the screen (which made the menu bar unusable with a Ticker running Update Screen), and when using Undo, Redo or the Layout Status toggle in the layout editor (#1924)
+- Fixed dialogs opened from a context menu showing up behind the still open menu, like the warning when editing the loading requirements of several elements at once (#1916)
+- Fixed the horizontal tilt grabber of elements in the layout editor disappearing while Advanced Vertical Tilt Mode is on (#1895)
+- Fixed editor widgets like Layers missing from the layout editor when their settings file was empty or broken (#1915)
+
+%changelog:metadata:start%
+"version":"3.11.1";
+"update_title":"";
+"update_release_date_timestamp":"";
+"update_release_date_string_ddmmyyyy":"06-12-2026";
+"update_supported_mod_loaders":"forge,fabric,neoforge";
+"update_supported_minecraft_versions":"1.19.2,1.20.1,1.21.1,1.21.11,26.1.2,26.2,26.3";
+%changelog:metadata:end%
+%changelog:end%
+
+
+
+
+
 CHANGELOG | FANCYMENU v3.11.0
 
 - Added the "Scrollable Area" element, a container that holds other elements, scrolls them vertically, horizontally or both, and cuts them to its size
