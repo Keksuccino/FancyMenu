@@ -3,6 +3,7 @@
 # Usage: sh offscreen_client.sh <loader module> [additional Gradle arguments]
 # Set JAVA_HOME to the project's Java version before running it.
 # Set FANCYMENU_TEST_RUN_DIR to a folder name in the project root to run a separate game instance instead of run_client.
+# Set FANCYMENU_TEST_EARLY_WINDOW to the name of an early loading window provider with its own off-screen mode to run NeoForge with it.
 
 if [ "$#" -lt 1 ]; then
     echo "Usage: sh offscreen_client.sh <loader module> [additional Gradle arguments]" >&2
@@ -14,7 +15,8 @@ cd "$(dirname "$0")" || exit 1
 
 # Config overrides for the run, restored when the script exits:
 # - Rinku uses CEF's default Chromium profile instead of the user's persistent Rinku profile (see reset_chromium_crash_mark).
-# - (Neo)Forge opens its early loading window before any mod code runs, so only its FML config can keep it closed.
+# - (Neo)Forge opens its early loading window before any mod code runs, so only its FML config can keep it closed,
+#   or switch to the provider of FANCYMENU_TEST_EARLY_WINDOW.
 # - The game's master volume is 0, so test clients stay silent. Sounds, FancyMenu audio and video backgrounds all follow it.
 RUN_DIR="${FANCYMENU_TEST_RUN_DIR:-run_client}"
 RINKU_CONFIG="$RUN_DIR/config/rinku/rinku.properties"
@@ -112,8 +114,16 @@ override_config "$RINKU_CONFIG" use-cache "use-cache=false"
 override_config "$GAME_OPTIONS" soundCategory_master "soundCategory_master:0.0"
 reset_chromium_crash_mark
 if [ "$LOADER" != "fabric" ]; then
-    override_config "$FML_CONFIG" earlyWindowControl "earlyWindowControl = false"
+    if [ -n "$FANCYMENU_TEST_EARLY_WINDOW" ]; then
+        # Both keys get changed, so the file needs a backup to restore even if FML didn't create it yet
+        [ -f "$FML_CONFIG" ] || { mkdir -p "$(dirname "$FML_CONFIG")" && : > "$FML_CONFIG"; }
+        override_config "$FML_CONFIG" earlyWindowControl "earlyWindowControl = true"
+        set_config_line "$FML_CONFIG" earlyWindowProvider "earlyWindowProvider = \"$FANCYMENU_TEST_EARLY_WINDOW\""
+    else
+        override_config "$FML_CONFIG" earlyWindowControl "earlyWindowControl = false"
+    fi
 fi
 
-# The loader build scripts read the game directory of the client run from this property
-FANCYMENU_TEST_OFFSCREEN=true sh gradlew ":$LOADER:$CLIENT_TASK" "-Pfancymenu_client_run_dir=$RUN_DIR" "$@"
+# The loader build scripts read the game directory of the client run from this property.
+# DRIPPY_TEST_OFFSCREEN keeps Drippy's early loading window hidden (see FANCYMENU_TEST_EARLY_WINDOW in TESTING_GUIDELINES.md).
+FANCYMENU_TEST_OFFSCREEN=true DRIPPY_TEST_OFFSCREEN=true sh gradlew ":$LOADER:$CLIENT_TASK" "-Pfancymenu_client_run_dir=$RUN_DIR" "$@"

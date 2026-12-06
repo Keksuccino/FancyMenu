@@ -44,7 +44,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) sh offscreen_client.sh neoforge
 - Off-screen clients of all workspaces run one at a time, guarded by a lock in `$TMPDIR`. A Chromium starting while another one uses
   the same profile makes the running one open a visible "New Tab" window. The script compiles the loader before waiting for the lock.
 - For (Neo)Forge, it also sets `earlyWindowControl = false` in `<game directory>/config/fml.toml` for the run.
-  The early loading window opens before any mod code runs, so the FML config is the only way to keep it closed.
+  The early loading window opens before any mod code runs, so the FML config is the only way to keep it closed
+  (or to switch it to a hidden one, see "Testing with an early loading window" below).
 - It sets `soundCategory_master:0.0` in `<game directory>/options.txt` for the run, so test clients stay silent.
 - All of these files get restored when the script exits.
 - The game log contains `Off-screen test client mode is active!` when the mode works.
@@ -59,8 +60,30 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) sh offscreen_client.sh neoforge
 - `MixinRenderSystem` makes SDL run the game as macOS background app, so it gets no Dock icon and can't get activated.
 - `MixinGui` does not open the Welcome window, and `WebUtils#openWebLink` does not open links.
 - `MixinWindow` creates the game window with the `SDL_WINDOW_HIDDEN` flag, and keeps it windowed, because SDL shows fullscreen windows.
+- On NeoForge, `MixinEarlyWindowHandoff` (neoforge module) keeps the game window hidden. NeoForge shows it in
+  `EarlyWindowHandoff#completeWindowHandoff`, after the early loading window handed over to Minecraft (also when there is no early loading window).
 - `MixinInputConstants` skips the game's mouse grab and release. SDL would move the real cursor even for the hidden window,
   for example when a test enters or leaves a world.
+
+### Testing with an early loading window
+
+Without an early loading window, NeoForge skips most of its window handover (`EarlyWindowHandoff#completeWindowHandoff`), which moves
+and resizes the game window inside the `Minecraft` constructor, before `Minecraft.gui` exists. To test code that runs there, like
+FancyMenu's resize hooks, run NeoForge with the early loading window of Drippy Loading Screen. NeoForge's own window (`fmlearlywindow`)
+can't be hidden, so never use it for tests.
+
+```bash
+cp ../drippy-26.3.0/earlywindow/build/libs/drippyloadingscreen-earlywindow-1.0.0.jar run_client_test/mods/
+FANCYMENU_TEST_EARLY_WINDOW=drippy_early_window FANCYMENU_TEST_RUN_DIR=run_client_test JAVA_HOME=$(/usr/libexec/java_home -v 25) sh offscreen_client.sh neoforge
+```
+
+- Build the jar in the `drippy-26.3.0` workspace with `sh gradlew :earlywindow:shadowJar` and put it into the `mods` folder of a separate
+  game instance. It's an early loading window only, so the instance doesn't get the Drippy mod.
+- With `FANCYMENU_TEST_EARLY_WINDOW` set, the script sets `earlyWindowControl = true` and `earlyWindowProvider` to its value in
+  `<game directory>/config/fml.toml` for the run, instead of turning the early loading window off.
+- The script always sets `DRIPPY_TEST_OFFSCREEN=true`, which creates Drippy's early window hidden and not focusable. The game log contains
+  `[DRIPPY LOADING SCREEN] Off-screen test client mode is active!` when it works.
+- The early window hands over to Minecraft when the log shows `[DRIPPY LOADING SCREEN] The early loading screen keeps drawing on Minecraft's window`.
 
 ### Writing in-game tests
 
