@@ -6,6 +6,8 @@ import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.action.actions.Actions;
 import de.keksuccino.fancymenu.customization.listener.AbstractListener;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
+import de.keksuccino.fancymenu.customization.placeholder.placeholders.Placeholders;
+import de.keksuccino.fancymenu.customization.placeholder.placeholders.world.AbstractWorldPlaceholder;
 import de.keksuccino.fancymenu.customization.requirement.Requirement;
 import de.keksuccino.fancymenu.customization.requirement.requirements.Requirements;
 import de.keksuccino.fancymenu.testing.TestLocalizations;
@@ -21,7 +23,9 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -30,8 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * Checks the names and descriptions of every action and listener, and the names of every requirement, against the English language file.
- * Placeholders and the descriptions of requirements are left out, because some of them need a running game.
+ * Checks the names and descriptions of every action, listener and world placeholder, and the names of every requirement, against the
+ * English language file. No two world placeholders may share a name. Other placeholders and the descriptions of requirements are left
+ * out, because some of them need a running game.
  *
  * <p>Tests run without FancyMenu's translations, so every translated text shows up as its localization key. A text that is no
  * localization key is not translated at all.</p>
@@ -101,11 +106,32 @@ class FeatureTextsTest {
         assertEquals(List.of(), problems);
     }
 
+    @Test
+    void everyWorldPlaceholderHasItsOwnEnglishTexts() throws ReflectiveOperationException {
+        List<String> problems = new ArrayList<>();
+        Map<String, String> ownersByName = new HashMap<>();
+        for (AbstractWorldPlaceholder placeholder : worldPlaceholders()) {
+            String owner = "placeholder " + placeholder.getIdentifier();
+            String name = placeholder.getDisplayName();
+            checkText(problems, owner, name);
+            String nameOwner = ownersByName.putIfAbsent(name, owner);
+            if (nameOwner != null) problems.add(owner + " has the same name as " + nameOwner + ": " + name);
+            for (String line : placeholder.getDescription()) checkText(problems, owner, line);
+        }
+        assertEquals(List.of(), problems);
+    }
+
     /**
      * Adds a problem if the text is no localization key, or one the English language file doesn't have.
      */
     private static void checkText(@NotNull List<String> problems, @NotNull String owner, @Nullable Component text) {
-        String string = (text != null) ? text.getString() : null;
+        checkText(problems, owner, (text != null) ? text.getString() : null);
+    }
+
+    /**
+     * Adds a problem if the text is no localization key, or one the English language file doesn't have.
+     */
+    private static void checkText(@NotNull List<String> problems, @NotNull String owner, @Nullable String string) {
         if (string == null) {
             problems.add(owner + " has no text");
         } else if (!LOCALIZATION_KEY.matcher(string).matches()) {
@@ -130,6 +156,22 @@ class FeatureTextsTest {
         }
         assertFalse(features.isEmpty(), "Found no " + type.getSimpleName() + " in " + holder.getSimpleName());
         return features;
+    }
+
+    /**
+     * Makes a new instance of every world placeholder that {@link Placeholders} holds, by the types of its fields.
+     * This never loads {@link Placeholders} itself, because some of its other placeholders need a running game when they get created.
+     */
+    @NotNull
+    private static List<AbstractWorldPlaceholder> worldPlaceholders() throws ReflectiveOperationException {
+        List<AbstractWorldPlaceholder> placeholders = new ArrayList<>();
+        for (Field field : Placeholders.class.getFields()) {
+            if (Modifier.isStatic(field.getModifiers()) && AbstractWorldPlaceholder.class.isAssignableFrom(field.getType())) {
+                placeholders.add(field.getType().asSubclass(AbstractWorldPlaceholder.class).getDeclaredConstructor().newInstance());
+            }
+        }
+        assertFalse(placeholders.isEmpty(), "Found no AbstractWorldPlaceholder in Placeholders");
+        return placeholders;
     }
 
 }
