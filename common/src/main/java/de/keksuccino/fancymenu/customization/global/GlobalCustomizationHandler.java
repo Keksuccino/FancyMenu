@@ -20,10 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,12 +30,8 @@ import java.util.Objects;
 
 public final class GlobalCustomizationHandler {
 
-    private static final Logger LOGGER = LogManager.getLogger();
     private static final String SOURCE_SEPARATOR = "%!source_end!%";
-    private static final int MENU_MUSIC_MIN_DELAY_TICKS = 20;
-    private static final int MENU_MUSIC_MAX_DELAY_TICKS = 600;
-    private static final int MENU_MUSIC_START_DELAY_TICKS = 100;
-    private static final RandomSource MENU_MUSIC_RANDOM = RandomSource.create();
+    private static final GlobalMenuMusicPlayer MENU_MUSIC_PLAYER = new GlobalMenuMusicPlayer();
 
     private static final CachedSupplier<ITexture> BUTTON_BACKGROUND_NORMAL = new CachedSupplier<>(ResourceSupplier::image);
     private static final CachedSupplier<ITexture> BUTTON_BACKGROUND_HOVER = new CachedSupplier<>(ResourceSupplier::image);
@@ -55,11 +47,6 @@ public final class GlobalCustomizationHandler {
     private static String cachedMenuMusicSerialized;
     @NotNull
     private static List<String> cachedMenuMusicTracks = Collections.emptyList();
-    private static int nextMenuMusicDelayTicks = MENU_MUSIC_START_DELAY_TICKS;
-    private static int lastMenuMusicIndex = -1;
-    @Nullable
-    private static IAudio currentMenuMusic;
-    private static boolean currentMenuMusicStarted = false;
 
     private GlobalCustomizationHandler() {
     }
@@ -326,38 +313,22 @@ public final class GlobalCustomizationHandler {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return;
         if (minecraft.level != null) {
-            stopCurrentMenuMusic();
+            MENU_MUSIC_PLAYER.stop();
             return;
         }
         if (!MusicControllerHandler.shouldPlayMenuMusic()) {
-            stopCurrentMenuMusic();
+            MENU_MUSIC_PLAYER.stop();
             return;
         }
         List<String> tracks = getMenuMusicTracksInternal();
         if (tracks.isEmpty()) {
-            stopCurrentMenuMusic();
+            MENU_MUSIC_PLAYER.stop();
             return;
         }
         if (((IMixinMusicManager)minecraft.getMusicManager()).getCurrentMusic_FancyMenu() != null) {
             minecraft.getMusicManager().stopPlaying();
         }
-
-        if (currentMenuMusic != null) {
-            if (currentMenuMusic.isLoadingFailed()) {
-                stopCurrentMenuMusic(false);
-                nextMenuMusicDelayTicks = randomMenuMusicDelayTicks();
-                return;
-            }
-            if (currentMenuMusic.isReady() && currentMenuMusicStarted && !currentMenuMusic.isPlaying() && !currentMenuMusic.isPaused()) {
-                stopCurrentMenuMusic(false);
-                nextMenuMusicDelayTicks = randomMenuMusicDelayTicks();
-            }
-        }
-
-        nextMenuMusicDelayTicks = Math.min(nextMenuMusicDelayTicks, MENU_MUSIC_MAX_DELAY_TICKS);
-        if (currentMenuMusic == null && nextMenuMusicDelayTicks-- <= 0) {
-            startNextMenuMusicTrack(tracks);
-        }
+        MENU_MUSIC_PLAYER.tick(tracks);
     }
 
     public static boolean hasCustomMenuMusicTracks() {
@@ -378,7 +349,7 @@ public final class GlobalCustomizationHandler {
     public static void invalidateMenuMusicCache() {
         cachedMenuMusicSerialized = null;
         cachedMenuMusicTracks = Collections.emptyList();
-        stopCurrentMenuMusic();
+        MENU_MUSIC_PLAYER.stop();
     }
 
     @NotNull
@@ -448,62 +419,13 @@ public final class GlobalCustomizationHandler {
         if (!Objects.equals(serialized, cachedMenuMusicSerialized)) {
             cachedMenuMusicSerialized = serialized;
             cachedMenuMusicTracks = parseMenuMusicTracks(serialized);
-            stopCurrentMenuMusic();
-            nextMenuMusicDelayTicks = MENU_MUSIC_START_DELAY_TICKS;
+            MENU_MUSIC_PLAYER.stop();
         }
         return cachedMenuMusicTracks;
     }
 
-    private static void startNextMenuMusicTrack(@NotNull List<String> tracks) {
-        if (tracks.isEmpty()) return;
-        int index = pickNextMenuMusicIndex(tracks.size());
-        String source = tracks.get(index);
-        ResourceSupplier<IAudio> supplier = ResourceSupplier.audio(source);
-        IAudio audio = supplier.get();
-        if (audio == null) {
-            LOGGER.warn("[FANCYMENU] Failed to load custom menu music track: {}", source);
-            nextMenuMusicDelayTicks = randomMenuMusicDelayTicks();
-            return;
-        }
-        audio.setSoundChannel(SoundSource.MUSIC);
-        audio.play();
-        currentMenuMusic = audio;
-        currentMenuMusicStarted = true;
-        lastMenuMusicIndex = index;
-        nextMenuMusicDelayTicks = Integer.MAX_VALUE;
-    }
-
-    private static int pickNextMenuMusicIndex(int size) {
-        if (size <= 1) return 0;
-        int index = Mth.nextInt(MENU_MUSIC_RANDOM, 0, size - 1);
-        if (index == lastMenuMusicIndex) {
-            index = (index + 1) % size;
-        }
-        return index;
-    }
-
-    private static int randomMenuMusicDelayTicks() {
-        return Mth.nextInt(MENU_MUSIC_RANDOM, MENU_MUSIC_MIN_DELAY_TICKS, MENU_MUSIC_MAX_DELAY_TICKS);
-    }
-
-    private static void stopCurrentMenuMusic() {
-        stopCurrentMenuMusic(true);
-    }
-
-    private static void stopCurrentMenuMusic(boolean resetDelay) {
-        if (currentMenuMusic != null) {
-            currentMenuMusic.stop();
-        }
-        currentMenuMusic = null;
-        currentMenuMusicStarted = false;
-        if (resetDelay) {
-            nextMenuMusicDelayTicks = MENU_MUSIC_START_DELAY_TICKS;
-        }
-    }
-
     public static void resetMenuMusicAfterSoundEngineReload() {
-        stopCurrentMenuMusic(true);
-        lastMenuMusicIndex = -1;
+        MENU_MUSIC_PLAYER.resetAfterSoundEngineReload();
     }
 
     private static final class CachedSupplier<R extends de.keksuccino.fancymenu.util.resource.Resource> {
