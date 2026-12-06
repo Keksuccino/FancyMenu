@@ -964,11 +964,12 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
         boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown(modifiers);
         boolean shiftDown = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
         boolean altDown = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
-        String keyName = InputUtils.getKeyName(keyCode, scanCode).toLowerCase(Locale.ROOT);
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
         boolean enter = (keyCode == InputConstants.KEY_ENTER) || (keyCode == InputConstants.KEY_NUMPADENTER);
         boolean upOrDown = (keyCode == InputConstants.KEY_UP) || (keyCode == InputConstants.KEY_DOWN);
 
-        if (shortcutModifierDown && !shiftDown && !altDown && "s".equals(keyName)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_S)) {
             this.onDone();
             return true;
         }
@@ -1024,25 +1025,25 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
             }
         }
 
-        if (shortcutModifierDown && "z".equals(keyName)) {
+        if (shortcutModifierDown && !altDown && (shortcutKey == GLFW.GLFW_KEY_Z)) {
             if (shiftDown ? this.redo() : this.undo()) return true;
         }
 
-        if (shortcutModifierDown && "y".equals(keyName)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_Y)) {
             if (this.redo()) return true;
         }
 
         if (!searchBarFocused) {
             int selected = this.getSelectedEntryIndex();
-            if (shortcutModifierDown && "c".equals(keyName) && (selected >= 0)) {
+            if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_C) && (selected >= 0)) {
                 this.copyEntry(selected);
                 return true;
             }
-            if (shortcutModifierDown && "v".equals(keyName)) {
+            if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_V)) {
                 this.pasteEntry(selected);
                 return true;
             }
-            if (shortcutModifierDown && "d".equals(keyName) && (selected >= 0)) {
+            if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_D) && (selected >= 0)) {
                 this.duplicateEntry(selected);
                 return true;
             }

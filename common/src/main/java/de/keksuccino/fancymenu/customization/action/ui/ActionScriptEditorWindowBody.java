@@ -73,7 +73,6 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -1664,10 +1663,10 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown(modifiers);
-        String keyName = GLFW.glfwGetKeyName(keyCode, scanCode);
-        keyName = (keyName != null) ? keyName.toLowerCase(Locale.ROOT) : "";
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
 
-        if (shortcutModifierDown && "s".equals(keyName)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_S)) {
             this.onDone();
             return true;
         }
@@ -1706,6 +1705,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
         if (!contextMenuActive && !inlineEditingActive) {
             ExecutableEntry selected = this.getSelectedEntry();
             boolean shiftDown = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+            boolean altDown = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
 
             if (keyCode == InputConstants.KEY_DELETE) {
                 if (this.deleteSelectedEntryDirectly()) {
@@ -1713,25 +1713,25 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
                 }
             }
 
-            if ("z".equals(keyName) && shortcutModifierDown && shiftDown) {
+            if ((shortcutKey == GLFW.GLFW_KEY_Z) && shortcutModifierDown && shiftDown && !altDown) {
                 if (this.redo()) {
                     return true;
                 }
             }
 
-            if ("z".equals(keyName) && shortcutModifierDown && !shiftDown) {
+            if ((shortcutKey == GLFW.GLFW_KEY_Z) && onlyShortcutModifierDown) {
                 if (this.undo()) {
                     return true;
                 }
             }
 
-            if ("y".equals(keyName) && shortcutModifierDown) {
+            if ((shortcutKey == GLFW.GLFW_KEY_Y) && onlyShortcutModifierDown) {
                 if (this.redo()) {
                     return true;
                 }
             }
 
-            if ("c".equals(keyName) && shortcutModifierDown) {
+            if ((shortcutKey == GLFW.GLFW_KEY_C) && onlyShortcutModifierDown) {
                 if (this.copySelectedAction()) {
                     return true;
                 }
@@ -1741,13 +1741,13 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
                 }
             }
 
-            if ("v".equals(keyName) && shortcutModifierDown) {
+            if ((shortcutKey == GLFW.GLFW_KEY_V) && onlyShortcutModifierDown) {
                 if (this.pasteCopiedAction(selected)) {
                     return true;
                 }
             }
 
-            if ("a".equals(keyName)) {
+            if (shortcutKey == GLFW.GLFW_KEY_A) {
                 this.onOpenChooserToAddAction(this.selectedEntry);
                 return true;
             }
