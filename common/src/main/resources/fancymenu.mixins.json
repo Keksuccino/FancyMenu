@@ -3,6 +3,7 @@
   "package": "de.keksuccino.fancymenu.mixin.mixins.common",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "client.AccessorMixinAbstractTexture",
     "client.AccessorMixinGameRenderer",
     "client.AccessorMixinMouseHandler",
     "client.IMixinAbstractContainerScreen",
