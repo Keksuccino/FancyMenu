@@ -72,6 +72,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeycode;
 import java.util.*;
 
 public class LayoutEditorScreen extends Screen implements ElementFactory {
@@ -1567,8 +1568,8 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 			if (e.keyPressed(new KeyEvent(keycode, scancode, modifiers))) return true;
 		}
 
-		String key = InputUtils.getKeyName(keycode, scancode);
-		if (key == null) key = "";
+		int shortcutKey = InputUtils.getShortcutKey(keycode, scancode);
+		boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
 
 		//ARROW LEFT
 		if (keycode == InputConstants.KEY_LEFT) {
@@ -1595,44 +1596,44 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 		}
 
 		//GUI shortcut modifier + A
-		if (key.equals("a") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_A) && onlyShortcutModifierDown) {
 			this.selectAllElements();
 		}
 
 		//GUI shortcut modifier + C
-		if (key.equals("c") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_C) && onlyShortcutModifierDown) {
 			this.copyElementsToClipboard(this.getSelectedElements().toArray(new AbstractEditorElement<?, ?>[0]));
 			return true;
 		}
 
 		//GUI shortcut modifier + V
-		if (key.equals("v") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_V) && onlyShortcutModifierDown) {
 			this.pasteElementsFromClipboard();
 			return true;
 		}
 
 		//GUI shortcut modifier + S
-		if (key.equals("s") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_S) && onlyShortcutModifierDown) {
 			this.saveLayout();
 			return true;
 		}
 
 		//GUI shortcut modifier + Z
-		if (key.equals("z") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_Z) && onlyShortcutModifierDown) {
 			this.history.stepBack();
             this.resize(this.width, this.height);
 			return true;
 		}
 
 		//GUI shortcut modifier + Y
-		if (key.equals("y") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_Y) && onlyShortcutModifierDown) {
 			this.history.stepForward();
             this.resize(this.width, this.height);
 			return true;
 		}
 
 		//GUI shortcut modifier + G
-		if (key.equals("g") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == SDLKeycode.SDLK_G) && onlyShortcutModifierDown) {
 			try {
 				FancyMenu.getOptions().showLayoutEditorGrid.setValue(!FancyMenu.getOptions().showLayoutEditorGrid.getValue());
 			} catch (Exception ex) {

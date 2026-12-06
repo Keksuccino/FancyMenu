@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorMarkdownFormatting.Edit;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorMarkdownFormatting.Shortcut;
 import org.junit.jupiter.api.Test;
+import org.lwjgl.sdl.SDLKeycode;
 
 import static de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorMarkdownFormatting.Shortcut.ALIGN_CENTER;
 import static de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorMarkdownFormatting.Shortcut.ALIGN_LEFT;
@@ -19,16 +20,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class TextEditorMarkdownFormattingTest {
 
     @Test
-    void shortcutsGetFoundByTheNamesOfTheirKeys() {
-        assertEquals(BOLD, Shortcut.byKeyName("b"));
-        assertEquals(ITALIC, Shortcut.byKeyName("i"));
-        assertEquals(UNDERLINE, Shortcut.byKeyName("u"));
-        assertEquals(ALIGN_LEFT, Shortcut.byKeyName("l"));
-        assertEquals(ALIGN_CENTER, Shortcut.byKeyName("e"));
-        assertEquals(ALIGN_RIGHT, Shortcut.byKeyName("r"));
-        assertNull(Shortcut.byKeyName("x"));
-        assertNull(Shortcut.byKeyName(""));
-        assertNull(Shortcut.byKeyName(null));
+    void shortcutsGetFoundByTheirKeys() {
+        assertEquals(BOLD, Shortcut.byKey(SDLKeycode.SDLK_B));
+        assertEquals(ITALIC, Shortcut.byKey(SDLKeycode.SDLK_I));
+        assertEquals(UNDERLINE, Shortcut.byKey(SDLKeycode.SDLK_U));
+        assertEquals(ALIGN_LEFT, Shortcut.byKey(SDLKeycode.SDLK_L));
+        assertEquals(ALIGN_CENTER, Shortcut.byKey(SDLKeycode.SDLK_E));
+        assertEquals(ALIGN_RIGHT, Shortcut.byKey(SDLKeycode.SDLK_R));
+        assertNull(Shortcut.byKey(SDLKeycode.SDLK_X));
+        assertNull(Shortcut.byKey(SDLKeycode.SDLK_UNKNOWN));
     }
 
     @Test

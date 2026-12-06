@@ -46,6 +46,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeycode;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
@@ -1819,8 +1820,11 @@ public class TextEditorWindowBody extends PiPWindowBody {
             if (this.goToLineField.keyPressed(keycode, scancode, modifiers)) return true;
         }
 
+        int shortcutKey = InputUtils.getShortcutKey(keycode, scancode);
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
+
         //GUI shortcut modifier + G | GO TO LINE
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keycode == InputConstants.KEY_G)) {
+        if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_G)) {
             this.isGoToLineOpen = !this.isGoToLineOpen;
             if (this.isGoToLineOpen) {
                 this.goToLineField.setValue("");
@@ -1835,8 +1839,8 @@ public class TextEditorWindowBody extends PiPWindowBody {
         }
 
         //GUI shortcut modifier + B, I, U, L, E or R | MARKDOWN FORMATTING
-        if (this.markdownShortcutsEnabled && InputUtils.isOnlyGuiShortcutModifierDown(modifiers)) {
-            TextEditorMarkdownFormatting.Shortcut shortcut = TextEditorMarkdownFormatting.Shortcut.byKeyName(InputUtils.getKeyName(keycode, scancode));
+        if (this.markdownShortcutsEnabled && onlyShortcutModifierDown) {
+            TextEditorMarkdownFormatting.Shortcut shortcut = TextEditorMarkdownFormatting.Shortcut.byKey(shortcutKey);
             if (shortcut != null) {
                 this.applyMarkdownShortcut(shortcut);
                 return true;
@@ -1853,21 +1857,18 @@ public class TextEditorWindowBody extends PiPWindowBody {
             l.keyPressed(keycode, scancode, modifiers);
         }
 
-        String key = InputUtils.getKeyName(keycode, scancode);
-        if (key == null) key = "";
-
         //GUI shortcut modifier + Z | STEP BACK
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (key.equals("z"))) {
+        if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_Z)) {
             this.history.stepBack();
             return true;
         }
         //GUI shortcut modifier + Y | STEP FORWARD
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (key.equals("y"))) {
+        if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_Y)) {
             this.history.stepForward();
             return true;
         }
         //GUI shortcut modifier + S | DONE
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keycode == InputConstants.KEY_S)) {
+        if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_S)) {
             this.triggerDoneAction();
             return true;
         }
@@ -2012,7 +2013,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
         }
 
         //GUI shortcut modifier + D | DUPLICATE LINE
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keycode == InputConstants.KEY_D)) {
+        if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_D)) {
             if (this.isLineFocused()) {
                 this.history.saveSnapshot();
                 int index = this.getFocusedLineIndex();

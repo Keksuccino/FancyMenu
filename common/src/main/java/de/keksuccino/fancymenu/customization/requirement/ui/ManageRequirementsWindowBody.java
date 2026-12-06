@@ -36,6 +36,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeycode;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -428,11 +429,7 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
     }
     
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        String keyName = InputUtils.getKeyName(keyCode, scanCode);
-        if (keyName == null) {
-            keyName = "";
-        }
-        keyName = keyName.toLowerCase();
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
         boolean contextMenuActive = (this.rightClickContextMenu != null) && this.rightClickContextMenu.isOpen();
 
         if (keyCode == InputConstants.KEY_DELETE) {
@@ -441,24 +438,24 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
             }
         }
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && "z".equals(keyName)) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (shortcutKey == SDLKeycode.SDLK_Z)) {
             if (this.undo()) {
                 return true;
             }
         }
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && "y".equals(keyName)) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (shortcutKey == SDLKeycode.SDLK_Y)) {
             if (this.redo()) {
                 return true;
             }
         }
 
-        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == InputConstants.KEY_A)) {
+        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (shortcutKey == SDLKeycode.SDLK_A)) {
             this.onAddRequirement();
             return true;
         }
 
-        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == InputConstants.KEY_G)) {
+        if (!contextMenuActive && !InputUtils.isGuiShortcutModifierDown(modifiers) && (shortcutKey == SDLKeycode.SDLK_G)) {
             this.onAddGroup();
             return true;
         }
@@ -481,7 +478,7 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
             }
         }
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == InputConstants.KEY_S)) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (shortcutKey == SDLKeycode.SDLK_S)) {
             this.triggerDoneAction();
             return true;
         }

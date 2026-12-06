@@ -43,6 +43,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeycode;
 import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -810,7 +811,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
     }
     
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && !net.minecraft.client.Minecraft.getInstance().hasShiftDown() && !net.minecraft.client.Minecraft.getInstance().hasAltDown() && this.isLetterKeyPressed(keycode, scancode, "s")) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (InputUtils.getShortcutKey(keycode, scancode) == SDLKeycode.SDLK_S)) {
             if ((this.doneButton != null) && this.doneButton.visible && this.doneButton.active) {
                 this.doneButton.onPress(new KeyEvent(keycode, scancode, modifiers));
                 return true;
@@ -865,19 +866,6 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
             }
         }
         return super.charTyped(new CharacterEvent(codePoint));
-    }
-
-    @NotNull
-    protected String getLetterKeyName(int keycode, int scancode) {
-        String keyName = InputUtils.getKeyName(keycode, scancode);
-        if (keyName == null) {
-            return "";
-        }
-        return keyName.toLowerCase(Locale.ROOT);
-    }
-
-    protected boolean isLetterKeyPressed(int keycode, int scancode, @NotNull String letter) {
-        return letter.toLowerCase(Locale.ROOT).equals(this.getLetterKeyName(keycode, scancode));
     }
 
     protected boolean handleEnterForSelectedCell(int keycode, int scancode, int modifiers) {

@@ -69,6 +69,7 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
+import org.lwjgl.sdl.SDLKeycode;
 import java.awt.Color;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -77,7 +78,6 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -1679,10 +1679,10 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
     
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown(modifiers);
-        String keyName = InputUtils.getKeyName(keyCode, scanCode);
-        keyName = (keyName != null) ? keyName.toLowerCase(Locale.ROOT) : "";
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
 
-        if (shortcutModifierDown && "s".equals(keyName)) {
+        if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_S)) {
             this.onDone();
             return true;
         }
@@ -1721,6 +1721,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
         if (!contextMenuActive && !inlineEditingActive) {
             ExecutableEntry selected = this.getSelectedEntry();
             boolean shiftDown = (modifiers & InputConstants.MOD_SHIFT) != 0;
+            boolean altDown = (modifiers & InputConstants.MOD_ALT) != 0;
 
             if (keyCode == InputConstants.KEY_DELETE) {
                 if (this.deleteSelectedEntryDirectly()) {
@@ -1728,25 +1729,25 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
                 }
             }
 
-            if ("z".equals(keyName) && shortcutModifierDown && shiftDown) {
+            if ((shortcutKey == SDLKeycode.SDLK_Z) && shortcutModifierDown && shiftDown && !altDown) {
                 if (this.redo()) {
                     return true;
                 }
             }
 
-            if ("z".equals(keyName) && shortcutModifierDown && !shiftDown) {
+            if ((shortcutKey == SDLKeycode.SDLK_Z) && onlyShortcutModifierDown) {
                 if (this.undo()) {
                     return true;
                 }
             }
 
-            if ("y".equals(keyName) && shortcutModifierDown) {
+            if ((shortcutKey == SDLKeycode.SDLK_Y) && onlyShortcutModifierDown) {
                 if (this.redo()) {
                     return true;
                 }
             }
 
-            if ("c".equals(keyName) && shortcutModifierDown) {
+            if ((shortcutKey == SDLKeycode.SDLK_C) && onlyShortcutModifierDown) {
                 if (this.copySelectedAction()) {
                     return true;
                 }
@@ -1756,13 +1757,13 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
                 }
             }
 
-            if ("v".equals(keyName) && shortcutModifierDown) {
+            if ((shortcutKey == SDLKeycode.SDLK_V) && onlyShortcutModifierDown) {
                 if (this.pasteCopiedAction(selected)) {
                     return true;
                 }
             }
 
-            if ("a".equals(keyName)) {
+            if (shortcutKey == SDLKeycode.SDLK_A) {
                 this.onOpenChooserToAddAction(this.selectedEntry);
                 return true;
             }

@@ -5,6 +5,7 @@ import net.minecraft.client.input.InputQuirks;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.sdl.SDLKeycode;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,6 +61,13 @@ class InputUtilsTest {
         // The key in the A position of a QWERTY keyboard types Q on an AZERTY keyboard, and the other way around
         assertTrue(InputUtils.isSelectAll(InputConstants.KEY_Q, SDLKeycode.SDLK_A, SHORTCUT));
         assertFalse(InputUtils.isSelectAll(InputConstants.KEY_A, SDLKeycode.SDLK_Q, SHORTCUT));
+    }
+
+    @Test
+    void shortcutKeysAreTheKeyCodesOfSdl() {
+        // The key in the A position of a QWERTY keyboard types Q on an AZERTY keyboard, and the key in the Z position of a QWERTY keyboard types Y on a QWERTZ keyboard
+        assertEquals(SDLKeycode.SDLK_Q, InputUtils.getShortcutKey(InputConstants.KEY_A, SDLKeycode.SDLK_Q));
+        assertEquals(SDLKeycode.SDLK_Y, InputUtils.getShortcutKey(InputConstants.KEY_Z, SDLKeycode.SDLK_Y));
     }
 
 }

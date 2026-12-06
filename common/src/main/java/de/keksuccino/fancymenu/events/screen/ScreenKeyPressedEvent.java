@@ -54,6 +54,13 @@ public class ScreenKeyPressedEvent extends EventBase {
         return key;
     }
 
+    /**
+     * Returns the key that keyboard shortcuts have to compare with, so they follow the keyboard layout. See {@link InputUtils#getShortcutKey(int, int)}.
+     */
+    public int getShortcutKey() {
+        return InputUtils.getShortcutKey(this.event.key(), this.event.keycode());
+    }
+
     public <T extends GuiEventListener & NarratableEntry> void addWidget(T widget) {
         this.getWidgets().add(widget);
         this.getNarratables().add(widget);

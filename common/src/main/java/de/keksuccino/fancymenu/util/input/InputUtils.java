@@ -21,6 +21,20 @@ public class InputUtils {
         return key.toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Returns the key that keyboard shortcuts like Ctrl + Z have to compare with the SDL key code constants, instead of the pressed key.<br>
+     * SDL already reports that key as the key code of a key event: the character the keyboard layout puts on the key, like the shortcuts of the operating
+     * system use it. On layouts without Latin letters, like Cyrillic or Greek ones, the key code is the letter of the key position on a US keyboard, because
+     * of SDL's default "latin_letters" key code option, the same way the shortcuts of the operating system do.<br>
+     * This method keeps the shortcut checks the same as in the FancyMenu versions for Minecraft versions that report keys through GLFW.
+     *
+     * @param scancode The SDL scan code of the pressed key, which stands for its position on the keyboard.
+     * @param keycode The SDL key code of the pressed key.
+     */
+    public static int getShortcutKey(int scancode, int keycode) {
+        return keycode;
+    }
+
     public static boolean isMouseButtonDown(int button) {
         // SDL buttons are one-based; the state is a bit mask, not a GLFW-style per-button value.
         return button > 0 && button <= 32 && (SDLMouse.SDL_GetMouseState((java.nio.FloatBuffer) null, (java.nio.FloatBuffer) null) & (1 << (button - 1))) != 0;

@@ -31,6 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeycode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -618,10 +619,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
     
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
 
-        String key = InputUtils.getKeyName(keycode, scancode);
-        if (key == null) key = "";
-
-        if (key.equals("o")) this.overlayVisibilityKeybindPressed = true;
+        if (InputUtils.getShortcutKey(keycode, scancode) == SDLKeycode.SDLK_O) this.overlayVisibilityKeybindPressed = true;
 
         return GuiEventListener.super.keyPressed(new KeyEvent(keycode, scancode, modifiers));
 
@@ -634,10 +632,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
     
     public boolean keyReleased(int keycode, int scancode, int modifiers) {
 
-        String key = InputUtils.getKeyName(keycode, scancode);
-        if (key == null) key = "";
-
-        if (key.equals("o")) this.overlayVisibilityKeybindPressed = false;
+        if (InputUtils.getShortcutKey(keycode, scancode) == SDLKeycode.SDLK_O) this.overlayVisibilityKeybindPressed = false;
 
         return GuiEventListener.super.keyReleased(new KeyEvent(keycode, scancode, modifiers));
 
