@@ -77,11 +77,7 @@ public class ExternalTextureSlideshowRenderer {
 
 					String fs = l.get(0).getValue("fadespeed");
 					if ((fs != null) && MathUtils.isFloat(fs)) {
-						float f = Float.parseFloat(fs);
-						if (f < 0.0F) {
-							f = 0.0F;
-						}
-						this.fadeSpeed = f;
+						this.fadeSpeed = this.validateFadeSpeed(Float.parseFloat(fs));
 					}
 
 					String sx = l.get(0).getValue("x");
@@ -272,11 +268,20 @@ public class ExternalTextureSlideshowRenderer {
 		this.imageDuration = duration;
 	}
 
-	public void setFadeSpeed(float speed) {
-		if (speed < 0.0F) {
-			speed = 0.0F;
+	/**
+	 * A fade speed of 0 or lower never finishes the fade between two images, and the next image change waits for that fade,
+	 * so the slideshow would stop on its current image. Such speeds get logged and replaced by the default speed of 1.0.
+	 */
+	private float validateFadeSpeed(float speed) {
+		if (Float.isNaN(speed) || (speed <= 0.0F)) {
+			LOGGER.warn("[FANCYMENU] Invalid fadespeed of slideshow '" + this.name + "': " + speed + " (it has to be above 0), using 1.0 instead");
+			return 1.0F;
 		}
-		this.fadeSpeed = speed;
+		return speed;
+	}
+
+	public void setFadeSpeed(float speed) {
+		this.fadeSpeed = this.validateFadeSpeed(speed);
 	}
 
 	public boolean isReady() {
