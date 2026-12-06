@@ -177,14 +177,28 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
         return List.of(this.getWidget());
     }
 
+    /**
+     * An active template that shares its width replaces the width of the element on its own.<br>
+     * This is part of the own width and not of {@link #getAbsoluteWidth()}, so containers that arrange their children still give the element their width.
+     */
+    @Override
+    protected int getOwnWidth() {
+        ButtonElement source = this.getPropertySource();
+        if ((source != this) && source.templateApplyWidth) return source.getAbsoluteWidth();
+        return super.getOwnWidth();
+    }
+
+    /** The height counterpart of {@link #getOwnWidth()}. */
+    @Override
+    protected int getOwnHeight() {
+        ButtonElement source = this.getPropertySource();
+        if ((source != this) && source.templateApplyHeight) return source.getAbsoluteHeight();
+        return super.getOwnHeight();
+    }
+
     @Override
     public int getAbsoluteWidth() {
-        int w = 1;
-        if (!this.isTemplate && this.isTemplateActive()) {
-            ButtonElement template = getTopActiveTemplateElement(this.isSlider());
-            if ((template != null) && template.templateApplyWidth) w = template.getAbsoluteWidth();
-        }
-        w = super.getAbsoluteWidth();
+        int w = super.getAbsoluteWidth();
         if (this.isCopyrightButton()) {
             if (w < 60) {
                 w = 60;
@@ -195,12 +209,7 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
 
     @Override
     public int getAbsoluteHeight() {
-        int h = 1;
-        if (!this.isTemplate && this.isTemplateActive()) {
-            ButtonElement template = getTopActiveTemplateElement(this.isSlider());
-            if ((template != null) && template.templateApplyHeight) h = template.getAbsoluteHeight();
-        }
-        h = super.getAbsoluteHeight();
+        int h = super.getAbsoluteHeight();
         if (this.isCopyrightButton()) {
             if (h < 6) {
                 h = 6;
@@ -225,19 +234,15 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
 
     @Override
     public int getAbsoluteX() {
-        if (!this.isTemplate && this.isTemplateActive()) {
-            ButtonElement template = getTopActiveTemplateElement(this.isSlider());
-            if ((template != null) && template.templateApplyPosX) return template.getAbsoluteX();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosX) return template.getAbsoluteX();
         return super.getAbsoluteX();
     }
 
     @Override
     public int getAbsoluteXWithoutParallax() {
-        if (!this.isTemplate && this.isTemplateActive()) {
-            ButtonElement template = getTopActiveTemplateElement(this.isSlider());
-            if ((template != null) && template.templateApplyPosX) return template.getAbsoluteXWithoutParallax();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosX) return template.getAbsoluteXWithoutParallax();
         return super.getAbsoluteXWithoutParallax();
     }
 
@@ -257,20 +262,27 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
 
     @Override
     public int getAbsoluteY() {
-        if (!this.isTemplate && this.isTemplateActive()) {
-            ButtonElement template = getTopActiveTemplateElement(this.isSlider());
-            if ((template != null) && template.templateApplyPosY) return template.getAbsoluteY();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosY) return template.getAbsoluteY();
         return super.getAbsoluteY();
     }
 
     @Override
     public int getAbsoluteYWithoutParallax() {
-        if (!this.isTemplate && this.isTemplateActive()) {
-            ButtonElement template = getTopActiveTemplateElement(this.isSlider());
-            if ((template != null) && template.templateApplyPosY) return template.getAbsoluteYWithoutParallax();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosY) return template.getAbsoluteYWithoutParallax();
         return super.getAbsoluteYWithoutParallax();
+    }
+
+    /**
+     * Returns the active template this element can take its position from, or NULL if there is none.<br>
+     * A container that arranges its children decides where they are, so templates don't move an element such a container placed.
+     */
+    @Nullable
+    private ButtonElement getPositionTemplate() {
+        if (this.isPlacedByContainer()) return null;
+        ButtonElement source = this.getPropertySource();
+        return (source != this) ? source : null;
     }
 
     @Override
