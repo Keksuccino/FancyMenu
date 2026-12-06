@@ -18,6 +18,7 @@ import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("unused")
@@ -52,10 +53,9 @@ public class ExternalTextureSlideshowRenderer {
 	public ExternalTextureSlideshowRenderer(String slideshowDir) {
 
 		this.dir = slideshowDir;
-		File props = new File(this.dir + "/properties.txt");
-		if (!props.isFile()) props = new File(this.dir + "/properties.txt.txt");
+		File props = findPropertiesFile(this.dir);
 
-		if (props.exists()) {
+		if (props.isFile()) {
 
 			PropertyContainerSet s;
 			try {
@@ -106,6 +106,18 @@ public class ExternalTextureSlideshowRenderer {
 			}
 
 		}
+	}
+
+	/**
+	 * Returns the properties file of a slideshow folder, which is {@code properties.txt}, or {@code properties.txt.txt} when there is no {@code properties.txt}.<br>
+	 * The fallback exists because Windows hides known file extensions by default, so a text file renamed to {@code properties.txt} in the File Explorer is often really called {@code properties.txt.txt}.<br>
+	 * The returned file is not guaranteed to exist, so check it with {@link File#isFile()}.
+	 */
+	@NotNull
+	public static File findPropertiesFile(@NotNull String slideshowDir) {
+		File props = new File(slideshowDir, "properties.txt");
+		if (!props.isFile()) props = new File(slideshowDir, "properties.txt.txt");
+		return props;
 	}
 
 	public void prepareSlideshow() {
