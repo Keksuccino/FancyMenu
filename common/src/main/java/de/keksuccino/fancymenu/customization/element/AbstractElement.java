@@ -948,6 +948,17 @@ public abstract class AbstractElement implements Renderable, GuiEventListener, N
 	}
 
 	/**
+	 * Returns if a container that arranges its children gives this element its place right now.
+	 * That place wins over everything else that would position the element.
+	 */
+	public boolean isPlacedByContainer() {
+		ElementContainerLink link = this.containerLink;
+		if ((link == null) || !link.hasManagedBox()) return false;
+		ElementContainer container = link.getContainer();
+		return (container != null) && container.arrangesChildren();
+	}
+
+	/**
 	 * Returns the actual/final height the element will have when it gets rendered.
 	 */
 	public int getAbsoluteHeight() {
