@@ -86,6 +86,7 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 
 	@Nullable
 	protected static LayoutEditorScreen currentInstance = null;
+	private static boolean buildingElements = false;
 
 	@Nullable
 	public Screen layoutTargetScreen;
@@ -643,6 +644,27 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 	}
 
 	protected void constructElementInstances() {
+		boolean wasBuildingElements = buildingElements;
+		buildingElements = true;
+		try {
+			this.constructElementInstancesInternal();
+		} finally {
+			buildingElements = wasBuildingElements;
+			// The caches must not serve the values the elements read while they got built
+			ElementFactory.clearValuesCachedWhileBuilding();
+		}
+	}
+
+	/**
+	 * Returns if a layout editor builds its elements right now. {@link #getElementByInstanceIdentifier(String)} doesn't find all of them
+	 * until all of them are built, but some elements read the size and the position of other elements while they get built already.<br>
+	 * Editors also build their elements before they become the current screen, while lookups of elements still go to the screen they get opened on.
+	 */
+	public static boolean isBuildingElements() {
+		return buildingElements;
+	}
+
+	private void constructElementInstancesInternal() {
 
 		//Clear element lists
 		for (AbstractEditorElement<?, ?> e : this.getAllElements()) {
