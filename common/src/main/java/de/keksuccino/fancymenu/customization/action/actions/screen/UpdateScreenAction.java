@@ -2,6 +2,7 @@ package de.keksuccino.fancymenu.customization.action.actions.screen;
 
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.action.Action;
+import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlay;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +25,8 @@ public class UpdateScreenAction extends Action {
 
     @Override
     public void execute(@Nullable String value) {
-        ScreenCustomization.reInitCurrentScreen();
+        // Tickers can run this every few milliseconds, so it must not close the open menu bar dropdown
+        CustomizationOverlay.runKeepingMenuBar(ScreenCustomization::reInitCurrentScreen);
     }
 
     @Override

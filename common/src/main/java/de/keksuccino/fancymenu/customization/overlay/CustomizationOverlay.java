@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.FancyMenu;
 import de.keksuccino.fancymenu.events.screen.AfterScreenRenderingEvent;
 import de.keksuccino.fancymenu.events.screen.ScreenKeyPressedEvent;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
+import de.keksuccino.fancymenu.util.ScreenUtils;
 import de.keksuccino.fancymenu.util.auth.ModValidator;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
 import de.keksuccino.fancymenu.util.event.acara.EventListener;
@@ -35,6 +36,9 @@ public class CustomizationOverlay {
 	private static final Map<String, ConsumingSupplier<Screen, Boolean>> OVERLAY_VISIBILITY_CONTROLLERS = new HashMap<>();
 
 	private static CustomizationOverlayMenuBar overlayMenuBar;
+	@Nullable
+	private static Screen overlayMenuBarScreen;
+	private static boolean keepMenuBar = false;
 	private static DebugOverlay debugOverlay;
 
     static {
@@ -48,15 +52,42 @@ public class CustomizationOverlay {
 		EventHandler.INSTANCE.registerListenersOf(new CustomizationOverlay());
 	}
 
+	/**
+	 * Builds a new menu bar for the current screen and closes the open context menu, because it could be a dropdown of the old menu bar.<br>
+	 * Does nothing while {@link #runKeepingMenuBar(Runnable)} keeps the menu bar of the current screen.
+	 */
 	public static void refreshMenuBar() {
+        Screen currentScreen = ScreenUtils.getScreen();
+        if (shouldKeepMenuBar(currentScreen)) return;
         ContextMenuHandler.INSTANCE.removeCurrent();
 		overlayMenuBar = CustomizationOverlayUI.buildMenuBar((overlayMenuBar == null) || overlayMenuBar.isExpanded());
+        overlayMenuBarScreen = currentScreen;
         ScreenOverlayHandler.INSTANCE.addOverlayWithId(ScreenOverlays.CUSTOMIZATION_MENU_BAR, overlayMenuBar);
         ScreenOverlayHandler.INSTANCE.setVisibilityControllerFor(ScreenOverlays.CUSTOMIZATION_MENU_BAR, screen -> {
             if (!isOverlayVisible(screen)) return false;
             if (ScreenCustomization.isScreenBlacklisted(screen)) return false;
             return true;
         });
+	}
+
+	/**
+	 * Runs the task and keeps the current menu bar through all menu bar refreshes it causes, like re-inits of the current screen,
+	 * so the open menu bar dropdown and other open context menus stay open.<br>
+	 * The menu bar does not get rebuilt then, so only use this for tasks that keep its content valid.
+	 * It still gets rebuilt when the task opens another screen.
+	 */
+	public static void runKeepingMenuBar(@NotNull Runnable task) {
+		boolean keptBefore = keepMenuBar;
+		keepMenuBar = true;
+		try {
+			task.run();
+		} finally {
+			keepMenuBar = keptBefore;
+		}
+	}
+
+	static boolean shouldKeepMenuBar(@Nullable Screen currentScreen) {
+		return keepMenuBar && (overlayMenuBar != null) && (overlayMenuBarScreen == currentScreen);
 	}
 
 	public static void refreshDebugOverlay() {
