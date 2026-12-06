@@ -1069,13 +1069,9 @@ public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?
             graphics.fill(horizontalLineLeft, horizontalLineY, horizontalLineRight, horizontalLineY + 1, UIBase.getUITheme().layout_editor_element_border_horizontal_tilting_controls_color.getColorIntWithAlpha(HORIZONTAL_TILT_CONTROLS_ALPHA.get(this)));
         }
 
-        // Render tilt grabbers
-        if (!this.element.advancedVerticalTiltMode) {
-            this.verticalTiltGrabber.render(graphics, mouseX, mouseY, partial);
-        }
-        if (!this.element.advancedVerticalTiltMode) {
-            this.horizontalTiltGrabber.render(graphics, mouseX, mouseY, partial);
-        }
+        // Render tilt grabbers (each grabber hides itself while its advanced tilt mode is on, see isGrabberEnabled())
+        this.verticalTiltGrabber.render(graphics, mouseX, mouseY, partial);
+        this.horizontalTiltGrabber.render(graphics, mouseX, mouseY, partial);
 
     }
 
