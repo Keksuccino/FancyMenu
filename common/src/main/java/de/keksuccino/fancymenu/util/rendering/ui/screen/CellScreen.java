@@ -803,7 +803,7 @@ public abstract class CellScreen extends ModernScreen implements InitialWidgetFo
 
     @Override
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && !Screen.hasShiftDown() && !Screen.hasAltDown() && this.isLetterKeyPressed(keycode, scancode, "s")) {
+        if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (InputUtils.getShortcutKey(keycode, scancode) == GLFW.GLFW_KEY_S)) {
             if ((this.doneButton != null) && this.doneButton.visible && this.doneButton.active) {
                 this.doneButton.onPress();
                 return true;
@@ -854,19 +854,6 @@ public abstract class CellScreen extends ModernScreen implements InitialWidgetFo
             }
         }
         return super.charTyped(codePoint, modifiers);
-    }
-
-    @NotNull
-    protected String getLetterKeyName(int keycode, int scancode) {
-        String keyName = GLFW.glfwGetKeyName(keycode, scancode);
-        if (keyName == null) {
-            return "";
-        }
-        return keyName.toLowerCase(Locale.ROOT);
-    }
-
-    protected boolean isLetterKeyPressed(int keycode, int scancode, @NotNull String letter) {
-        return letter.toLowerCase(Locale.ROOT).equals(this.getLetterKeyName(keycode, scancode));
     }
 
     protected boolean handleEnterForSelectedCell(int keycode, int scancode, int modifiers) {

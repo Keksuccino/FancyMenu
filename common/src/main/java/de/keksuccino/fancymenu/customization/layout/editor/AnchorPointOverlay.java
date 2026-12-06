@@ -14,6 +14,7 @@ import de.keksuccino.fancymenu.util.ListUtils;
 import de.keksuccino.fancymenu.util.ScreenUtils;
 import de.keksuccino.fancymenu.util.enums.LocalizedCycleEnum;
 import de.keksuccino.fancymenu.util.input.TextValidators;
+import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
@@ -599,10 +600,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
     @Override
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
 
-        String key = GLFW.glfwGetKeyName(keycode, scancode);
-        if (key == null) key = "";
-
-        if (key.equals("o")) this.overlayVisibilityKeybindPressed = true;
+        if (InputUtils.getShortcutKey(keycode, scancode) == GLFW.GLFW_KEY_O) this.overlayVisibilityKeybindPressed = true;
 
         return GuiEventListener.super.keyPressed(keycode, scancode, modifiers);
 
@@ -611,10 +609,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
     @Override
     public boolean keyReleased(int keycode, int scancode, int modifiers) {
 
-        String key = GLFW.glfwGetKeyName(keycode, scancode);
-        if (key == null) key = "";
-
-        if (key.equals("o")) this.overlayVisibilityKeybindPressed = false;
+        if (InputUtils.getShortcutKey(keycode, scancode) == GLFW.GLFW_KEY_O) this.overlayVisibilityKeybindPressed = false;
 
         return GuiEventListener.super.keyReleased(keycode, scancode, modifiers);
 

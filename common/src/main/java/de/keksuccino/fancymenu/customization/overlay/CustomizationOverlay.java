@@ -156,31 +156,31 @@ public class CustomizationOverlay {
 
 		if (!ScreenCustomization.isScreenBlacklisted(e.getScreen())) {
 
-			String keyName = e.getKeyName();
+			int shortcutKey = e.getShortcutKey();
 			boolean guiShortcutModifierDown = InputUtils.isGuiShortcutModifierDown(e.getModifiers());
 			boolean altDown = (e.getModifiers() & GLFW.GLFW_MOD_ALT) != 0;
 
 			if (!FancyMenu.getOptions().modpackMode.getValue()) {
 
 				//Toggle Menu Bar
-				if (keyName.equals("c") && guiShortcutModifierDown && altDown) {
+				if ((shortcutKey == GLFW.GLFW_KEY_C) && guiShortcutModifierDown && altDown) {
 					FancyMenu.getOptions().showCustomizationOverlay.setValue(!FancyMenu.getOptions().showCustomizationOverlay.getValue());
 					ScreenCustomization.reInitCurrentScreen();
 				}
 
 				//Toggle Debug Overlay
-				if (keyName.equals("d") && guiShortcutModifierDown && altDown) {
+				if ((shortcutKey == GLFW.GLFW_KEY_D) && guiShortcutModifierDown && altDown) {
 					FancyMenu.getOptions().showDebugOverlay.setValue(!FancyMenu.getOptions().showDebugOverlay.getValue());
 					ScreenCustomization.reInitCurrentScreen();
 				}
 
 				//Reload FancyMenu
-				if (keyName.equals("r") && guiShortcutModifierDown && altDown) {
+				if ((shortcutKey == GLFW.GLFW_KEY_R) && guiShortcutModifierDown && altDown) {
 					ScreenCustomization.reloadFancyMenu();
 				}
 
 				//Open last edited layout
-				if (keyName.equals("l") && guiShortcutModifierDown && altDown) {
+				if ((shortcutKey == GLFW.GLFW_KEY_L) && guiShortcutModifierDown && altDown) {
 					Layout lastEdited = LayoutHandler.getLastEditedLayout();
 					if (lastEdited != null) {
 						Screen layoutTargetScreen = null;
