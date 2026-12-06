@@ -25,6 +25,8 @@ import org.jetbrains.annotations.Nullable;
 public class ExternalTextureSlideshowRenderer {
 
 	private static final Logger LOGGER = LogManager.getLogger();
+	/** How long the previous image takes to fade out at a fade speed of {@code 1.0}. */
+	protected static final float FADE_DURATION_MILLIS = 5000.0F;
 
 	public List<ResourceSupplier<ITexture>> images = new ArrayList<>();
 	@Nullable
@@ -43,7 +45,6 @@ public class ExternalTextureSlideshowRenderer {
 	public int y = 0;
 	protected float opacity = 1.0F;
 	protected int frameCounter = -1;
-	protected long opacityTick = -1;
 	protected long lastChange = -1;
 	protected boolean firstLoop = true;
 	public float slideshowOpacity = 1.0F;
@@ -168,7 +169,7 @@ public class ExternalTextureSlideshowRenderer {
 	public void render(GuiGraphics graphics) {
 		try {
 			if (!this.images.isEmpty()) {
-				this.tick();
+				this.tick(System.currentTimeMillis());
 				this.renderCurrent(graphics);
 				this.renderPrevious(graphics);
 				this.renderOverlay(graphics);
@@ -178,13 +179,11 @@ public class ExternalTextureSlideshowRenderer {
 		}
 	}
 
-	protected void tick() {
+	protected void tick(long time) {
 
 		if (!this.images.isEmpty()) {
 
-			long time = System.currentTimeMillis();
 			long duration = (long) (1000 * this.imageDuration);
-			long opacityTickSpeed = 25;
 
 			if (this.firstLoop) {
 				duration = duration / 2;
@@ -214,22 +213,25 @@ public class ExternalTextureSlideshowRenderer {
 				this.current = this.images.get(this.frameCounter);
 			}
 
-			//lower opacity when prev image is set to fade it out
+			//fade out the previous image by the time since the image changed, so the fade takes the same time at every frame rate
 			if ((this.previous != null) && (this.opacity > 0.0F)) {
 				this.firstLoop = false;
-				if ((this.opacityTick + opacityTickSpeed) < time) {
-					this.opacityTick = time;
-					this.opacity = this.opacity - (0.005F * this.fadeSpeed);
-					if (this.opacity < 0.0F) {
-						this.opacity = 0.0F;
-					}
-				}
+				this.opacity = getFadeOpacity(time - this.lastChange, this.fadeSpeed);
 			} else {
 				this.previous = null;
 			}
 
 		}
 
+	}
+
+	/**
+	 * Returns the opacity of the previous image, {@code millisSinceChange} milliseconds after the image changed.<br>
+	 * Always returns a value between {@code 0.0} and {@code 1.0}, also for an infinite or NaN fade speed, which fades out instantly.
+	 */
+	protected static float getFadeOpacity(long millisSinceChange, float fadeSpeed) {
+		float opacity = 1.0F - ((millisSinceChange * fadeSpeed) / FADE_DURATION_MILLIS);
+		return (opacity > 0.0F) ? Math.min(opacity, 1.0F) : 0.0F;
 	}
 
 	protected void renderPrevious(GuiGraphics graphics) {
