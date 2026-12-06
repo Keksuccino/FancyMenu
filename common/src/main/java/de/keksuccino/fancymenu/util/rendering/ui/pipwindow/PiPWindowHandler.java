@@ -5,6 +5,7 @@ import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.Tickable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.UISounds;
+import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenuHandler;
 import net.minecraft.client.Minecraft;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
 import de.keksuccino.fancymenu.util.rendering.gui.Renderable;
@@ -47,6 +48,8 @@ public class PiPWindowHandler implements GuiEventListener, Tickable, Renderable 
     }
 
     public PiPWindow openWindow(@NotNull PiPWindow window, @Nullable PiPWindow parentWindow) {
+        // Context menus render above all windows and get input before them, so an open one would cover the window and stay clickable while the window has the focus
+        ContextMenuHandler.INSTANCE.removeCurrent();
         PiPWindow fullscreenInheritanceParent = (parentWindow != null) ? parentWindow : this.fullscreenInheritanceParentWindow;
         if (parentWindow != null) {
             parentWindow.registerChildWindow(window);
