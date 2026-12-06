@@ -117,8 +117,6 @@ public class CustomizationOverlayUI {
 
     private static final ResourceSupplier<ITexture> FM_LOGO_TEXTURE_SUPPLIER = ResourceSupplier.image(ResourceSource.of("fancymenu:textures/menubar/icons/fancymenu_logo.png", ResourceSourceType.LOCATION).getSourceWithPrefix());
 
-    private static CustomizationOverlayMenuBar grandfatheredMenuBar = null;
-
     @NotNull
     public static DebugOverlay buildDebugOverlay() {
         return DebugOverlayBuilder.buildDebugOverlay();
@@ -144,12 +142,6 @@ public class CustomizationOverlayUI {
     @NotNull
     protected static CustomizationOverlayMenuBar buildMenuBar(boolean expanded) {
 
-        CustomizationOverlayMenuBar grand = grandfatheredMenuBar;
-        if (grand != null) {
-            grandfatheredMenuBar = null;
-            return grand;
-        }
-
         ResourceSupplier<ITexture> emptyImageSupplier = ResourceSupplier.empty(ITexture.class, FileMediaType.IMAGE);
 
         CustomizationOverlayMenuBar menuBar = new CustomizationOverlayMenuBar();
@@ -166,11 +158,10 @@ public class CustomizationOverlayUI {
 
         customizationMenu.addValueCycleEntry("toggle_current_customization", CommonCycles.cycleEnabledDisabled("fancymenu.overlay.menu_bar.customization.current_customization", ScreenCustomization.isCustomizationEnabledForScreen(screen))
                 .addCycleListener(cycle -> {
-                    MainThreadTaskExecutor.executeInMainThread(() -> {
-                        grandfatheredMenuBar = CustomizationOverlay.getCurrentMenuBarInstance();
+                    MainThreadTaskExecutor.executeInMainThread(() -> CustomizationOverlay.runKeepingMenuBar(() -> {
                         ScreenCustomization.setCustomizationForScreenEnabled(screen, cycle.getAsBoolean());
                         ScreenCustomization.reInitCurrentScreen();
-                    }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+                    }), MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
                 }))
                 .addIsActiveSupplier((menu, entry) -> !(screen instanceof CustomGuiBaseScreen))
                 .setTooltipSupplier((menu, entry) -> {
@@ -192,10 +183,11 @@ public class CustomizationOverlayUI {
         customizationMenu.addValueCycleEntry("normalize_current_scroll_screen", CommonCycles.cycleEnabledDisabled("fancymenu.scroll_screen_normalizer", ScrollScreenNormalizerHandler.shouldNormalize(screen))
                         .addCycleListener(cycle -> {
                             MainThreadTaskExecutor.executeInMainThread(() -> {
-                                grandfatheredMenuBar = CustomizationOverlay.getCurrentMenuBarInstance();
                                 if (screen == null) return;
-                                ScrollScreenNormalizerHandler.setForScreen(screen, cycle.getAsBoolean());
-                                ScreenCustomization.reInitCurrentScreen();
+                                CustomizationOverlay.runKeepingMenuBar(() -> {
+                                    ScrollScreenNormalizerHandler.setForScreen(screen, cycle.getAsBoolean());
+                                    ScreenCustomization.reInitCurrentScreen();
+                                });
                             }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
                         }))
                 .addIsActiveSupplier((menu, entry) -> !ScrollScreenNormalizer.isBlacklisted(screen))
@@ -366,10 +358,7 @@ public class CustomizationOverlayUI {
                 .setIcon(MaterialIcons.SETTINGS);
 
         customizationMenu.addClickableEntry("reload_fancymenu", Component.translatable("fancymenu.overlay.menu_bar.customization.reload_fancymenu"), (menu, entry) -> {
-            MainThreadTaskExecutor.executeInMainThread(() -> {
-                grandfatheredMenuBar = CustomizationOverlay.getCurrentMenuBarInstance();
-                ScreenCustomization.reloadFancyMenu();
-            }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+            MainThreadTaskExecutor.executeInMainThread(() -> CustomizationOverlay.runKeepingMenuBar(ScreenCustomization::reloadFancyMenu), MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
         }).setShortcutTextSupplier((menu, entry) -> Component.translatable("fancymenu.overlay.menu_bar.customization.reload_fancymenu.shortcut"))
                 .setIcon(MaterialIcons.REFRESH);
 
@@ -386,11 +375,10 @@ public class CustomizationOverlayUI {
             menuBar.closeAllContextMenus();
             Dialogs.openMessageWithCallback(Component.translatable("fancymenu.overlay.menu_bar.customization.disable_customization_for_all.confirm"), MessageDialogStyle.WARNING, call -> {
                 if (call) {
-                    MainThreadTaskExecutor.executeInMainThread(() -> {
-                        grandfatheredMenuBar = CustomizationOverlay.getCurrentMenuBarInstance();
+                    MainThreadTaskExecutor.executeInMainThread(() -> CustomizationOverlay.runKeepingMenuBar(() -> {
                         ScreenCustomization.disableCustomizationForAllScreens();
                         ScreenCustomization.reInitCurrentScreen();
-                    }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+                    }), MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
                 }
             }).setDelay(4000);
         }).setTooltipSupplier((menu, entry) -> UITooltip.of(Component.translatable("fancymenu.overlay.menu_bar.customization.disable_customization_for_all.tooltip")))
@@ -1721,10 +1709,7 @@ public class CustomizationOverlayUI {
 
         ContextMenu menu = new ContextMenu();
         menu.addClickableEntry("toggle_layout_status", Component.empty(), (menu1, entry) -> {
-            MainThreadTaskExecutor.executeInMainThread(() -> {
-                grandfatheredMenuBar = CustomizationOverlay.getCurrentMenuBarInstance();
-                layout.setEnabled(!layout.isEnabled(), true);
-            }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+            MainThreadTaskExecutor.executeInMainThread(() -> CustomizationOverlay.runKeepingMenuBar(() -> layout.setEnabled(!layout.isEnabled(), true)), MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
         }).setLabelSupplier((menu1, entry) -> layout.getStatus().getCycleComponent())
                 .setIcon(MaterialIcons.TOGGLE_ON);
 
