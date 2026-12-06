@@ -57,6 +57,17 @@ final class PlaceholderResultCache {
     }
 
     /**
+     * Makes every result cached so far unusable, the same way a new caching controller does. Parses that are still running store their
+     * result with the revision they started with, so the cache rejects them as well.
+     */
+    static void clearResults() {
+        // Under the lock, so a caching controller that gets set at the same time can't get replaced by the old one
+        synchronized (CACHING_CONTROLLER_LOCK) {
+            setCachingController(cachingControllerSnapshot.controller());
+        }
+    }
+
+    /**
      * @param value If the text is the value of a placeholder.
      * @return The cached result, or null if there is none that is still usable for the context.
      */

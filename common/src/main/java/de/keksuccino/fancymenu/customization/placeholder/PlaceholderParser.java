@@ -126,6 +126,14 @@ public class PlaceholderParser {
     }
 
     /**
+     * Makes every result the parser cached so far unusable, so every text gets parsed again the next time.<br>
+     * For results that are wrong before their caching duration ends, like values read from elements that didn't exist yet.
+     */
+    public static void clearCachedResults() {
+        PlaceholderResultCache.clearResults();
+    }
+
+    /**
      * Simple check if the given {@link String} contains placeholders or {@code $$} references to FancyMenu variables.<br>
      * This only checks if the {@link String} contains the start of a placeholder (<code>&#123;"placeholder":"</code>, with the same whitespace
      * between its tokens that placeholders allow) or {@code $$} followed by at least one character, so it's not 100% safe, but performance-friendly.
