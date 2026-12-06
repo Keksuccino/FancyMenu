@@ -418,58 +418,60 @@ public class SliderElement extends AbstractElement implements ExecutableElement 
         this.prepareExecutableBlock();
     }
 
+    /**
+     * An active template that shares its width replaces the width of the slider on its own.<br>
+     * This is part of the own width and not of {@link #getAbsoluteWidth()}, so containers that arrange their children still give the slider their width.
+     */
     @Override
-    public int getAbsoluteWidth() {
-        if (this.isTemplateActive()) {
-            ButtonElement template = this.getPropertySource();
-            if ((template != null) && template.templateApplyWidth) return template.getAbsoluteWidth();
-        }
-        return super.getAbsoluteWidth();
+    protected int getOwnWidth() {
+        ButtonElement template = this.getPropertySource();
+        if ((template != null) && template.templateApplyWidth) return template.getAbsoluteWidth();
+        return super.getOwnWidth();
     }
 
+    /** The height counterpart of {@link #getOwnWidth()}. */
     @Override
-    public int getAbsoluteHeight() {
-        if (this.isTemplateActive()) {
-            ButtonElement template = this.getPropertySource();
-            if ((template != null) && template.templateApplyHeight) return template.getAbsoluteHeight();
-        }
-        return super.getAbsoluteHeight();
+    protected int getOwnHeight() {
+        ButtonElement template = this.getPropertySource();
+        if ((template != null) && template.templateApplyHeight) return template.getAbsoluteHeight();
+        return super.getOwnHeight();
     }
 
     @Override
     public int getAbsoluteX() {
-        if (this.isTemplateActive()) {
-            ButtonElement template = this.getPropertySource();
-            if ((template != null) && template.templateApplyPosX) return template.getAbsoluteX();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosX) return template.getAbsoluteX();
         return super.getAbsoluteX();
     }
 
     @Override
     public int getAbsoluteXWithoutParallax() {
-        if (this.isTemplateActive()) {
-            ButtonElement template = this.getPropertySource();
-            if ((template != null) && template.templateApplyPosX) return template.getAbsoluteXWithoutParallax();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosX) return template.getAbsoluteXWithoutParallax();
         return super.getAbsoluteXWithoutParallax();
     }
 
     @Override
     public int getAbsoluteY() {
-        if (this.isTemplateActive()) {
-            ButtonElement template = this.getPropertySource();
-            if ((template != null) && template.templateApplyPosY) return template.getAbsoluteY();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosY) return template.getAbsoluteY();
         return super.getAbsoluteY();
     }
 
     @Override
     public int getAbsoluteYWithoutParallax() {
-        if (this.isTemplateActive()) {
-            ButtonElement template = this.getPropertySource();
-            if ((template != null) && template.templateApplyPosY) return template.getAbsoluteYWithoutParallax();
-        }
+        ButtonElement template = this.getPositionTemplate();
+        if ((template != null) && template.templateApplyPosY) return template.getAbsoluteYWithoutParallax();
         return super.getAbsoluteYWithoutParallax();
+    }
+
+    /**
+     * Returns the active template this slider can take its position from, or NULL if there is none.<br>
+     * A container that arranges its children decides where they are, so templates don't move a slider such a container placed.
+     */
+    @Nullable
+    private ButtonElement getPositionTemplate() {
+        return this.isPlacedByContainer() ? null : this.getPropertySource();
     }
 
     @Override
