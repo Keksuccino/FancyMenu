@@ -12,7 +12,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +61,33 @@ public class FileUtils extends de.keksuccino.konkrete.file.FileUtils {
         Objects.requireNonNull(inputStreamOpener);
         try (InputStream in = inputStreamOpener.open(file)) {
             return readTextLinesFrom(in);
+        }
+    }
+
+    /**
+     * Replaces the content of the given file with the given UTF-8 text, without ever leaving an empty or half-written file behind.
+     * The text first gets written to a temporary file next to the target, which then replaces the target in one step.
+     *
+     * @throws IOException if the text could not be written; the target file then keeps its old content
+     */
+    public static void writeTextToFileAtomically(@NotNull File file, @NotNull String text) throws IOException {
+        Path target = file.toPath().toAbsolutePath();
+        Files.createDirectories(target.getParent());
+        Path temporaryFile = target.resolveSibling(target.getFileName() + ".tmp");
+        try {
+            Files.writeString(temporaryFile, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE, StandardOpenOption.SYNC);
+            try {
+                Files.move(temporaryFile, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temporaryFile, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException | RuntimeException ex) {
+            try {
+                Files.deleteIfExists(temporaryFile);
+            } catch (IOException cleanupEx) {
+                ex.addSuppressed(cleanupEx);
+            }
+            throw ex;
         }
     }
 
