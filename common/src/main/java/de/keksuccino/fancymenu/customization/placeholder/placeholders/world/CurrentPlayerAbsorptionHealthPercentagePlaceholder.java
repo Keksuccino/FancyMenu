@@ -22,7 +22,7 @@ public class CurrentPlayerAbsorptionHealthPercentagePlaceholder extends Abstract
 
     @Override
     protected @NotNull String getLocalizationBase() {
-        return "fancymenu.placeholders.world.current_player_absorption_health";
+        return "fancymenu.placeholders.world.current_player_absorption_health_percent";
     }
 
 }
