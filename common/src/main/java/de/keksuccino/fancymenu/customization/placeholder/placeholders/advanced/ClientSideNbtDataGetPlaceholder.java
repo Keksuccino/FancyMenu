@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import de.keksuccino.fancymenu.customization.placeholder.DeserializedPlaceholderString;
 import de.keksuccino.fancymenu.customization.placeholder.Placeholder;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
+import de.keksuccino.fancymenu.util.level.BlockCoordinates;
 import de.keksuccino.fancymenu.util.nbt.NbtNumericValueFormatter;
 import de.keksuccino.fancymenu.util.rendering.text.ComponentParser;
 import net.minecraft.advancements.criterion.MinMaxBounds;
@@ -163,26 +164,19 @@ public class ClientSideNbtDataGetPlaceholder extends Placeholder {
         String posStr = dps.values.get("block_pos");
         if (posStr == null || posStr.isEmpty()) return null;
 
+        LocalPlayer player = Minecraft.getInstance().player;
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return null;
+        if (player == null || level == null) return null;
 
+        BlockPos pos;
         try {
-            String[] parts = posStr.trim().split("\\s+");
-            if (parts.length != 3) return null;
-
-            int x = Integer.parseInt(parts[0]);
-            int y = Integer.parseInt(parts[1]);
-            int z = Integer.parseInt(parts[2]);
-
-            BlockPos pos = new BlockPos(x, y, z);
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity != null) {
-                return blockEntity.saveWithoutMetadata(level.registryAccess());
-            }
-        } catch (NumberFormatException ex) {
-            LOGGER.error("[FANCYMENU] Invalid block position: {}", posStr);
+            pos = BlockCoordinates.parse(posStr).resolve(player.position(), player.getRotationVector());
+        } catch (IllegalArgumentException ex) {
+            LOGGER.error("[FANCYMENU] Invalid block position '{}': {}", posStr, ex.getMessage());
+            return null;
         }
-        return null;
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        return (blockEntity != null) ? blockEntity.saveWithoutMetadata(level.registryAccess()) : null;
     }
 
     private String getTagValue(Tag tag, double scale) {
