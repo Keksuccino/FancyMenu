@@ -86,6 +86,7 @@ public class ScreenCustomizationLayer implements ElementFactory {
 	@Nullable
 	public TabNavigationBar cachedTabNavigationBar = null;
 	public boolean loadEarly = false;
+	private boolean buildingElements = false;
 
 	public static Map<Class<?>, Component> cachedOriginalMenuTitles = new HashMap<>();
 
@@ -658,6 +659,30 @@ public class ScreenCustomizationLayer implements ElementFactory {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Builds the elements like {@link ElementFactory#constructElementInstances(String, List, List, Layout.OrderedElementCollection, List)},
+	 * while {@link #isBuildingElements()} returns true. Afterwards, the caches forget the values the elements read while they got built.
+	 */
+	@Override
+	public void constructElementInstances(@Nullable String screenIdentifier, @Nullable List<WidgetMeta> vanillaWidgetMetaList, @NotNull List<Layout> layouts, @NotNull Layout.OrderedElementCollection normalElements, @Nullable List<VanillaWidgetElement> vanillaWidgetElements) {
+		boolean wasBuildingElements = this.buildingElements;
+		this.buildingElements = true;
+		try {
+			ElementFactory.super.constructElementInstances(screenIdentifier, vanillaWidgetMetaList, layouts, normalElements, vanillaWidgetElements);
+		} finally {
+			this.buildingElements = wasBuildingElements;
+			ElementFactory.clearValuesCachedWhileBuilding();
+		}
+	}
+
+	/**
+	 * Returns if the layer builds its elements right now. {@link #getElementByInstanceIdentifier(String)} finds none of them
+	 * until all of them are built, but some elements read the size and the position of other elements while they get built already.
+	 */
+	public boolean isBuildingElements() {
+		return this.buildingElements;
 	}
 
 	@Nullable
