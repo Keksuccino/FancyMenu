@@ -179,21 +179,8 @@ public class JsonModelElement extends AbstractElement {
         float centerY = this.getAbsoluteY() + (height / 2.0F);
 
         PoseStack pose = new PoseStack();
-        pose.translate(centerX, centerY, 200.0F);
-        pose.translate(this.modelOffsetX.getFloat(), this.modelOffsetY.getFloat(), this.modelOffsetZ.getFloat());
-        pose.scale(scale, scale, scale);
-
-        if (this.useModelDisplayTransform.getBoolean()) {
-            applyDisplayTransform(cache.model().transforms().getTransform(ItemDisplayContext.GUI), pose, false);
-        }
-
-        pose.mulPose(new Quaternionf().rotationXYZ(
-                (float) Math.toRadians(this.modelRotationX.getFloat()),
-                (float) Math.toRadians(this.modelRotationY.getFloat()),
-                (float) Math.toRadians(this.modelRotationZ.getFloat())
-        ));
-
-        pose.translate(-0.5F, -0.5F, -0.5F);
+        ItemTransform displayTransform = this.useModelDisplayTransform.getBoolean() ? cache.model().transforms().getTransform(ItemDisplayContext.GUI) : null;
+        applyModelPose(pose, centerX, centerY, scale, this.modelOffsetX.getFloat(), this.modelOffsetY.getFloat(), this.modelOffsetZ.getFloat(), displayTransform, this.modelRotationX.getFloat(), this.modelRotationY.getFloat(), this.modelRotationZ.getFloat());
 
         DrawableColor lightColor = this.lightHue.getDrawable();
         float r = 1.0F;
@@ -253,6 +240,31 @@ public class JsonModelElement extends AbstractElement {
         light0.normalize();
         light1.normalize();
         JsonModelGuiDraw.setLights(light0, light1);
+    }
+
+    /**
+     * Puts a model into the GUI, centered at the given point, with one block of the model being {@code scale} GUI pixels big.<br>
+     * Y of models points up, but Y of the GUI points down, so the pose flips Y like vanilla does for items in the GUI.
+     * Without the flip, models show upside down, and the mirror turns their faces inside out, so the wrong faces get culled.
+     *
+     * @param displayTransform The GUI display transform of the model, or {@code null} to not use it.
+     */
+    static void applyModelPose(@NotNull PoseStack pose, float centerX, float centerY, float scale, float offsetX, float offsetY, float offsetZ, @Nullable ItemTransform displayTransform, float rotationX, float rotationY, float rotationZ) {
+        pose.translate(centerX, centerY, 200.0F);
+        pose.translate(offsetX, offsetY, offsetZ);
+        pose.scale(scale, -scale, scale);
+
+        if (displayTransform != null) {
+            applyDisplayTransform(displayTransform, pose, false);
+        }
+
+        pose.mulPose(new Quaternionf().rotationXYZ(
+                (float) Math.toRadians(rotationX),
+                (float) Math.toRadians(rotationY),
+                (float) Math.toRadians(rotationZ)
+        ));
+
+        pose.translate(-0.5F, -0.5F, -0.5F);
     }
 
     private static void applyDisplayTransform(@NotNull ItemTransform transform, @NotNull PoseStack poseStack, boolean leftHand) {
