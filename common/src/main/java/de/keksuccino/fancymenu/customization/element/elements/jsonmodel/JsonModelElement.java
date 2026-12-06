@@ -60,6 +60,8 @@ import java.awt.Color;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -194,16 +196,19 @@ public class JsonModelElement extends AbstractElement {
             a = (color.getAlpha() / 255.0F) * this.opacity;
         }
 
-        RenderType renderType = this.renderTranslucent.getBoolean()
-                ? RenderTypes.entityTranslucent(cache.renderTexture())
-                : RenderTypes.entityCutout(cache.renderTexture());
+        boolean translucent = this.renderTranslucent.getBoolean();
+        List<QuadBatch> batches = cache.model().batches();
+        RenderType[] renderTypes = new RenderType[batches.size()];
+        for (int i = 0; i < renderTypes.length; i++) {
+            Identifier texture = cache.textureOf(batches.get(i));
+            renderTypes[i] = translucent ? RenderTypes.entityTranslucent(texture) : RenderTypes.entityCutout(texture);
+        }
 
-        QuadCollection quads = cache.model().quads();
         float red = r;
         float green = g;
         float blue = b;
         float alpha = a;
-        JsonModelGuiDraw.submit(graphics, this.getAbsoluteX(), this.getAbsoluteY(), width, height, () -> this.drawModel(pose, renderType, quads, red, green, blue, alpha));
+        JsonModelGuiDraw.submit(graphics, this.getAbsoluteX(), this.getAbsoluteY(), width, height, () -> this.drawModel(pose, batches, renderTypes, red, green, blue, alpha));
 
         RenderingUtils.resetShaderColor(graphics);
 
@@ -211,11 +216,16 @@ public class JsonModelElement extends AbstractElement {
 
     /**
      * Draws the model to the main render target. Gets called while the GUI draws, see {@link JsonModelGuiDraw}.
+     *
+     * @param renderTypes The render type of each batch, in the order of the batches.
      */
-    private void drawModel(@NotNull PoseStack pose, @NotNull RenderType renderType, @NotNull QuadCollection quads, float red, float green, float blue, float alpha) {
+    private void drawModel(@NotNull PoseStack pose, @NotNull List<QuadBatch> batches, @NotNull RenderType[] renderTypes, float red, float green, float blue, float alpha) {
         this.applyLightSettings();
         SubmitNodeStorage submitNodeStorage = new SubmitNodeStorage();
-        submitNodeStorage.submitCustomGeometry(pose, renderType, (modelPose, consumer) -> renderModelQuads(quads, modelPose, consumer, red, green, blue, alpha));
+        for (int i = 0; i < renderTypes.length; i++) {
+            List<BakedQuad> quads = batches.get(i).quads();
+            submitNodeStorage.submitCustomGeometry(pose, renderTypes[i], (modelPose, consumer) -> renderModelQuads(quads, modelPose, consumer, red, green, blue, alpha));
+        }
         Minecraft.getInstance().gameRenderer.featureRenderDispatcher().renderAllFeatures(submitNodeStorage);
     }
 
@@ -281,19 +291,13 @@ public class JsonModelElement extends AbstractElement {
         poseStack.scale(transform.scale().x(), transform.scale().y(), transform.scale().z());
     }
 
-    private static void renderModelQuads(@NotNull QuadCollection quads, @NotNull PoseStack.Pose pose, @NotNull VertexConsumer consumer, float r, float g, float b, float a) {
+    private static void renderModelQuads(@NotNull List<BakedQuad> quads, @NotNull PoseStack.Pose pose, @NotNull VertexConsumer consumer, float r, float g, float b, float a) {
         QuadInstance instance = new QuadInstance();
         instance.setColor(ARGB.colorFromFloat(a, r, g, b));
         instance.setLightCoords(LightCoordsUtil.FULL_BRIGHT);
         instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
 
-        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
-            List<BakedQuad> directionQuads = quads.getQuads(direction);
-            for (BakedQuad quad : directionQuads) {
-                consumer.putBakedQuad(pose, quad, instance);
-            }
-        }
-        for (BakedQuad quad : quads.getQuads(null)) {
+        for (BakedQuad quad : quads) {
             consumer.putBakedQuad(pose, quad, instance);
         }
     }
@@ -387,7 +391,7 @@ public class JsonModelElement extends AbstractElement {
             // The texture got a new location while it stayed the same resource; the baked full-texture UVs remain valid.
             this.lastOverrideTextureLocation = overrideTextureLocation;
             JsonModelCache cache = this.modelCache.current();
-            if (cache != null && overrideTextureReady) cache.updateRenderTexture(overrideTextureLocation);
+            if (cache != null && overrideTextureReady) cache.updateOverrideTexture(overrideTextureLocation);
         }
         if (newModelResourceReadFailure) LOGGER.error("[FANCYMENU] Failed to inspect JSON model source '{}'; the element will retry when the resource becomes readable", modelKey, modelResourceReadFailure);
         if (newOverrideTextureReadFailure) LOGGER.error("[FANCYMENU] Failed to inspect JSON model override texture '{}'; the element will retry when the resource becomes readable", textureKey, overrideTextureReadFailure);
@@ -432,8 +436,7 @@ public class JsonModelElement extends AbstractElement {
             }
 
             BakedJsonModel bakedModel = this.bakeBlockModel(resolution.chain(), overrideTexture, modelSource);
-            Identifier renderTexture = overrideTexture != null ? overrideTexture.renderLocation() : TextureAtlas.LOCATION_BLOCKS;
-            JsonModelCache candidate = new JsonModelCache(bakedModel, renderTexture, overrideSprite);
+            JsonModelCache candidate = new JsonModelCache(bakedModel, (overrideTexture != null) ? overrideTexture.renderLocation() : null, overrideSprite);
             if (overrideSprite != null) resources.replaceOwnership(overrideSprite, candidate);
             else resources.own(candidate);
             this.modelCache.publish(buildToken, resources.transfer(candidate));
@@ -479,12 +482,36 @@ public class JsonModelElement extends AbstractElement {
         ModelBaker baker = createModelBaker(spriteGetter);
         QuadCollection quads = geometry.bake(textureSlots, baker, BlockModelRotation.IDENTITY, debugName);
 
-        return new BakedJsonModel(quads, findTopTransforms(chain));
+        return new BakedJsonModel(batchQuadsByAtlas(quads), findTopTransforms(chain));
+    }
+
+    /**
+     * Groups the quads of a model by the atlas of their sprite. Block textures are on the blocks atlas and item textures on the items atlas,
+     * and every atlas needs its own render type, so a model that uses textures of both atlases draws one batch per atlas.
+     */
+    @NotNull
+    private static List<QuadBatch> batchQuadsByAtlas(@NotNull QuadCollection quads) {
+        Map<Identifier, List<BakedQuad>> quadsByAtlas = new LinkedHashMap<>();
+        for (BakedQuad quad : quads.getAll()) {
+            quadsByAtlas.computeIfAbsent(quad.materialInfo().sprite().atlasLocation(), atlas -> new ArrayList<>()).add(quad);
+        }
+        List<QuadBatch> batches = new ArrayList<>(quadsByAtlas.size());
+        quadsByAtlas.forEach((atlas, atlasQuads) -> batches.add(new QuadBatch(atlas, List.copyOf(atlasQuads))));
+        return List.copyOf(batches);
     }
 
     @NotNull
     private ModelParentChainResolver.Resolution<Identifier, UnbakedModel> collectModelChain(@NotNull CuboidModel model) {
-        return PARENT_CHAIN_RESOLVER.resolve(model, UnbakedModel::parent, this::resolveParentForChain, parent -> parent.getPath().startsWith("builtin/"));
+        return PARENT_CHAIN_RESOLVER.resolve(model, UnbakedModel::parent, this::resolveParentForChain, JsonModelElement::isTerminalParent);
+    }
+
+    /**
+     * Built-in parents like {@code builtin/entity} have no model file, so the parent chain of a model ends before them.<br>
+     * {@code builtin/generated} is the exception: it stands for the {@link ItemModelGenerator}, which makes the geometry of flat item models
+     * out of their layer textures. Without it, flat item models have no geometry and show nothing.
+     */
+    static boolean isTerminalParent(@NotNull Identifier parent) {
+        return parent.getPath().startsWith("builtin/") && !ItemModelGenerator.GENERATED_ITEM_MODEL_ID.equals(parent);
     }
 
     @Nullable
@@ -628,7 +655,13 @@ public class JsonModelElement extends AbstractElement {
         };
     }
 
-    private record BakedJsonModel(@NotNull QuadCollection quads, @NotNull ItemTransforms transforms) {
+    private record BakedJsonModel(@NotNull List<QuadBatch> batches, @NotNull ItemTransforms transforms) {
+    }
+
+    /**
+     * Quads of a model whose sprites are on the same atlas, so they draw with the same texture.
+     */
+    private record QuadBatch(@NotNull Identifier atlas, @NotNull List<BakedQuad> quads) {
     }
 
     private record TextureData(@NotNull Identifier renderLocation, @NotNull ModelTextureSprite sprite) {
@@ -640,14 +673,16 @@ public class JsonModelElement extends AbstractElement {
     private static final class JsonModelCache implements AutoCloseable {
 
         private final BakedJsonModel model;
-        private volatile Identifier renderTexture;
+        /** What the model draws with if it has an override texture. Animated textures change it while the model stays the same. */
+        @Nullable
+        private volatile Identifier overrideTexture;
         @Nullable
         private final ModelTextureSprite overrideSprite;
         private final AtomicBoolean closed = new AtomicBoolean();
 
-        private JsonModelCache(@NotNull BakedJsonModel model, @NotNull Identifier renderTexture, @Nullable ModelTextureSprite overrideSprite) {
+        private JsonModelCache(@NotNull BakedJsonModel model, @Nullable Identifier overrideTexture, @Nullable ModelTextureSprite overrideSprite) {
             this.model = Objects.requireNonNull(model);
-            this.renderTexture = Objects.requireNonNull(renderTexture);
+            this.overrideTexture = overrideTexture;
             this.overrideSprite = overrideSprite;
         }
 
@@ -656,13 +691,17 @@ public class JsonModelElement extends AbstractElement {
             return this.model;
         }
 
+        /**
+         * The texture a batch of the model draws with: the override texture if the model has one, otherwise the atlas of the batch.
+         */
         @NotNull
-        private Identifier renderTexture() {
-            return this.renderTexture;
+        private Identifier textureOf(@NotNull QuadBatch batch) {
+            Identifier override = this.overrideTexture;
+            return (override != null) ? override : batch.atlas();
         }
 
-        private void updateRenderTexture(@NotNull Identifier renderTexture) {
-            this.renderTexture = Objects.requireNonNull(renderTexture);
+        private void updateOverrideTexture(@NotNull Identifier overrideTexture) {
+            this.overrideTexture = Objects.requireNonNull(overrideTexture);
         }
 
         @Override
