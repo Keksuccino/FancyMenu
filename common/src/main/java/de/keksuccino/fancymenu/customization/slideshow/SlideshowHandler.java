@@ -29,17 +29,22 @@ public class SlideshowHandler {
 	}
 	
 	public static void updateSlideshows() {
+		updateSlideshows(SLIDESHOW_DIR);
+	}
+
+	/**
+	 * Replaces all loaded slideshows with the slideshow folders found in the given folder.
+	 * Outside of tests, always load from {@link SlideshowHandler#SLIDESHOW_DIR} via {@link SlideshowHandler#updateSlideshows()}.
+	 */
+	static void updateSlideshows(@NotNull File slideshowsDir) {
 		SLIDESHOWS.clear();
-		File[] files = SLIDESHOW_DIR.listFiles();
+		File[] files = slideshowsDir.listFiles();
 		if (files == null) return;
 		for (File slideshow : files) {
 			if (slideshow.isDirectory()) {
-				File propertiesFile = new File(slideshow.getPath() + "/properties.txt");
-				if (!propertiesFile.exists()) {
-					new File(slideshow.getPath() + "/properties.txt.txt");
-				}
+				File propertiesFile = ExternalTextureSlideshowRenderer.findPropertiesFile(slideshow.getPath());
 				File imageDir = new File(slideshow.getPath() + "/images");
-				if (propertiesFile.exists() && imageDir.exists()) {
+				if (propertiesFile.isFile() && imageDir.exists()) {
 					ExternalTextureSlideshowRenderer render = new ExternalTextureSlideshowRenderer(slideshow.getPath());
 					String name = render.getName();
 					if (name != null) {
@@ -49,7 +54,7 @@ public class SlideshowHandler {
 						LOGGER.error(buildErrorMessage(slideshow, false, false, false) + " (name is empty/NULL)");
 					}
 				} else {
-					LOGGER.error(buildErrorMessage(slideshow, true, propertiesFile.exists(), imageDir.exists()));
+					LOGGER.error(buildErrorMessage(slideshow, true, propertiesFile.isFile(), imageDir.exists()));
 				}
 			} else {
 				LOGGER.error(buildErrorMessage(slideshow, false, false, false) + " (not a directory)");
