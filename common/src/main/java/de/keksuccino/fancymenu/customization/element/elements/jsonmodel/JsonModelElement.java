@@ -5,6 +5,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Matrix3f;
+import com.mojang.math.Matrix4f;
 import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
@@ -28,6 +30,7 @@ import net.minecraft.client.renderer.block.model.BlockElementFace;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.FaceBakery;
 import net.minecraft.client.renderer.block.model.ItemModelGenerator;
+import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -153,21 +156,8 @@ public class JsonModelElement extends AbstractElement {
 
         PoseStack pose = graphics.pose();
         pose.pushPose();
-        pose.translate(centerX, centerY, 200.0F);
-        pose.translate(this.modelOffsetX.getFloat(), this.modelOffsetY.getFloat(), this.modelOffsetZ.getFloat());
-        pose.scale(scale, scale, scale);
-
-        if (this.useModelDisplayTransform.getBoolean()) {
-            cache.model().getTransforms().getTransform(ItemTransforms.TransformType.GUI).apply(false, pose);
-        }
-
-        pose.mulPose(Quaternion.fromXYZ(
-                (float) Math.toRadians(this.modelRotationX.getFloat()),
-                (float) Math.toRadians(this.modelRotationY.getFloat()),
-                (float) Math.toRadians(this.modelRotationZ.getFloat())
-        ));
-
-        pose.translate(-0.5F, -0.5F, -0.5F);
+        ItemTransform displayTransform = this.useModelDisplayTransform.getBoolean() ? cache.model().getTransforms().getTransform(ItemTransforms.TransformType.GUI) : null;
+        applyModelPose(pose, centerX, centerY, scale, this.modelOffsetX.getFloat(), this.modelOffsetY.getFloat(), this.modelOffsetZ.getFloat(), displayTransform, this.modelRotationX.getFloat(), this.modelRotationY.getFloat(), this.modelRotationZ.getFloat());
 
         this.applyLightSettings();
 
@@ -220,6 +210,35 @@ public class JsonModelElement extends AbstractElement {
         light0.normalize();
         light1.normalize();
         RenderSystem.setShaderLights(light0, light1);
+    }
+
+    /**
+     * Puts a model into the GUI, centered at the given point, with one block of the model being {@code scale} GUI pixels big.<br>
+     * Y of models points up, but Y of the GUI points down, so the pose flips Y like vanilla does for items in the GUI.
+     * Without the flip, models show upside down.
+     *
+     * @param displayTransform The GUI display transform of the model, or {@code null} to not use it.
+     */
+    static void applyModelPose(@NotNull PoseStack pose, float centerX, float centerY, float scale, float offsetX, float offsetY, float offsetZ, @Nullable ItemTransform displayTransform, float rotationX, float rotationY, float rotationZ) {
+        pose.translate(centerX, centerY, 200.0F);
+        pose.translate(offsetX, offsetY, offsetZ);
+        pose.scale(scale, scale, scale);
+        // PoseStack#scale breaks the normal matrix when only some axes get a negative scale, so the flip goes into both matrices directly
+        PoseStack.Pose last = pose.last();
+        last.pose().multiply(Matrix4f.createScaleMatrix(1.0F, -1.0F, 1.0F));
+        last.normal().mul(Matrix3f.createScaleMatrix(1.0F, -1.0F, 1.0F));
+
+        if (displayTransform != null) {
+            displayTransform.apply(false, pose);
+        }
+
+        pose.mulPose(Quaternion.fromXYZ(
+                (float) Math.toRadians(rotationX),
+                (float) Math.toRadians(rotationY),
+                (float) Math.toRadians(rotationZ)
+        ));
+
+        pose.translate(-0.5F, -0.5F, -0.5F);
     }
 
     private void renderModelQuads(@NotNull BakedModel model, @NotNull PoseStack poseStack, @NotNull VertexConsumer consumer, float r, float g, float b, float a) {
