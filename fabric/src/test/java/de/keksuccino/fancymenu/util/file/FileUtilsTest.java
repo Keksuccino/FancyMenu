@@ -93,6 +93,27 @@ class FileUtilsTest {
         assertAll(() -> assertEquals("simulated close failure", exception.getMessage()), () -> assertNull(publishedLines.get()), () -> assertTrue(stream.closeAttempted));
     }
 
+    @Test
+    void atomicWriteCreatesMissingParentAndReplacesOldContentWithoutLeavingTemporaryFile() throws Exception {
+        Path target = this.temporaryDirectory.resolve("nested").resolve("settings.txt");
+
+        FileUtils.writeTextToFileAtomically(target.toFile(), "first");
+        FileUtils.writeTextToFileAtomically(target.toFile(), "Grüße\nsecond");
+
+        assertAll(() -> assertEquals("Grüße\nsecond", Files.readString(target, StandardCharsets.UTF_8)), () -> assertFalse(Files.exists(target.resolveSibling("settings.txt.tmp"))));
+    }
+
+    @Test
+    void failedAtomicWriteKeepsOldContent() throws Exception {
+        Path target = this.temporaryDirectory.resolve("settings.txt");
+        Files.writeString(target, "old", StandardCharsets.UTF_8);
+        // A non-empty directory in place of the temporary file makes writing the new text fail
+        Files.createDirectories(target.resolveSibling("settings.txt.tmp").resolve("blocker"));
+
+        assertThrows(IOException.class, () -> FileUtils.writeTextToFileAtomically(target.toFile(), "new"));
+        assertEquals("old", Files.readString(target, StandardCharsets.UTF_8));
+    }
+
     private static final class TrackingInputStream extends ByteArrayInputStream {
 
         private boolean closed;
