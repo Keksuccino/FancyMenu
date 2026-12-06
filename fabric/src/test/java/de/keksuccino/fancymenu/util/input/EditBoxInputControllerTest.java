@@ -19,8 +19,8 @@ class EditBoxInputControllerTest {
             "261,DELETE_WORD_FORWARD,DELETE_CHARACTER_FORWARD"
     })
     void deletionUsesTheSemanticShortcutForWholeWords(int keyCode, EditBoxInputController.Action wordAction, EditBoxInputController.Action characterAction) {
-        assertEquals(wordAction, EditBoxInputController.resolve(keyCode, SHORTCUT_MODIFIER));
-        assertEquals(characterAction, EditBoxInputController.resolve(keyCode, NON_SHORTCUT_MODIFIER));
+        assertEquals(wordAction, EditBoxInputController.resolve(keyCode, 0, SHORTCUT_MODIFIER));
+        assertEquals(characterAction, EditBoxInputController.resolve(keyCode, 0, NON_SHORTCUT_MODIFIER));
     }
 
     @ParameterizedTest
@@ -29,8 +29,8 @@ class EditBoxInputControllerTest {
             "262,MOVE_WORD_RIGHT,MOVE_CHARACTER_RIGHT"
     })
     void horizontalMovementUsesTheSemanticShortcutForWords(int keyCode, EditBoxInputController.Action wordAction, EditBoxInputController.Action characterAction) {
-        assertEquals(wordAction, EditBoxInputController.resolve(keyCode, SHORTCUT_MODIFIER | GLFW.GLFW_MOD_SHIFT));
-        assertEquals(characterAction, EditBoxInputController.resolve(keyCode, NON_SHORTCUT_MODIFIER | GLFW.GLFW_MOD_SHIFT));
+        assertEquals(wordAction, EditBoxInputController.resolve(keyCode, 0, SHORTCUT_MODIFIER | GLFW.GLFW_MOD_SHIFT));
+        assertEquals(characterAction, EditBoxInputController.resolve(keyCode, 0, NON_SHORTCUT_MODIFIER | GLFW.GLFW_MOD_SHIFT));
     }
 
     @ParameterizedTest
@@ -39,7 +39,7 @@ class EditBoxInputControllerTest {
             "269,MOVE_END"
     })
     void resolvesHomeAndEnd(int keyCode, EditBoxInputController.Action action) {
-        assertEquals(action, EditBoxInputController.resolve(keyCode, GLFW.GLFW_MOD_SHIFT));
+        assertEquals(action, EditBoxInputController.resolve(keyCode, 0, GLFW.GLFW_MOD_SHIFT));
     }
 
     @ParameterizedTest
@@ -50,15 +50,15 @@ class EditBoxInputControllerTest {
             "88,CUT"
     })
     void resolvesStrictClipboardAndSelectionShortcuts(int keyCode, EditBoxInputController.Action action) {
-        assertEquals(action, EditBoxInputController.resolve(keyCode, SHORTCUT_MODIFIER));
-        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(keyCode, SHORTCUT_MODIFIER | GLFW.GLFW_MOD_SHIFT));
-        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(keyCode, SHORTCUT_MODIFIER | GLFW.GLFW_MOD_ALT));
-        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(keyCode, NON_SHORTCUT_MODIFIER));
+        assertEquals(action, EditBoxInputController.resolve(keyCode, 0, SHORTCUT_MODIFIER));
+        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(keyCode, 0, SHORTCUT_MODIFIER | GLFW.GLFW_MOD_SHIFT));
+        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(keyCode, 0, SHORTCUT_MODIFIER | GLFW.GLFW_MOD_ALT));
+        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(keyCode, 0, NON_SHORTCUT_MODIFIER));
     }
 
     @Test
     void ignoresUnrelatedKeys() {
-        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(GLFW.GLFW_KEY_F, SHORTCUT_MODIFIER));
+        assertEquals(EditBoxInputController.Action.NONE, EditBoxInputController.resolve(GLFW.GLFW_KEY_F, 0, SHORTCUT_MODIFIER));
     }
 
 }

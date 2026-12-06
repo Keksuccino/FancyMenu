@@ -1540,8 +1540,8 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 			if (e.keyPressed(keycode, scancode, modifiers)) return true;
 		}
 
-		String key = GLFW.glfwGetKeyName(keycode, scancode);
-		if (key == null) key = "";
+		int shortcutKey = InputUtils.getShortcutKey(keycode, scancode);
+		boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
 
 		//ARROW LEFT
 		if (keycode == InputConstants.KEY_LEFT) {
@@ -1568,44 +1568,44 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 		}
 
 		// GUI shortcut modifier + A
-		if (key.equals("a") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_A) && onlyShortcutModifierDown) {
 			this.selectAllElements();
 		}
 
 		// GUI shortcut modifier + C
-		if (key.equals("c") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_C) && onlyShortcutModifierDown) {
 			this.copyElementsToClipboard(this.getSelectedElements().toArray(new AbstractEditorElement<?, ?>[0]));
 			return true;
 		}
 
 		// GUI shortcut modifier + V
-		if (key.equals("v") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_V) && onlyShortcutModifierDown) {
 			this.pasteElementsFromClipboard();
 			return true;
 		}
 
 		// GUI shortcut modifier + S
-		if (key.equals("s") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_S) && onlyShortcutModifierDown) {
 			this.saveLayout();
 			return true;
 		}
 
 		// GUI shortcut modifier + Z
-		if (key.equals("z") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_Z) && onlyShortcutModifierDown) {
 			this.history.stepBack();
             this.resize(Minecraft.getInstance(), this.width, this.height);
 			return true;
 		}
 
 		// GUI shortcut modifier + Y
-		if (key.equals("y") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_Y) && onlyShortcutModifierDown) {
 			this.history.stepForward();
             this.resize(Minecraft.getInstance(), this.width, this.height);
 			return true;
 		}
 
 		// GUI shortcut modifier + G
-		if (key.equals("g") && InputUtils.isGuiShortcutModifierDown(modifiers)) {
+		if ((shortcutKey == GLFW.GLFW_KEY_G) && onlyShortcutModifierDown) {
 			try {
 				FancyMenu.getOptions().showLayoutEditorGrid.setValue(!FancyMenu.getOptions().showLayoutEditorGrid.getValue());
 			} catch (Exception ex) {

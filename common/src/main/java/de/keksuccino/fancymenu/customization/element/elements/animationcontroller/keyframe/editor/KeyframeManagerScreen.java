@@ -31,7 +31,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -41,10 +40,11 @@ public class KeyframeManagerScreen extends Screen {
     protected static final int KEY_MOVE_KEYFRAME_LEFT = InputConstants.KEY_LEFT;
     protected static final int KEY_MOVE_KEYFRAME_RIGHT = InputConstants.KEY_RIGHT;
     protected static final int KEY_DELETE_KEYFRAME = InputConstants.KEY_DELETE;
-    protected static final int KEY_ADD_KEYFRAME = InputConstants.KEY_K;
-    protected static final int KEY_TOGGLE_RECORDING = InputConstants.KEY_R;
-    protected static final int KEY_TOGGLE_PAUSE_RECORDING = InputConstants.KEY_T;
-    protected static final int KEY_TOGGLE_PLAYING = InputConstants.KEY_P;
+    // The letter keys get compared with the shortcut key of the pressed key, so they follow the keyboard layout
+    protected static final int KEY_ADD_KEYFRAME = GLFW.GLFW_KEY_K;
+    protected static final int KEY_TOGGLE_RECORDING = GLFW.GLFW_KEY_R;
+    protected static final int KEY_TOGGLE_PAUSE_RECORDING = GLFW.GLFW_KEY_T;
+    protected static final int KEY_TOGGLE_PLAYING = GLFW.GLFW_KEY_P;
 
     protected static final int KEYFRAME_LINE_WIDTH = 2;
     protected static final int KEYFRAME_DRAG_CRUMPLE_ZONE = 3;
@@ -492,15 +492,14 @@ public class KeyframeManagerScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 
-        String key = GLFW.glfwGetKeyName(keyCode, scanCode);
-        if (key == null) key = "";
-        key = key.toLowerCase(Locale.ROOT);
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
 
-        if (InputUtils.isGuiShortcutModifierDown(modifiers)) {
-            if ("z".equals(key)) {
+        if (onlyShortcutModifierDown) {
+            if (shortcutKey == GLFW.GLFW_KEY_Z) {
                 undo();
                 return true;
-            } else if ("y".equals(key)) {
+            } else if (shortcutKey == GLFW.GLFW_KEY_Y) {
                 redo();
                 return true;
             }
@@ -538,7 +537,7 @@ public class KeyframeManagerScreen extends Screen {
         }
 
         if (!this.isRecording || this.isRecordingPaused) {
-            if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keyCode == InputConstants.KEY_A)) {
+            if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_A)) {
                 this.editorState.selectAll();
                 this.refreshSelectionPresentation();
                 return true;
@@ -602,22 +601,22 @@ public class KeyframeManagerScreen extends Screen {
             }
         }
 
-        if (keyCode == KEY_ADD_KEYFRAME) {
+        if (shortcutKey == KEY_ADD_KEYFRAME) {
             this.addKeyframeAtProgress();
             return true;
         }
 
-        if (keyCode == KEY_TOGGLE_PLAYING) {
+        if (shortcutKey == KEY_TOGGLE_PLAYING) {
             this.togglePlayback();
             return true;
         }
 
-        if (keyCode == KEY_TOGGLE_RECORDING) {
+        if (shortcutKey == KEY_TOGGLE_RECORDING) {
             this.toggleRecording();
             return true;
         }
 
-        if (keyCode == KEY_TOGGLE_PAUSE_RECORDING) {
+        if (shortcutKey == KEY_TOGGLE_PAUSE_RECORDING) {
             this.togglePauseRecording(true);
             return true;
         }

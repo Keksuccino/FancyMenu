@@ -1811,8 +1811,11 @@ public class TextEditorWindowBody extends PiPWindowBody {
             if (this.goToLineField.keyPressed(keycode, scancode, modifiers)) return true;
         }
 
+        int shortcutKey = InputUtils.getShortcutKey(keycode, scancode);
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
+
         // GUI shortcut modifier + G | GO TO LINE
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keycode == GLFW.GLFW_KEY_G)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_G)) {
             this.isGoToLineOpen = !this.isGoToLineOpen;
             if (this.isGoToLineOpen) {
                 this.goToLineField.setValue("");
@@ -1827,8 +1830,8 @@ public class TextEditorWindowBody extends PiPWindowBody {
         }
 
         //GUI shortcut modifier + B, I, U, L, E or R | MARKDOWN FORMATTING
-        if (this.markdownShortcutsEnabled && InputUtils.isOnlyGuiShortcutModifierDown(modifiers)) {
-            TextEditorMarkdownFormatting.Shortcut shortcut = TextEditorMarkdownFormatting.Shortcut.byKeyName(InputUtils.getKeyName(keycode, scancode));
+        if (this.markdownShortcutsEnabled && onlyShortcutModifierDown) {
+            TextEditorMarkdownFormatting.Shortcut shortcut = TextEditorMarkdownFormatting.Shortcut.byKey(shortcutKey);
             if (shortcut != null) {
                 this.applyMarkdownShortcut(shortcut);
                 return true;
@@ -1845,21 +1848,18 @@ public class TextEditorWindowBody extends PiPWindowBody {
             l.keyPressed(keycode, scancode, modifiers);
         }
 
-        String key = GLFW.glfwGetKeyName(keycode, scancode);
-        if (key == null) key = "";
-
         // GUI shortcut modifier + Z | STEP BACK
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (key.equals("z"))) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_Z)) {
             this.history.stepBack();
             return true;
         }
         // GUI shortcut modifier + Y | STEP FORWARD
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (key.equals("y"))) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_Y)) {
             this.history.stepForward();
             return true;
         }
         // GUI shortcut modifier + S | DONE
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keycode == GLFW.GLFW_KEY_S)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_S)) {
             this.triggerDoneAction();
             return true;
         }
@@ -1965,18 +1965,18 @@ public class TextEditorWindowBody extends PiPWindowBody {
             return true;
         }
         // GUI shortcut modifier + C
-        if (InputUtils.isCopy(keycode, modifiers)) {
+        if (InputUtils.isCopy(keycode, scancode, modifiers)) {
             Minecraft.getInstance().keyboardHandler.setClipboard(this.getHighlightedText());
             return true;
         }
         // GUI shortcut modifier + V
-        if (InputUtils.isPaste(keycode, modifiers)) {
+        if (InputUtils.isPaste(keycode, scancode, modifiers)) {
             this.history.saveSnapshot();
             this.pasteText(Minecraft.getInstance().keyboardHandler.getClipboard());
             return true;
         }
         // GUI shortcut modifier + A
-        if (InputUtils.isSelectAll(keycode, modifiers)) {
+        if (InputUtils.isSelectAll(keycode, scancode, modifiers)) {
             for (TextEditorLine t : new ArrayList<>(this.textFieldLines)) {
                 t.setHighlightPos(0);
                 t.setCursorPosition(t.getValue().length());
@@ -1987,7 +1987,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
             return true;
         }
         // GUI shortcut modifier + X
-        if (InputUtils.isCut(keycode, modifiers)) {
+        if (InputUtils.isCut(keycode, scancode, modifiers)) {
             this.history.saveSnapshot();
             Minecraft.getInstance().keyboardHandler.setClipboard(this.cutHighlightedText());
             this.resetHighlighting();
@@ -2004,7 +2004,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
         }
 
         // GUI shortcut modifier + D | DUPLICATE LINE
-        if (InputUtils.isGuiShortcutModifierDown(modifiers) && (keycode == GLFW.GLFW_KEY_D)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_D)) {
             if (this.isLineFocused()) {
                 this.history.saveSnapshot();
                 int index = this.getFocusedLineIndex();

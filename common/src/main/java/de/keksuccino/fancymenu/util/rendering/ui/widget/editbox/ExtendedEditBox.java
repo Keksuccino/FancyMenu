@@ -623,7 +623,7 @@ public class ExtendedEditBox extends EditBox implements UniqueWidget, Navigatabl
         if (!this.canConsumeUserInput) return false;
         if (!this.isActive() || !this.isFocused()) return false;
 
-        EditBoxInputController.Action action = EditBoxInputController.resolve(keycode, modifiers);
+        EditBoxInputController.Action action = EditBoxInputController.resolve(keycode, scancode, modifiers);
         boolean shiftDown = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
         int cursorPos = this.getCursorPosition();
         int highlightPos = this.getHighlightPosition();

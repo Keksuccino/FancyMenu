@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinEditBox;
 import de.keksuccino.fancymenu.util.input.EditBoxInputController;
+import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.konkrete.gui.content.AdvancedTextField;
@@ -238,7 +239,7 @@ public class TextEditorLine extends AdvancedTextField {
     public boolean keyPressed(int keycode, int i1, int i2) {
         boolean shiftDown = (i2 & GLFW.GLFW_MOD_SHIFT) != 0;
         //Handled by the editor
-        if ((keycode == GLFW.GLFW_KEY_C) || (keycode == GLFW.GLFW_KEY_V) || (keycode == GLFW.GLFW_KEY_A) || (keycode == GLFW.GLFW_KEY_X)) {
+        if (InputUtils.isCopy(keycode, i1, i2) || InputUtils.isPaste(keycode, i1, i2) || InputUtils.isSelectAll(keycode, i1, i2) || InputUtils.isCut(keycode, i1, i2)) {
             return false;
         }
         //Text deletion is handled by the editor
@@ -288,7 +289,7 @@ public class TextEditorLine extends AdvancedTextField {
                 return true;
             }
         }
-        return switch (EditBoxInputController.resolve(keycode, i2)) {
+        return switch (EditBoxInputController.resolve(keycode, i1, i2)) {
             case DELETE_CHARACTER_FORWARD -> {
                 if (this.isEditable()) this.deleteText(1, false);
                 yield true;

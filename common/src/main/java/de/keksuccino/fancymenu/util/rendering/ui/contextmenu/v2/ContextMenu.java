@@ -38,6 +38,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -1781,7 +1782,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
                 return true;
             }
         }
-        if (targetMenu.isSearchShortcut(keyCode, modifiers)) {
+        if (targetMenu.isSearchShortcut(keyCode, scanCode, modifiers)) {
             if (!root.arrowNavigationActive && hoverMenu != null) {
                 root.cachedSearchMenu = hoverMenu;
             }
@@ -2001,8 +2002,8 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         return false;
     }
 
-    protected boolean isSearchShortcut(int keyCode, int modifiers) {
-        return keyCode == InputConstants.KEY_F && InputUtils.isGuiShortcutModifierDown(modifiers);
+    protected boolean isSearchShortcut(int keyCode, int scanCode, int modifiers) {
+        return InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (InputUtils.getShortcutKey(keyCode, scanCode) == GLFW.GLFW_KEY_F);
     }
 
     protected void clearCachedSearchMenuIfClosed() {

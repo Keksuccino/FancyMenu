@@ -7,7 +7,7 @@ public final class EditBoxInputController {
     private EditBoxInputController() {
     }
 
-    public static Action resolve(int keyCode, int modifiers) {
+    public static Action resolve(int keyCode, int scanCode, int modifiers) {
         boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown(modifiers);
         return switch (keyCode) {
             case GLFW.GLFW_KEY_BACKSPACE -> shortcutModifierDown ? Action.DELETE_WORD_BACKWARD : Action.DELETE_CHARACTER_BACKWARD;
@@ -16,15 +16,15 @@ public final class EditBoxInputController {
             case GLFW.GLFW_KEY_RIGHT -> shortcutModifierDown ? Action.MOVE_WORD_RIGHT : Action.MOVE_CHARACTER_RIGHT;
             case GLFW.GLFW_KEY_HOME -> Action.MOVE_START;
             case GLFW.GLFW_KEY_END -> Action.MOVE_END;
-            default -> resolveEditShortcut(keyCode, modifiers);
+            default -> resolveEditShortcut(keyCode, scanCode, modifiers);
         };
     }
 
-    private static Action resolveEditShortcut(int keyCode, int modifiers) {
-        if (InputUtils.isSelectAll(keyCode, modifiers)) return Action.SELECT_ALL;
-        if (InputUtils.isCopy(keyCode, modifiers)) return Action.COPY;
-        if (InputUtils.isPaste(keyCode, modifiers)) return Action.PASTE;
-        if (InputUtils.isCut(keyCode, modifiers)) return Action.CUT;
+    private static Action resolveEditShortcut(int keyCode, int scanCode, int modifiers) {
+        if (InputUtils.isSelectAll(keyCode, scanCode, modifiers)) return Action.SELECT_ALL;
+        if (InputUtils.isCopy(keyCode, scanCode, modifiers)) return Action.COPY;
+        if (InputUtils.isPaste(keyCode, scanCode, modifiers)) return Action.PASTE;
+        if (InputUtils.isCut(keyCode, scanCode, modifiers)) return Action.CUT;
         return Action.NONE;
     }
 
