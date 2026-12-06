@@ -1,12 +1,14 @@
 package de.keksuccino.fancymenu.util.resource.resources.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.*;
 import java.util.Objects;
 import java.util.Optional;
 import de.keksuccino.fancymenu.util.CloseableUtils;
 import de.keksuccino.fancymenu.util.WebUtils;
 import de.keksuccino.fancymenu.util.file.ReleasableFileInputStream;
+import de.keksuccino.fancymenu.mixin.mixins.common.client.AccessorMixinAbstractTexture;
 import de.keksuccino.fancymenu.util.input.TextValidators;
 import de.keksuccino.fancymenu.util.lifecycle.ClientShutdownHandler;
 import de.keksuccino.fancymenu.util.rendering.AspectRatio;
@@ -17,7 +19,10 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.threading.FancyMenuThreads;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ReloadableTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import org.apache.logging.log4j.LogManager;
@@ -248,7 +253,10 @@ public class PngTexture implements ITexture {
     @Nullable
     public Identifier getResourceLocation() {
         if (this.closed) return FULLY_TRANSPARENT_TEXTURE;
-        if (this.resourceLocation != null) return this.resourceLocation;
+        if (this.resourceLocation != null) {
+            loadDeferredTexture(this.resourceLocation);
+            return this.resourceLocation;
+        }
         if (this.textureEntry.canRegister()) {
             try {
                 this.textureEntry.register(Identifier.fromNamespaceAndPath("fancymenu", "dynamic/simple_texture_" + System.nanoTime()));
@@ -257,6 +265,28 @@ public class PngTexture implements ITexture {
             }
         }
         return this.textureEntry.getIdentifier();
+    }
+
+    /**
+     * Minecraft registers some resource-pack textures, like the Minecraft logo of the title screen, through
+     * {@link net.minecraft.client.renderer.texture.TextureManager#registerForNextReload(Identifier)}, which gives them no GPU texture
+     * until the next resource reload loads them. Rendering one of them before that, like in the loading overlay of the first resource reload,
+     * makes Minecraft throw, so this loads such a texture right away. The pending reload loads it again later and replaces the GPU texture made here.
+     */
+    private static void loadDeferredTexture(@NotNull Identifier location) {
+        // GPU textures can only get made on the render thread
+        if (!RenderSystem.isOnRenderThread()) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        AbstractTexture texture = minecraft.getTextureManager().getTexture(location);
+        if (!(texture instanceof ReloadableTexture reloadable) || (((AccessorMixinAbstractTexture) texture).get_textureView_FancyMenu() != null)) return;
+        TextureContents contents;
+        try {
+            contents = reloadable.loadContents(minecraft.getResourceManager());
+        } catch (Exception ex) {
+            LOGGER.error("[FANCYMENU] Failed to load texture that waits for the next resource reload: " + location, ex);
+            contents = TextureContents.createMissing();
+        }
+        reloadable.apply(contents);
     }
 
     public int getWidth() {
