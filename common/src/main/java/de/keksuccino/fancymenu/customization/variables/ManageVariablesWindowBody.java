@@ -314,10 +314,11 @@ public class ManageVariablesWindowBody extends PiPWindowBody implements InitialW
 
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         boolean contextMenuActive = (this.rightClickContextMenu != null) && this.rightClickContextMenu.isOpen();
-        String keyName = this.getLetterKeyName(keyCode, scanCode);
+        int shortcutKey = InputUtils.getShortcutKey(keyCode, scanCode);
         boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown(modifiers);
         boolean shiftDown = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
         boolean altDown = (modifiers & GLFW.GLFW_MOD_ALT) != 0;
+        boolean onlyShortcutModifierDown = InputUtils.isOnlyGuiShortcutModifierDown(modifiers);
 
         if (!contextMenuActive && (keyCode == InputConstants.KEY_BACKSPACE)) {
             if (this.searchBar != null) {
@@ -329,33 +330,33 @@ public class ManageVariablesWindowBody extends PiPWindowBody implements InitialW
             }
         }
 
-        if (shortcutModifierDown && !shiftDown && !altDown && "s".equals(keyName)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_S)) {
             if ((this.doneButton != null) && this.doneButton.visible && this.doneButton.active) {
                 this.doneButton.onPress(new KeyEvent(keyCode, scanCode, modifiers));
                 return true;
             }
         }
 
-        if (shortcutModifierDown && "z".equals(keyName)) {
+        if (shortcutModifierDown && !altDown && (shortcutKey == GLFW.GLFW_KEY_Z)) {
             if (shiftDown ? this.redo() : this.undo()) {
                 return true;
             }
         }
 
-        if (shortcutModifierDown && "y".equals(keyName)) {
+        if (onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_Y)) {
             if (this.redo()) {
                 return true;
             }
         }
 
         boolean searchBarFocused = (this.searchBar != null) && this.searchBar.isFocused();
-        if (!contextMenuActive && !searchBarFocused && shortcutModifierDown && "c".equals(keyName)) {
+        if (!contextMenuActive && !searchBarFocused && onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_C)) {
             if (this.copySelectedVariableToClipboard()) {
                 return true;
             }
         }
 
-        if (!contextMenuActive && !searchBarFocused && shortcutModifierDown && "v".equals(keyName)) {
+        if (!contextMenuActive && !searchBarFocused && onlyShortcutModifierDown && (shortcutKey == GLFW.GLFW_KEY_V)) {
             if (this.pasteVariableFromClipboard()) {
                 return true;
             }
@@ -410,15 +411,6 @@ public class ManageVariablesWindowBody extends PiPWindowBody implements InitialW
             }
         }
         return super.charTyped(new CharacterEvent(codePoint));
-    }
-
-    @NotNull
-    protected String getLetterKeyName(int keyCode, int scanCode) {
-        String keyName = GLFW.glfwGetKeyName(keyCode, scanCode);
-        if (keyName == null) {
-            return "";
-        }
-        return keyName.toLowerCase(Locale.ROOT);
     }
 
     private void focusSearchBar() {

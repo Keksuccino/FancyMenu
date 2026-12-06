@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.util.rendering.text.markdown.MarkdownParser;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.MarkdownRenderer.MarkdownLineAlignment;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -344,21 +345,20 @@ public final class TextEditorMarkdownFormatting {
 
     public enum Shortcut {
 
-        BOLD("b"),
-        ITALIC("i"),
-        UNDERLINE("u"),
-        ALIGN_LEFT("l"),
-        ALIGN_CENTER("e"),
-        ALIGN_RIGHT("r");
+        BOLD(GLFW.GLFW_KEY_B),
+        ITALIC(GLFW.GLFW_KEY_I),
+        UNDERLINE(GLFW.GLFW_KEY_U),
+        ALIGN_LEFT(GLFW.GLFW_KEY_L),
+        ALIGN_CENTER(GLFW.GLFW_KEY_E),
+        ALIGN_RIGHT(GLFW.GLFW_KEY_R);
 
-        @NotNull
-        private final String keyName;
+        private final int key;
 
         /**
-         * @param keyName The name of the key that triggers the shortcut together with the GUI shortcut modifier, the way the key names of the input utilities are.
+         * @param key The key that triggers the shortcut together with the GUI shortcut modifier, as a shortcut key of the input utilities.
          */
-        Shortcut(@NotNull String keyName) {
-            this.keyName = keyName;
+        Shortcut(int key) {
+            this.key = key;
         }
 
         /**
@@ -369,10 +369,13 @@ public final class TextEditorMarkdownFormatting {
             return this.name().toLowerCase(Locale.ROOT);
         }
 
+        /**
+         * @param shortcutKey The pressed key as a shortcut key of the input utilities, so the shortcuts follow the keyboard layout.
+         */
         @Nullable
-        public static Shortcut byKeyName(@Nullable String keyName) {
+        public static Shortcut byKey(int shortcutKey) {
             for (Shortcut shortcut : values()) {
-                if (shortcut.keyName.equals(keyName)) return shortcut;
+                if (shortcut.key == shortcutKey) return shortcut;
             }
             return null;
         }
