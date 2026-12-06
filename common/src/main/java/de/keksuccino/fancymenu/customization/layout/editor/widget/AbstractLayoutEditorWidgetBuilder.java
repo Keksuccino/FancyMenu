@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.layout.editor.widget;
 
 import de.keksuccino.fancymenu.FancyMenu;
-import de.keksuccino.fancymenu.customization.layout.Layout;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.util.file.FileUtils;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
@@ -24,7 +23,6 @@ public abstract class AbstractLayoutEditorWidgetBuilder<T extends AbstractLayout
     private static final Logger LOGGER = LogManager.getLogger();
 
     public static final File WIDGET_SETTINGS_DIR = FileUtils.createDirectory(new File(FancyMenu.MOD_DIR, "/layout_editor/widgets"));
-    private static final LayoutEditorScreen DUMMY_LAYOUT_EDITOR = new LayoutEditorScreen(Layout.buildUniversal());
 
     private final String identifier;
 
@@ -44,67 +42,80 @@ public abstract class AbstractLayoutEditorWidgetBuilder<T extends AbstractLayout
 
     public abstract void applySettings(@NotNull LayoutEditorScreen editor, @NotNull WidgetSettings settings, @NotNull T applyTo);
 
-    @SuppressWarnings("all")
+    /**
+     * Builds the widget with its saved settings. When there are no saved settings yet, or they are unreadable, the widget gets built
+     * with its default settings instead, so it never goes missing in the editor. The next save then replaces the unreadable settings.
+     *
+     * @return the widget, or NULL if not even the default instance could get built
+     */
     @Nullable
-    public AbstractLayoutEditorWidget buildWithSettingsInternal(@NotNull LayoutEditorScreen editor) {
-
+    public T buildWithSettingsInternal(@NotNull LayoutEditorScreen editor) {
+        Objects.requireNonNull(editor);
+        WidgetSettings settings = this.readSettingsInternal();
+        if (settings != null) {
+            try {
+                T widget = Objects.requireNonNull(this.buildDefaultInstance(editor));
+                this.applySavedSettings(editor, settings, widget);
+                return widget;
+            } catch (Exception ex) {
+                LOGGER.error("[FANCYMENU] Failed to build layout editor widget with saved settings, so it uses its default settings: " + this.identifier, ex);
+            }
+        }
         try {
-
-            WidgetSettings settings = this.readSettingsInternal();
-            AbstractLayoutEditorWidget widget = this.buildDefaultInstance(Objects.requireNonNull(editor));
-            this.applySettings(editor, Objects.requireNonNull(settings), (T) Objects.requireNonNull(widget));
-
-            String offsetX = settings.getValue("offset_x");
-            if ((offsetX != null) && MathUtils.isFloat(offsetX)) {
-                widget.setUnscaledWidgetOffsetX(Float.parseFloat(offsetX), true);
-            }
-
-            String offsetY = settings.getValue("offset_y");
-            if ((offsetY != null) && MathUtils.isFloat(offsetY)) {
-                widget.setUnscaledWidgetOffsetY(Float.parseFloat(offsetY), true);
-            }
-
-            String innerWidth = settings.getValue("inner_width");
-            if ((innerWidth != null) && MathUtils.isFloat(innerWidth)) {
-                widget.setBodyWidth(Float.parseFloat(innerWidth));
-            }
-
-            String innerHeight = settings.getValue("inner_height");
-            if ((innerHeight != null) && MathUtils.isFloat(innerHeight)) {
-                widget.setBodyHeight(Float.parseFloat(innerHeight));
-            }
-
-            String snappingSide = settings.getValue("snapping_side");
-            if (snappingSide != null) {
-                AbstractLayoutEditorWidget.SnappingSide s = AbstractLayoutEditorWidget.SnappingSide.getByName(snappingSide);
-                if (s != null) widget.snappingSide = s;
-            }
-
-            String expanded = settings.getValue("expanded");
-            if (expanded != null) {
-                if (expanded.equals("true")) {
-                    widget.setExpanded(true);
-                } else if (expanded.equals("false")) {
-                    widget.setExpanded(false);
-                }
-            }
-
-            String visible = settings.getValue("visible");
-            if (visible != null) {
-                if (visible.equals("true")) {
-                    widget.setVisible(true);
-                } else if (visible.equals("false")) {
-                    widget.setVisible(false);
-                }
-            }
-
-            return widget;
-
+            return Objects.requireNonNull(this.buildDefaultInstance(editor));
         } catch (Exception ex) {
-            LOGGER.error("[FANCYMENU] Failed to build layout editor widget with saved settings: " + this.identifier, ex);
+            LOGGER.error("[FANCYMENU] Failed to build layout editor widget: " + this.identifier, ex);
+        }
+        return null;
+    }
+
+    private void applySavedSettings(@NotNull LayoutEditorScreen editor, @NotNull WidgetSettings settings, @NotNull T widget) {
+
+        this.applySettings(editor, settings, widget);
+
+        String offsetX = settings.getValue("offset_x");
+        if ((offsetX != null) && MathUtils.isFloat(offsetX)) {
+            widget.setUnscaledWidgetOffsetX(Float.parseFloat(offsetX), true);
         }
 
-        return null;
+        String offsetY = settings.getValue("offset_y");
+        if ((offsetY != null) && MathUtils.isFloat(offsetY)) {
+            widget.setUnscaledWidgetOffsetY(Float.parseFloat(offsetY), true);
+        }
+
+        String innerWidth = settings.getValue("inner_width");
+        if ((innerWidth != null) && MathUtils.isFloat(innerWidth)) {
+            widget.setBodyWidth(Float.parseFloat(innerWidth));
+        }
+
+        String innerHeight = settings.getValue("inner_height");
+        if ((innerHeight != null) && MathUtils.isFloat(innerHeight)) {
+            widget.setBodyHeight(Float.parseFloat(innerHeight));
+        }
+
+        String snappingSide = settings.getValue("snapping_side");
+        if (snappingSide != null) {
+            AbstractLayoutEditorWidget.SnappingSide s = AbstractLayoutEditorWidget.SnappingSide.getByName(snappingSide);
+            if (s != null) widget.snappingSide = s;
+        }
+
+        String expanded = settings.getValue("expanded");
+        if (expanded != null) {
+            if (expanded.equals("true")) {
+                widget.setExpanded(true);
+            } else if (expanded.equals("false")) {
+                widget.setExpanded(false);
+            }
+        }
+
+        String visible = settings.getValue("visible");
+        if (visible != null) {
+            if (visible.equals("true")) {
+                widget.setVisible(true);
+            } else if (visible.equals("false")) {
+                widget.setVisible(false);
+            }
+        }
 
     }
 
@@ -113,7 +124,7 @@ public abstract class AbstractLayoutEditorWidgetBuilder<T extends AbstractLayout
 
     public abstract void writeSettings(@NotNull WidgetSettings settings, @NotNull T widgetInstance);
 
-    @SuppressWarnings("all")
+    @SuppressWarnings("unchecked")
     public void writeSettingsInternal(@NotNull AbstractLayoutEditorWidget widgetInstance) {
         try {
 
@@ -131,20 +142,21 @@ public abstract class AbstractLayoutEditorWidgetBuilder<T extends AbstractLayout
             PropertyContainerSet set = new PropertyContainerSet("layout_editor_widget_settings");
             set.putContainer(settings);
 
-            PropertiesParser.serializeSetToFile(set, this.getSettingsFile().getAbsolutePath());
+            FileUtils.writeTextToFileAtomically(this.getSettingsFile(), PropertiesParser.serializeSetToFancyString(set));
 
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to write layout editor widget settings: " + this.identifier, ex);
         }
     }
 
+    /**
+     * @return the saved settings, or NULL if there are no saved settings yet or they are unreadable
+     */
     @Nullable
     public WidgetSettings readSettingsInternal() {
+        File savedSettingsFile = this.getSettingsFile();
+        if (!savedSettingsFile.isFile()) return null;
         try {
-            File savedSettingsFile = this.getSettingsFile();
-            if (!savedSettingsFile.isFile()) {
-                this.writeSettingsInternal(Objects.requireNonNull(this.buildDefaultInstance(DUMMY_LAYOUT_EDITOR)));
-            }
             PropertyContainerSet set = PropertiesParser.deserializeSetFromFile(savedSettingsFile.getAbsolutePath());
             if (set != null) {
                 List<PropertyContainer> containers = set.getContainersOfType("settings");
@@ -152,8 +164,9 @@ public abstract class AbstractLayoutEditorWidgetBuilder<T extends AbstractLayout
                     return WidgetSettings.convertContainerToSettings(containers.get(0));
                 }
             }
+            LOGGER.warn("[FANCYMENU] Saved layout editor widget settings are unreadable, so the widget uses its default settings: " + savedSettingsFile.getAbsolutePath());
         } catch (Exception ex) {
-            LOGGER.error("[FANCYMENU] Failed to read layout editor widget settings: " + this.identifier, ex);
+            LOGGER.error("[FANCYMENU] Failed to read layout editor widget settings, so the widget uses its default settings: " + this.identifier, ex);
         }
         return null;
     }
