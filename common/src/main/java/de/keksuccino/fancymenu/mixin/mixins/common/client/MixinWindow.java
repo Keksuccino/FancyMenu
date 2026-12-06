@@ -2,12 +2,12 @@ package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.platform.Window;
+import de.keksuccino.fancymenu.util.ScreenUtils;
 import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.ScreenOverlayHandler;
 import de.keksuccino.fancymenu.util.window.FancyWindow;
 import de.keksuccino.fancymenu.util.window.LoadingOverlayResizeTaskGate;
 import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -44,7 +44,7 @@ public abstract class MixinWindow implements FancyWindow {
     @Inject(method = "updateFullscreenIfChanged", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;setMode()V"))
     private void before_setMode_in_updateFullscreenIfChanged_FancyMenu(CallbackInfo info) {
         Window self = (Window)(Object)this;
-        LoadingOverlayResizeTaskGate.INSTANCE.onFullscreenSwitch(Minecraft.getInstance().gui.overlay() instanceof LoadingOverlay, self.getWidth(), self.getHeight());
+        LoadingOverlayResizeTaskGate.INSTANCE.onFullscreenSwitch(ScreenUtils.getOverlay() instanceof LoadingOverlay, self.getWidth(), self.getHeight());
     }
 
     // Dev-only off-screen test client mode (see OffscreenTestClient and TESTING_GUIDELINES.md)

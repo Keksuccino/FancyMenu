@@ -311,7 +311,7 @@ public class MixinMinecraft {
 	/** @reason Holds back the queued main thread tasks after a fullscreen switch or resize during the loading overlay, until a frame with the new window size is on screen (see LoadingOverlayResizeTaskGate). */
 	@WrapWithCondition(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;runAllTasks()V"))
 	private boolean wrap_runAllTasks_in_runTick_FancyMenu(Minecraft instance) {
-		return LoadingOverlayResizeTaskGate.INSTANCE.shouldRunTasks(((Minecraft)(Object)this).gui.overlay() instanceof LoadingOverlay);
+		return LoadingOverlayResizeTaskGate.INSTANCE.shouldRunTasks(ScreenUtils.getOverlay() instanceof LoadingOverlay);
 	}
 
 	@Inject(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuSurface;present()V"))
@@ -320,10 +320,11 @@ public class MixinMinecraft {
 		LoadingOverlayResizeTaskGate.INSTANCE.onFramePresenting(frame.width, frame.height);
 	}
 
+	// NeoForge's early loading window handoff calls this inside the Minecraft constructor, before Minecraft.gui is assigned
 	@Inject(method = "framebufferSizeChanged", at = @At("HEAD"))
 	private void before_framebufferSizeChanged_FancyMenu(CallbackInfo info) {
 		Window window = ((Minecraft)(Object)this).getWindow();
-		LoadingOverlayResizeTaskGate.INSTANCE.onDisplayResized(((Minecraft)(Object)this).gui.overlay() instanceof LoadingOverlay, window.getWidth(), window.getHeight());
+		LoadingOverlayResizeTaskGate.INSTANCE.onDisplayResized(ScreenUtils.getOverlay() instanceof LoadingOverlay, window.getWidth(), window.getHeight());
 	}
 
 	@Inject(method = "resizeGui", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;setGuiScale(I)V", shift = At.Shift.AFTER))
