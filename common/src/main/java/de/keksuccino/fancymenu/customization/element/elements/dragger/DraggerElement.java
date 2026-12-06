@@ -27,7 +27,6 @@ public class DraggerElement extends AbstractElement {
     protected int mouseDownY = 0;
     protected int mouseDownOffsetX = 0;
     protected int mouseDownOffsetY = 0;
-    protected boolean firstTick = true;
 
     public DraggerElement(@NotNull ElementBuilder<?, ?> builder) {
         super(builder);
@@ -75,22 +74,21 @@ public class DraggerElement extends AbstractElement {
         }
     }
 
+    /**
+     * Loads the saved drag offset as soon as the element is built, so it is already there when the element renders for the first time.<br>
+     * Elements get rebuilt every time their screen gets resized, and the screen behind a Custom GUI in popup mode gets resized without
+     * ever ticking while the popup is open, so the offset can't get loaded on tick.
+     */
     @Override
-    public void tick() {
-
-        super.tick();
-
-        if (this.firstTick) {
-            this.firstTick = false;
-            if (this.saveDragOffset) {
-                DraggerElementHandler.DraggerMeta meta = DraggerElementHandler.getMeta(this.getInstanceIdentifier());
-                if (meta != null) {
-                    this.userDragOffsetX = meta.offsetX;
-                    this.userDragOffsetY = meta.offsetY;
-                }
+    public void afterConstruction() {
+        super.afterConstruction();
+        if (this.saveDragOffset) {
+            DraggerElementHandler.DraggerMeta meta = DraggerElementHandler.getMeta(this.getInstanceIdentifier());
+            if (meta != null) {
+                this.userDragOffsetX = meta.offsetX;
+                this.userDragOffsetY = meta.offsetY;
             }
         }
-
     }
 
     @Override
