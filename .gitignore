@@ -1,6 +1,7 @@
 .DS_Store
 /run_server/
 /run_client/
+/run_client_test/
 /common/.gradle/
 /common/build/
 /fabric/.gradle/
