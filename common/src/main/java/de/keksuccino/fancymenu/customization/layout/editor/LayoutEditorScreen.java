@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.fancymenu.FancyMenu;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
+import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlay;
 import de.keksuccino.fancymenu.customization.background.MenuBackground;
 import de.keksuccino.fancymenu.customization.decorationoverlay.AbstractDecorationOverlay;
 import de.keksuccino.fancymenu.customization.decorationoverlay.DecorationOverlayPass;
@@ -110,6 +111,7 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 	protected int rightClickMenuOpenPosY = -1000;
 	protected LayoutEditorHistory.Snapshot preDragElementSnapshot;
 	private boolean editorStateDestroyed = false;
+	private boolean keepMenuBar = false;
 	private final int[] elementShownArea = new int[4];
 	/** What the elements and their containers looked like when the containers last got their children. */
 	private int containerHierarchySignature = 0;
@@ -152,7 +154,8 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 	@Override
 	protected void init() {
 
-        ContextMenuHandler.INSTANCE.removeCurrent();
+        // The open context menu could be a dropdown of the old menu bar or a menu of the old element instances
+        if (!this.shouldKeepMenuBar()) ContextMenuHandler.INSTANCE.removeCurrent();
 
 		this.currentlyDraggedElements.clear();
 
@@ -244,7 +247,11 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 
 	}
 
+    /**
+     * Builds a new menu bar for the editor. Does nothing while {@link #runKeepingMenuBar(Runnable)} keeps the current one.
+     */
     public void refreshMenuBar() {
+        if (this.shouldKeepMenuBar()) return;
         MenuBar oldMenuBar = this.getCurrentMenuBar();
         MenuBar menuBar = this.layoutEditorUI.buildMenuBar((oldMenuBar == null) || oldMenuBar.isExpanded());
         menuBar.addClickListener((button, state) -> {
@@ -261,6 +268,28 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
     public MenuBar getCurrentMenuBar() {
         Renderable menuBarRaw = ScreenOverlayHandler.INSTANCE.getOverlay(ScreenOverlays.LAYOUT_EDITOR_MENU_BAR);
         return (menuBarRaw instanceof MenuBar b) ? b : null;
+    }
+
+    /**
+     * Runs the task and keeps the current menu bar through all re-inits of the editor it causes, so the open menu bar dropdown stays open.<br>
+     * The menu bar does not get rebuilt then, so only use this for tasks that keep its content valid.<br>
+     * It also keeps the menu bar of the customization overlay, because refreshing that one closes the open dropdown too,
+     * for example when the task re-inits the editor through {@link ScreenCustomization#reInitCurrentScreen()}.
+     */
+    public void runKeepingMenuBar(@NotNull Runnable task) {
+        CustomizationOverlay.runKeepingMenuBar(() -> {
+            boolean keptBefore = this.keepMenuBar;
+            this.keepMenuBar = true;
+            try {
+                task.run();
+            } finally {
+                this.keepMenuBar = keptBefore;
+            }
+        });
+    }
+
+    boolean shouldKeepMenuBar() {
+        return this.keepMenuBar && (this.getCurrentMenuBar() != null);
     }
 
     @Override

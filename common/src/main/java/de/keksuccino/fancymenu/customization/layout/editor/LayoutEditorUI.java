@@ -18,7 +18,6 @@ import de.keksuccino.fancymenu.customization.layout.Layout;
 import de.keksuccino.fancymenu.customization.layout.LayoutHandler;
 import de.keksuccino.fancymenu.customization.requirement.ui.ManageRequirementsWindowBody;
 import de.keksuccino.fancymenu.customization.layout.editor.widget.AbstractLayoutEditorWidget;
-import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlay;
 import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlayUI;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
@@ -63,8 +62,6 @@ import java.util.function.Consumer;
 
 public class LayoutEditorUI implements ContextMenuBuilder<LayoutEditorUI> {
 
-    @Nullable
-    private MenuBar grandfatheredMenuBar = null;
     @NotNull
     private final LayoutEditorScreen editor;
     private final List<ContextMenuScreenOpenProcessor> contextMenuScreenOpenProcessors = new ArrayList<>();
@@ -76,12 +73,6 @@ public class LayoutEditorUI implements ContextMenuBuilder<LayoutEditorUI> {
 
     @NotNull
     public MenuBar buildMenuBar(boolean expanded) {
-
-        if (grandfatheredMenuBar != null) {
-            MenuBar mb = grandfatheredMenuBar;
-            grandfatheredMenuBar = null;
-            return  mb;
-        }
 
         MenuBar menuBar = new MenuBar();
         menuBar.setExpanded(expanded);
@@ -160,18 +151,16 @@ public class LayoutEditorUI implements ContextMenuBuilder<LayoutEditorUI> {
         ContextMenu editMenu = new ContextMenu();
         menuBar.addContextMenuEntry("edit_tab", Component.translatable("fancymenu.editor.edit"), editMenu);
 
-        editMenu.addClickableEntry("undo_action", Component.translatable("fancymenu.editor.edit.undo"), (menu, entry) -> {
-                    grandfatheredMenuBar = menuBar;
+        editMenu.addClickableEntry("undo_action", Component.translatable("fancymenu.editor.edit.undo"), (menu, entry) -> editor.runKeepingMenuBar(() -> {
                     editor.history.stepBack();
                     editor.resize(editor.width, editor.height);
-                }).setShortcutTextSupplier((menu, entry) -> Component.translatable("fancymenu.editor.shortcuts.undo"))
+                })).setShortcutTextSupplier((menu, entry) -> Component.translatable("fancymenu.editor.shortcuts.undo"))
                 .setIcon(MaterialIcons.UNDO);
 
-        editMenu.addClickableEntry("redo_action", Component.translatable("fancymenu.editor.edit.redo"), (menu, entry) -> {
-                    grandfatheredMenuBar = menuBar;
+        editMenu.addClickableEntry("redo_action", Component.translatable("fancymenu.editor.edit.redo"), (menu, entry) -> editor.runKeepingMenuBar(() -> {
                     editor.history.stepForward();
                     editor.resize(editor.width, editor.height);
-                }).setShortcutTextSupplier((menu, entry) -> Component.translatable("fancymenu.editor.shortcuts.redo"))
+                })).setShortcutTextSupplier((menu, entry) -> Component.translatable("fancymenu.editor.shortcuts.redo"))
                 .setIcon(MaterialIcons.REDO);
 
         editMenu.addSeparatorEntry("separator_after_redo");
@@ -1072,10 +1061,7 @@ public class LayoutEditorUI implements ContextMenuBuilder<LayoutEditorUI> {
         ContextMenu menu = new ContextMenu();
 
         menu.addClickableEntry("toggle_layout_status", Component.empty(), (menu1, entry) -> {
-            MainThreadTaskExecutor.executeInMainThread(() -> {
-                grandfatheredMenuBar = CustomizationOverlay.getCurrentMenuBarInstance();
-                layout.setEnabled(!layout.isEnabled(), true);
-            }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
+            MainThreadTaskExecutor.executeInMainThread(() -> editor.runKeepingMenuBar(() -> layout.setEnabled(!layout.isEnabled(), true)), MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
         }).setLabelSupplier((menu1, entry) -> layout.getStatus().getCycleComponent())
                 .setIcon(MaterialIcons.TOGGLE_ON);
 
