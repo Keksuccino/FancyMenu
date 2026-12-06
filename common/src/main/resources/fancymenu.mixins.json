@@ -75,6 +75,7 @@
     "client.MixinLivingEntity",
     "client.MixinLoadingOverlay",
     "client.MixinLocalPlayer",
+    "client.MixinLockIconButton",
     "client.MixinMinecraft",
     "client.MixinMouseHandler",
     "client.MixinMultiPlayerGameMode",
