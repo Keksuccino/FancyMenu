@@ -2,6 +2,8 @@ package de.keksuccino.fancymenu.customization.action.actions.file;
 
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -34,6 +36,8 @@ public class CreateFileAction extends Action {
     public void execute(@Nullable String value) {
         try {
             this.executeWithResolver(value, GameDirectoryActionPathResolver.create());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to create file in game directory via CreateFileAction: " + value, ex);
         }
@@ -43,7 +47,7 @@ public class CreateFileAction extends Action {
         if (value == null) {
             return;
         }
-        GameDirectoryActionPathResolver.ResolvedPath target = resolver.resolve(value).requireDescendant();
+        GameDirectoryActionPathResolver.ResolvedPath target = resolver.resolve(value).requireDescendant().requireCreateAccess();
         Path targetPath = target.path();
         target.revalidate();
         if (!Files.exists(targetPath, LinkOption.NOFOLLOW_LINKS)) {

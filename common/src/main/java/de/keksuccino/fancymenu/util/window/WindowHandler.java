@@ -18,12 +18,13 @@ import de.keksuccino.fancymenu.events.ticking.ClientTickEvent;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinWindow;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
 import de.keksuccino.fancymenu.util.event.acara.EventListener;
-import de.keksuccino.fancymenu.util.file.GameDirectoryUtils;
+import de.keksuccino.fancymenu.util.file.LocalSourcePathResolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 import net.minecraft.server.packs.resources.IoSupplier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWImage;
@@ -85,22 +86,34 @@ public class WindowHandler {
 	@Nullable
 	public static File getCustomWindowIcon16() {
 		String path = FancyMenu.getOptions().customWindowIcon16.getValue();
-		if (!path.replace(" ", "").isEmpty()) return new File(GameDirectoryUtils.getAbsoluteGameDirectoryPath(path));
-		return null;
+		return resolveCustomWindowIcon(path);
 	}
 
 	@Nullable
 	public static File getCustomWindowIcon32() {
 		String path = FancyMenu.getOptions().customWindowIcon32.getValue();
-		if (!path.replace(" ", "").isEmpty()) return new File(GameDirectoryUtils.getAbsoluteGameDirectoryPath(path));
-		return null;
+		return resolveCustomWindowIcon(path);
 	}
 
 	@Nullable
 	public static File getCustomWindowIconMacOS() {
 		String path = FancyMenu.getOptions().customWindowIconMacOS.getValue();
-		if (!path.replace(" ", "").isEmpty()) return new File(GameDirectoryUtils.getAbsoluteGameDirectoryPath(path));
-		return null;
+		return resolveCustomWindowIcon(path);
+	}
+
+	/**
+	 * Window icons come from the game directory like all local sources, so they can't get read from outside of it,
+	 * or from folders no FancyMenu feature may use.
+	 */
+	@Nullable
+	private static File resolveCustomWindowIcon(@NotNull String path) {
+		if (path.replace(" ", "").isEmpty()) return null;
+		try {
+			return LocalSourcePathResolver.createForGameDirectory().resolve(path).path().toFile();
+		} catch (Exception ex) {
+			LOGGER.error("[FANCYMENU] Failed to find custom window icon: {}", path, ex);
+			return null;
+		}
 	}
 
 	public static boolean allCustomWindowIconsSetAndFound() {

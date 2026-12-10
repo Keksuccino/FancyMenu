@@ -10,6 +10,8 @@ import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPCellWindowBody;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorWindowBody;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.button.CycleButton;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -79,9 +81,13 @@ public class SelectFileAction extends Action {
         GameDirectoryActionPathResolver.ResolvedPath target;
         try {
             GameDirectoryActionPathResolver resolver = GameDirectoryActionPathResolver.create();
-            target = resolver.resolve(config.targetPath).requireDescendant();
+            target = resolver.resolve(config.targetPath).requireDescendant().requireCreateAccess();
         } catch (Exception ex) {
-            LOGGER.error("[FANCYMENU] SelectFileAction: Failed to resolve target path '{}'", config.targetPath, ex);
+            if (ex instanceof SafetyBlockedException blocked) {
+                SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), blocked);
+            } else {
+                LOGGER.error("[FANCYMENU] SelectFileAction: Failed to resolve target path '{}'", config.targetPath, ex);
+            }
             this.notifyFileSelectionResult(null, config.targetPath, false, false, ex.getMessage());
             return;
         }
@@ -134,7 +140,11 @@ public class SelectFileAction extends Action {
             LOGGER.info("[FANCYMENU] SelectFileAction: Copied '{}' to '{}'", sourcePath, targetPath);
             this.notifyFileSelectionResult(sourcePath.toString(), targetPath.toString(), true, false, null);
         } catch (Exception ex) {
-            LOGGER.error("[FANCYMENU] SelectFileAction: Failed to copy '{}' to '{}'", sourcePath, targetPath, ex);
+            if (ex instanceof SafetyBlockedException blocked) {
+                SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), blocked);
+            } else {
+                LOGGER.error("[FANCYMENU] SelectFileAction: Failed to copy '{}' to '{}'", sourcePath, targetPath, ex);
+            }
             this.notifyFileSelectionResult(sourcePath.toString(), targetPath.toString(), false, false, ex.getMessage());
         }
     }
@@ -148,6 +158,7 @@ public class SelectFileAction extends Action {
         if (!Files.exists(sourcePath) || Files.isDirectory(sourcePath)) {
             throw new FileNotFoundException("Source path does not point to a readable file: " + sourcePath);
         }
+        target.requireCreateAccess();
         Path targetPath = target.path();
         Path parent = targetPath.getParent();
         if (parent != null) {
