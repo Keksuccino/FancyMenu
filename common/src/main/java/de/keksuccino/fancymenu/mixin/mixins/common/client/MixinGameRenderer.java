@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
+import de.keksuccino.fancymenu.customization.global.InWorldMenuBackgroundTracker;
 import de.keksuccino.fancymenu.customization.global.SeamlessWorldLoadingHandler;
 import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
@@ -28,6 +29,12 @@ public class MixinGameRenderer {
     private void before_render_FancyMenu(DeltaTracker $$0, boolean $$1, CallbackInfo info) {
         ScreenCustomization.onPreGameRenderTick();
         GuiBlurRenderer.onFrameStart_FancyMenu();
+    }
+
+    @Inject(method = "extractGui", at = @At("HEAD"))
+    private void before_extractGui_FancyMenu(DeltaTracker deltaTracker, boolean shouldRenderLevel, boolean resourcesLoaded, CallbackInfo info) {
+        // The GUI and the screen get extracted after the level, so the screen knows if the level renders behind it this frame
+        InWorldMenuBackgroundTracker.setLevelRenderedThisFrame(shouldRenderLevel);
     }
 
     @Inject(

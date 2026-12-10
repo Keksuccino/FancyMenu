@@ -7,6 +7,7 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.global.SeamlessWorldLoadingHandler;
 import de.keksuccino.fancymenu.customization.global.GlobalCustomizationHandler;
+import de.keksuccino.fancymenu.customization.global.InWorldMenuBackgroundTracker;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayer;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler;
 import de.keksuccino.fancymenu.customization.panorama.LocalTexturePanoramaRenderer;
@@ -56,6 +57,12 @@ public abstract class MixinScreen implements CustomizableScreen {
     @Unique private final List<GuiEventListener> removeOnInitChildrenFancyMenu = new ArrayList<>();
     @Unique private boolean nextFocusPath_called_FancyMenu = false;
     @Unique private int menuBackgroundCallWrappedDepth_FancyMenu = 0;
+    @Unique private boolean panoramaRenderedInRenderPass_FancyMenu = false;
+
+    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
+    private void before_extractRenderStateWithTooltipAndSubtitles_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
+        this.panoramaRenderedInRenderPass_FancyMenu = false;
+    }
 
     @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
     private void wrap_extractRenderState_in_extractRenderStateWithTooltipAndSubtitles_FancyMenu(Screen instance, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
@@ -86,6 +93,7 @@ public abstract class MixinScreen implements CustomizableScreen {
 
     @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
     private void before_extractPanorama_FancyMenu(GuiGraphicsExtractor graphics, float partial, CallbackInfo info) {
+        this.panoramaRenderedInRenderPass_FancyMenu = true;
         LocalTexturePanoramaRenderer panorama = GlobalCustomizationHandler.getCustomBackgroundPanorama();
         if (panorama != null) {
             float previousOpacity = panorama.opacity;
@@ -232,6 +240,8 @@ public abstract class MixinScreen implements CustomizableScreen {
     @Unique
     private boolean renderMenuBackgroundReplacement_FancyMenu(@NotNull GuiGraphicsExtractor graphics) {
         if (SeamlessWorldLoadingHandler.renderLoadingBackgroundIfActive(graphics, 0, 0, this.width, this.height, ScreenUtils.getScreen())) return true;
+        // Vanilla's in-world background is a transparent layer over the world, so the global background must not cover it
+        if (InWorldMenuBackgroundTracker.isWorldVisibleBehindMenu(this.panoramaRenderedInRenderPass_FancyMenu, PiPWindowHandler.INSTANCE.isScreenRenderActive())) return false;
         RenderableResource customBackground = GlobalCustomizationHandler.getCustomMenuBackgroundTexture();
         if (customBackground == null) return false;
         GlStateManager._enableBlend();
