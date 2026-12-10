@@ -5,6 +5,8 @@ import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.DualTextInputWindowBody;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -39,6 +41,8 @@ public class RenameFileAction extends Action {
     public void execute(@Nullable String value) {
         try {
             this.executeWithResolver(value, GameDirectoryActionPathResolver.create());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to rename file in game directory via RenameFileAction: " + value, ex);
         }
@@ -64,6 +68,7 @@ public class RenameFileAction extends Action {
         if (Files.exists(targetPath, LinkOption.NOFOLLOW_LINKS)) {
             throw new FileAlreadyExistsException("Target already exists! Can't rename to: " + targetPath);
         }
+        source.requireRenameAccess(target);
         source.revalidate();
         target.revalidate();
         Files.move(sourcePath, targetPath);

@@ -1,8 +1,10 @@
 package de.keksuccino.fancymenu.customization.action.actions.file;
 
 import de.keksuccino.fancymenu.customization.action.Action;
+import de.keksuccino.fancymenu.util.file.FileUtils;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
-import net.minecraft.Util;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -45,6 +47,9 @@ public class OpenFileFolderAction extends Action {
         try {
             GameDirectoryActionPathResolver resolver = GameDirectoryActionPathResolver.create();
             target = this.resolveWithResolver(value.trim(), resolver);
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
+            return;
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] OpenFileFolderAction: Failed to resolve path: {}", value, ex);
             return;
@@ -52,8 +57,9 @@ public class OpenFileFolderAction extends Action {
 
         Path normalizedPath = target.path();
         try {
-            Path realPath = this.resolveRealPath(target);
-            Util.getPlatform().openPath(realPath);
+            FileUtils.openSafely(this.resolveRealPath(target), target.displayPath());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] OpenFileFolderAction: Failed to open path: {}", normalizedPath, ex);
         }

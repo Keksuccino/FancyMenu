@@ -6,6 +6,8 @@ import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.DualTextInputWindowBody;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
@@ -82,7 +84,11 @@ public class ExtractZipFileAction extends Action {
                 this.extractZip(sourceZip, targetDirectory);
                 success = true;
             } catch (Exception ex) {
-                LOGGER.error("[FANCYMENU] Failed to extract ZIP via ExtractZipFileAction: {}", value, ex);
+                if (ex instanceof SafetyBlockedException blocked) {
+                    SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), blocked);
+                } else {
+                    LOGGER.error("[FANCYMENU] Failed to extract ZIP via ExtractZipFileAction: {}", value, ex);
+                }
                 failureReason = ex.getMessage();
             }
 
@@ -160,6 +166,7 @@ public class ExtractZipFileAction extends Action {
     void extractZip(@NotNull GameDirectoryActionPathResolver.ResolvedPath sourceZip, @NotNull GameDirectoryActionPathResolver.ResolvedPath targetDirectory) throws IOException {
         sourceZip.revalidate();
         targetDirectory.revalidate();
+        if (!Files.exists(targetDirectory.path(), LinkOption.NOFOLLOW_LINKS)) targetDirectory.requireCreateAccess();
         Path realSourceZipPath = sourceZip.path().toRealPath();
         sourceZip.revalidate();
         try (ZipFile zipFile = new ZipFile(realSourceZipPath.toFile())) {
@@ -173,8 +180,7 @@ public class ExtractZipFileAction extends Action {
                     continue;
                 }
 
-                GameDirectoryActionPathResolver.ResolvedPath destination = targetDirectory.resolveRelativeChild(entryName);
-                destination.revalidate();
+                GameDirectoryActionPathResolver.ResolvedPath destination = targetDirectory.resolveRelativeChild(entryName).requireCreateAccess();
                 extractionPlan.add(new ExtractionEntry(entry, destination, entry.isDirectory() || entryName.endsWith("/")));
             }
             sourceZip.revalidate();

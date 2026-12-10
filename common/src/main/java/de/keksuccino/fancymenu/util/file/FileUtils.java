@@ -1,6 +1,10 @@
 package de.keksuccino.fancymenu.util.file;
 
-import net.minecraft.client.Minecraft;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
+import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
+import net.minecraft.network.chat.Component;
+import net.minecraft.Util;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -10,7 +14,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -19,7 +22,6 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 public class FileUtils extends de.keksuccino.konkrete.file.FileUtils {
@@ -124,26 +126,49 @@ public class FileUtils extends de.keksuccino.konkrete.file.FileUtils {
         return directory;
     }
 
+    /**
+     * Opens the folder or file with the default program of the system, if this can't start a program, see {@link #openSafely(Path, String)}.
+     * Tells the user with a dialog when it got blocked.
+     */
     public static void openFile(@NotNull File file) {
         try {
-            String url = file.toURI().toURL().toString();
-            String s = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-            URL u = new URL(url);
-            if (!Minecraft.ON_OSX) {
-                if (s.contains("win")) {
-                    Runtime.getRuntime().exec(new String[]{"rundll32", "url.dll,FileProtocolHandler", url});
-                } else {
-                    if (u.getProtocol().equals("file")) {
-                        url = url.replace("file:", "file://");
-                    }
-                    Runtime.getRuntime().exec(new String[]{"xdg-open", url});
-                }
-            } else {
-                Runtime.getRuntime().exec(new String[]{"open", url});
-            }
-        } catch (Exception e) {
-            LOGGER.error("[FANCYMENU] Failed to open file: " + file.getAbsolutePath(), e);
+            openSafely(file.toPath(), file.getAbsolutePath());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(Component.translatable("fancymenu.actions.open_file_folder"), ex);
+        } catch (Exception ex) {
+            LOGGER.error("[FANCYMENU] Failed to open file: " + file.getAbsolutePath(), ex);
         }
+    }
+
+    /**
+     * Opens the folder or file with the default program of the system. Only folders and files of types that can't start programs
+     * get opened, see {@link FileTypeRules}. Links get followed first, so the checks see what really gets opened.
+     *
+     * @param displayPath The path the way the user should see it when it gets blocked.
+     * @throws SafetyBlockedException if opening it could start a program.
+     */
+    public static void openSafely(@NotNull Path path, @NotNull String displayPath) throws IOException {
+        Path realPath = requireOpenable(path, displayPath);
+        RecentlyOpenedPaths.add(realPath);
+        // Test clients must never open anything on the screen of the user, see TESTING_GUIDELINES.md
+        if (OffscreenTestClient.isEnabled()) {
+            LOGGER.info("[FANCYMENU] Off-screen test client mode: Skipped opening {}", realPath);
+            return;
+        }
+        // Give the system the checked real path, so swapping a link afterwards can't redirect what gets opened
+        Util.getPlatform().openPath(realPath);
+    }
+
+    /**
+     * @return The real path of the folder or file, if opening it with the default program of the system can't start a program.
+     * @throws SafetyBlockedException if opening it could start a program.
+     */
+    @NotNull
+    static Path requireOpenable(@NotNull Path path, @NotNull String displayPath) throws IOException {
+        Path realPath = path.toRealPath();
+        boolean openable = Files.isDirectory(realPath) ? FileTypeRules.isOpenableDirectory(realPath) : (Files.isRegularFile(realPath) && FileTypeRules.isOpenableFileName(realPath.getFileName().toString()));
+        if (!openable) throw new SafetyBlockedException(SafetyBlockedException.Reason.UNSAFE_FILE_TYPE, displayPath);
+        return realPath;
     }
 
     @FunctionalInterface
