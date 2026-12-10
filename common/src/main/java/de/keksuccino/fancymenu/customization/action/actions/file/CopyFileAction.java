@@ -5,6 +5,8 @@ import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.DualTextInputWindowBody;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -48,6 +50,8 @@ public class CopyFileAction extends Action {
     public void execute(@Nullable String value) {
         try {
             this.executeWithResolver(value, GameDirectoryActionPathResolver.create());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to copy file in game directory via CopyFileAction: " + value, ex);
         }
@@ -95,6 +99,7 @@ public class CopyFileAction extends Action {
             if (!Files.isRegularFile(sourcePath)) {
                 throw new FileNotFoundException("Source not found! Can't copy: " + sourcePath);
             }
+            destination.requireCreateAccess();
             Path destinationParent = destinationPath.getParent();
             if (destinationParent != null) {
                 destination.revalidate();
@@ -186,7 +191,7 @@ public class CopyFileAction extends Action {
         });
         for (CopyEntry entry : copyPlan) {
             entry.source().revalidate();
-            entry.destination().revalidate();
+            entry.destination().requireCreateAccess();
         }
         for (CopyEntry entry : copyPlan) {
             entry.source().revalidate();
@@ -218,7 +223,7 @@ public class CopyFileAction extends Action {
                 if (Files.exists(destination.path(), LinkOption.NOFOLLOW_LINKS)) {
                     throw new FileAlreadyExistsException("File exists at the destination path already! Can't copy to: " + destination.path());
                 }
-                destination.revalidate();
+                destination.requireCreateAccess();
                 copyPlan.add(new CopyEntry(source, destination, false));
             }
         }
@@ -239,6 +244,8 @@ public class CopyFileAction extends Action {
             if (!Files.isDirectory(destinationPath)) {
                 throw new IllegalArgumentException("Destination must be a directory when using '*': " + destinationPath);
             }
+        } else {
+            destinationDirectory.requireCreateAccess();
         }
     }
 

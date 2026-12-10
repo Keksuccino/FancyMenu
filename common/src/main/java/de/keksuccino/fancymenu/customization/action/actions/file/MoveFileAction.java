@@ -5,6 +5,8 @@ import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.DualTextInputWindowBody;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -13,9 +15,12 @@ import org.jetbrains.annotations.Nullable;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -42,6 +47,8 @@ public class MoveFileAction extends Action {
     public void execute(@Nullable String value) {
         try {
             this.executeWithResolver(value, GameDirectoryActionPathResolver.create());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to move file in game directory via MoveFileAction: " + value, ex);
         }
@@ -85,6 +92,9 @@ public class MoveFileAction extends Action {
         if (!Files.isDirectory(sourcePath) && !Files.isRegularFile(sourcePath)) {
             throw new FileNotFoundException("Source not found! Can't move: " + sourcePath);
         }
+        source.requireChangeAccess();
+        destination.requireCreateAccess();
+        if (Files.isDirectory(sourcePath, LinkOption.NOFOLLOW_LINKS)) this.requireCreateAccessForContents(source, destination);
         Path destinationParent = destinationPath.getParent();
         if (destinationParent != null) {
             destination.revalidate();
@@ -173,7 +183,8 @@ public class MoveFileAction extends Action {
                 if (Files.exists(destination.path(), LinkOption.NOFOLLOW_LINKS)) {
                     throw new FileAlreadyExistsException("File exists at the destination path already! Can't move to: " + destination.path());
                 }
-                destination.revalidate();
+                source.requireChangeAccess();
+                destination.requireCreateAccess();
                 movePlan.add(new MoveEntry(source, destination));
             }
         }
@@ -187,6 +198,32 @@ public class MoveFileAction extends Action {
         }
     }
 
+    /**
+     * A moved folder brings everything inside it to the destination, so every entry inside it has to pass the same checks as new files there.
+     */
+    private void requireCreateAccessForContents(@NotNull GameDirectoryActionPathResolver.ResolvedPath sourceDirectory, @NotNull GameDirectoryActionPathResolver.ResolvedPath destinationDirectory) throws IOException {
+        sourceDirectory.revalidate();
+        Files.walkFileTree(sourceDirectory.path(), new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                requireCreateAccessForEntry(sourceDirectory, destinationDirectory, dir);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                requireCreateAccessForEntry(sourceDirectory, destinationDirectory, file);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    private void requireCreateAccessForEntry(@NotNull GameDirectoryActionPathResolver.ResolvedPath sourceDirectory, @NotNull GameDirectoryActionPathResolver.ResolvedPath destinationDirectory, @NotNull Path entry) throws IOException {
+        String relativePath = sourceDirectory.path().relativize(entry).toString();
+        if (relativePath.isEmpty()) return;
+        destinationDirectory.resolveRelativeChild(relativePath).requireCreateAccess();
+    }
+
     private void validateDestinationDirectory(@NotNull GameDirectoryActionPathResolver.ResolvedPath destinationDirectory) throws IOException {
         Path destinationPath = destinationDirectory.path();
         if (Files.exists(destinationPath, LinkOption.NOFOLLOW_LINKS)) {
@@ -194,6 +231,8 @@ public class MoveFileAction extends Action {
             if (!Files.isDirectory(destinationPath)) {
                 throw new IllegalArgumentException("Destination must be a directory when using '*': " + destinationPath);
             }
+        } else {
+            destinationDirectory.requireCreateAccess();
         }
     }
 
