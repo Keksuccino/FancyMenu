@@ -9,6 +9,7 @@ import de.keksuccino.fancymenu.platform.Services;
 import de.keksuccino.fancymenu.util.file.FileUtils;
 import de.keksuccino.fancymenu.util.file.GameDirectoryUtils;
 import de.keksuccino.fancymenu.util.file.type.types.FileTypes;
+import de.keksuccino.fancymenu.util.launcher.GameLauncherDetector;
 import de.keksuccino.fancymenu.util.rinku.BrowserHandler;
 import de.keksuccino.fancymenu.util.rinku.RinkuUtil;
 import de.keksuccino.fancymenu.util.rendering.text.color.colors.TextColorFormatters;
@@ -63,6 +64,7 @@ public class FancyMenu {
 
 		if (Services.PLATFORM.isOnClient()) {
 			LOGGER.info("[FANCYMENU] Loading v" + VERSION + " in client-side mode on " + MOD_LOADER.toUpperCase() + "!");
+			LOGGER.info("[FANCYMENU] Game launcher: " + GameLauncherDetector.getLauncherInfo().describeWithSandbox());
 		} else {
 			LOGGER.info("[FANCYMENU] Loading v" + VERSION + " in server-side mode on " + MOD_LOADER.toUpperCase() + "!");
 		}
