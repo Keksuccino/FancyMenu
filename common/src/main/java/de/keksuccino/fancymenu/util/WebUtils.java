@@ -1,10 +1,13 @@
 package de.keksuccino.fancymenu.util;
 
-import net.minecraft.client.Minecraft;
 import de.keksuccino.fancymenu.util.lifecycle.ClientShutdownHandler;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import de.keksuccino.fancymenu.util.threading.FancyMenuExecutors;
 import de.keksuccino.fancymenu.util.threading.FancyMenuThreads;
 import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
+import net.minecraft.network.chat.Component;
+import net.minecraft.Util;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -14,10 +17,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 public class WebUtils {
 
@@ -31,6 +36,10 @@ public class WebUtils {
     private static final Duration METADATA_READ_TIMEOUT = Duration.ofSeconds(5L);
     private static final Duration METADATA_OVERALL_TIMEOUT = Duration.ofSeconds(10L);
     private static final BoundedWebResourceClient.RequestLimits METADATA_LIMITS = new BoundedWebResourceClient.RequestLimits(METADATA_CONNECT_TIMEOUT, METADATA_READ_TIMEOUT, METADATA_OVERALL_TIMEOUT, Long.MAX_VALUE);
+    /** Characters that links typed by users often contain, but that URIs only allow in their escaped form. */
+    private static final String UNESCAPED_LINK_CHARACTERS = " \"<>\\^`{|}";
+    /** The fields of an email link that only fill in the draft. Mail programs also support others, like attaching local files. */
+    private static final Set<String> PLAIN_MAIL_LINK_FIELDS = Set.of("to", "cc", "bcc", "subject", "body");
 
     private static volatile boolean isConnectionAvailable = false;
     private static final InternetAvailabilityMonitor INTERNET_AVAILABILITY_MONITOR = new InternetAvailabilityMonitor(new HttpInternetAvailabilityProbe(INTERNET_AVAILABILITY_ENDPOINT, INTERNET_AVAILABILITY_TIMEOUT_MILLIS, INTERNET_AVAILABILITY_TIMEOUT_MILLIS, endpoint -> (HttpURLConnection) endpoint.toURL().openConnection()), () -> new FixedDelayScheduler.ExecutorFixedDelayScheduler(FancyMenuExecutors.newSingleThreadScheduledExecutor("FancyMenu-WebUtils-ConnectivityCheck")), INTERNET_AVAILABILITY_REFRESH_DELAY, available -> isConnectionAvailable = available);
@@ -124,30 +133,83 @@ public class WebUtils {
         return false;
     }
 
+    /**
+     * Opens the link in the default browser or mail program of the user. Only http and https web links and plain email links get opened,
+     * because the system opens everything else, like local files, with programs that can run code. Tells the user with a dialog when a
+     * link got blocked.
+     */
     public static void openWebLink(@NotNull String url) {
-        // Test clients must never open anything on the screen of the user, see TESTING_GUIDELINES.md
-        if (OffscreenTestClient.isEnabled()) {
-            LOGGER.info("[FANCYMENU] Off-screen test client mode: Skipped opening the link {}", url);
+        URI uri = parseOpenableLink(url);
+        if (uri == null) {
+            SafetyBlockNotifier.notifyBlocked(Component.translatable("fancymenu.actions.openlink"), new SafetyBlockedException(SafetyBlockedException.Reason.UNSAFE_LINK, url));
             return;
         }
-        try {
-            String s = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-            URL u = new URL(url);
-            if (!Minecraft.ON_OSX) {
-                if (s.contains("win")) {
-                    Runtime.getRuntime().exec(new String[]{"rundll32", "url.dll,FileProtocolHandler", url});
-                } else {
-                    if (u.getProtocol().equals("file")) {
-                        url = url.replace("file:", "file://");
-                    }
-                    Runtime.getRuntime().exec(new String[]{"xdg-open", url});
-                }
-            } else {
-                Runtime.getRuntime().exec(new String[]{"open", url});
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+        // Test clients must never open anything on the screen of the user, see TESTING_GUIDELINES.md
+        if (OffscreenTestClient.isEnabled()) {
+            LOGGER.info("[FANCYMENU] Off-screen test client mode: Skipped opening the link {}", uri);
+            return;
         }
+        Util.getPlatform().openUri(uri);
+    }
+
+    /**
+     * @return The link as URI if it's an http or https web link with a host, or an email link that only fills in the address, subject,
+     * text, CC and BCC of the draft, or null if it's anything else.
+     */
+    @Nullable
+    public static URI parseOpenableLink(@Nullable String url) {
+        if (url == null) return null;
+        String link = url.trim();
+        StringBuilder escapedLink = new StringBuilder();
+        for (int i = 0; i < link.length(); i++) {
+            char c = link.charAt(i);
+            // A percent sign only starts an escape when two hex digits follow, like in "50%" it's just a percent sign
+            boolean lonePercentSign = (c == '%') && ((i + 2 >= link.length()) || (Character.digit(link.charAt(i + 1), 16) < 0) || (Character.digit(link.charAt(i + 2), 16) < 0));
+            if (lonePercentSign || (UNESCAPED_LINK_CHARACTERS.indexOf(c) >= 0)) {
+                escapedLink.append('%').append(String.format(Locale.ROOT, "%02X", (int) c));
+            } else {
+                escapedLink.append(c);
+            }
+        }
+        URI uri;
+        try {
+            uri = URI.create(escapedLink.toString());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+        String scheme = uri.getScheme();
+        if (scheme == null) return null;
+        if (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https")) {
+            return ((uri.getRawAuthority() != null) && !uri.getRawAuthority().isBlank()) ? uri : null;
+        }
+        return (scheme.equalsIgnoreCase("mailto") && isPlainMailLink(uri)) ? uri : null;
+    }
+
+    /**
+     * Some mail programs attach local files to the draft when an email link asks for it, so email links may only fill in the
+     * fields of {@link #PLAIN_MAIL_LINK_FIELDS}.
+     */
+    private static boolean isPlainMailLink(@NotNull URI mailLink) {
+        String schemeSpecificPart = mailLink.getRawSchemeSpecificPart();
+        if (schemeSpecificPart == null) return false;
+        int queryStart = schemeSpecificPart.indexOf('?');
+        if (queryStart < 0) return true;
+        String query = schemeSpecificPart.substring(queryStart + 1);
+        // Some mail programs also split fields at semicolons, which would let a field hide behind the value of an allowed one
+        if (query.indexOf(';') >= 0) return false;
+        for (String field : query.split("&")) {
+            if (field.isEmpty()) continue;
+            int nameEnd = field.indexOf('=');
+            String name = (nameEnd >= 0) ? field.substring(0, nameEnd) : field;
+            try {
+                // Field names can be escaped too, like "%61ttach" for "attach"
+                name = URLDecoder.decode(name, StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
+            if (!PLAIN_MAIL_LINK_FIELDS.contains(name)) return false;
+        }
+        return true;
     }
 
     @Nullable

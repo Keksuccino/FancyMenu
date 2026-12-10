@@ -28,10 +28,12 @@ public final class LocalSourcePathResolver {
 
     private final RootBoundary gameDirectoryRoot;
     private final RootBoundary minecraftDirectoryRoot;
+    private final ProtectedGameFiles protectedFiles;
 
     private LocalSourcePathResolver(@NotNull Path gameDirectoryRoot, Path minecraftDirectoryRoot) throws IOException {
         this.gameDirectoryRoot = RootBoundary.capture(AllowedRoot.GAME_DIRECTORY, gameDirectoryRoot);
         this.minecraftDirectoryRoot = (minecraftDirectoryRoot != null) ? RootBoundary.capture(AllowedRoot.DEFAULT_MINECRAFT_DIRECTORY, minecraftDirectoryRoot) : null;
+        this.protectedFiles = new ProtectedGameFiles(this.gameDirectoryRoot.resolver, (this.minecraftDirectoryRoot != null) ? this.minecraftDirectoryRoot.resolver : null);
     }
 
     @NotNull
@@ -116,7 +118,9 @@ public final class LocalSourcePathResolver {
     }
 
     private ResolvedPath resolveAbsolute(RootBoundary root, Path path) throws IOException {
-        return new ResolvedPath(root, root.resolver.resolve(path));
+        ResolvedPath resolvedPath = new ResolvedPath(root, root.resolver.resolve(path), this.protectedFiles);
+        resolvedPath.revalidate();
+        return resolvedPath;
     }
 
     private RootBoundary findContainingRoot(Path path) {
@@ -165,10 +169,12 @@ public final class LocalSourcePathResolver {
 
         private final RootBoundary root;
         private final ConfinedPathResolver.ResolvedPath confinedPath;
+        private final ProtectedGameFiles protectedFiles;
 
-        private ResolvedPath(RootBoundary root, ConfinedPathResolver.ResolvedPath confinedPath) {
+        private ResolvedPath(RootBoundary root, ConfinedPathResolver.ResolvedPath confinedPath, ProtectedGameFiles protectedFiles) {
             this.root = root;
             this.confinedPath = confinedPath;
+            this.protectedFiles = protectedFiles;
         }
 
         @NotNull
@@ -186,9 +192,14 @@ public final class LocalSourcePathResolver {
             return this.root.allowedRoot;
         }
 
+        /**
+         * Validates that the path is still inside its root, and that it isn't inside a folder no FancyMenu feature may use,
+         * see {@link ProtectedGameFiles}.
+         */
         @NotNull
         public Path revalidate() throws IOException {
-            return this.confinedPath.revalidate();
+            this.protectedFiles.checkRead(this.path(), this.confinedPath.realPath());
+            return this.path();
         }
     }
 

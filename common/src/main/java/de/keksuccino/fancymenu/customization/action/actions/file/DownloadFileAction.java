@@ -7,6 +7,8 @@ import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.DualTextInputWindowBody;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
@@ -73,7 +75,11 @@ public class DownloadFileAction extends Action {
                 String finalTargetPath = this.downloadFile(fileUrl, targetDirectory, targetPath -> notifyListenerInMainThread(Listeners.ON_FILE_DOWNLOAD_STARTED, () -> Listeners.ON_FILE_DOWNLOAD_STARTED.onFileDownloadStarted(fileUrl, targetPath)));
                 notifyListenerInMainThread(Listeners.ON_FILE_DOWNLOADED, () -> Listeners.ON_FILE_DOWNLOADED.onFileDownloaded(fileUrl, finalTargetPath, true));
             } catch (Exception ex) {
-                LOGGER.error("[FANCYMENU] Failed to download file via DownloadFileAction: " + value, ex);
+                if (ex instanceof SafetyBlockedException blocked) {
+                    SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), blocked);
+                } else {
+                    LOGGER.error("[FANCYMENU] Failed to download file via DownloadFileAction: " + value, ex);
+                }
                 String failurePath = (targetDirectory != null) ? targetDirectory.path().toString() : targetDirectoryPath;
                 notifyListenerInMainThread(Listeners.ON_FILE_DOWNLOADED, () -> Listeners.ON_FILE_DOWNLOADED.onFileDownloaded(fileUrl, failurePath, false));
             }
@@ -98,7 +104,7 @@ public class DownloadFileAction extends Action {
 
             String fileName = resolveFileName(connection, actualURL);
             targetDirectory.revalidate();
-            GameDirectoryActionPathResolver.ResolvedPath targetFile = targetDirectory.resolveSingleComponentChild(fileName);
+            GameDirectoryActionPathResolver.ResolvedPath targetFile = targetDirectory.resolveSingleComponentChild(fileName).requireCreateAccess();
             Path targetPath = targetFile.path();
             if (Files.exists(targetPath, LinkOption.NOFOLLOW_LINKS)) {
                 LOGGER.warn("[FANCYMENU] Target file already exists, overwriting via DownloadFileAction: " + targetPath);
@@ -170,6 +176,7 @@ public class DownloadFileAction extends Action {
                 throw new IllegalArgumentException("Target path must be a directory: " + directoryPath);
             }
         } else {
+            directory.requireCreateAccess();
             Files.createDirectories(directoryPath);
         }
         directory.revalidate();
