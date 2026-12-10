@@ -2,6 +2,8 @@ package de.keksuccino.fancymenu.customization.action.actions.file;
 
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.util.file.GameDirectoryActionPathResolver;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -41,6 +43,8 @@ public class DeleteFileAction extends Action {
     public void execute(@Nullable String value) {
         try {
             this.executeWithResolver(value, GameDirectoryActionPathResolver.create());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to delete file in game directory via DeleteFileAction: " + value, ex);
         }
@@ -66,6 +70,7 @@ public class DeleteFileAction extends Action {
             this.deleteWildcardFiles(target);
             return;
         }
+        target.requireChangeAccess();
         target.revalidate();
         if (Files.isDirectory(targetPath)) {
             this.deleteDirectoryRecursively(target);
@@ -113,7 +118,7 @@ public class DeleteFileAction extends Action {
             }
         });
         for (GameDirectoryActionPathResolver.ResolvedPath entry : deletePlan) {
-            entry.revalidate();
+            entry.requireChangeAccess();
         }
         for (int i = deletePlan.size() - 1; i >= 0; i--) {
             GameDirectoryActionPathResolver.ResolvedPath entry = deletePlan.get(i);
@@ -137,7 +142,7 @@ public class DeleteFileAction extends Action {
             }
         }
         for (GameDirectoryActionPathResolver.ResolvedPath entry : deletePlan) {
-            entry.revalidate();
+            entry.requireChangeAccess();
         }
         for (GameDirectoryActionPathResolver.ResolvedPath entry : deletePlan) {
             entry.revalidate();

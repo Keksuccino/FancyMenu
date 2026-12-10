@@ -9,6 +9,8 @@ import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPCellWindowBody;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorWindowBody;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.button.CycleButton;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockNotifier;
+import de.keksuccino.fancymenu.util.safety.SafetyBlockedException;
 import de.keksuccino.fancymenu.util.rendering.gui.VanillaTooltip;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
@@ -60,6 +62,8 @@ public class WriteFileAction extends Action {
 
         try {
             this.executeWithResolver(value, GameDirectoryActionPathResolver.create());
+        } catch (SafetyBlockedException ex) {
+            SafetyBlockNotifier.notifyBlocked(this.getDisplayName(), ex);
         } catch (IOException ex) {
             LOGGER.error("[FANCYMENU] Failed to write file via WriteFileAction: " + config.targetPath, ex);
         } catch (Exception ex) {
@@ -72,7 +76,7 @@ public class WriteFileAction extends Action {
         if (config == null) {
             throw new IllegalArgumentException("Failed to parse write file configuration");
         }
-        GameDirectoryActionPathResolver.ResolvedPath target = resolver.resolve(config.targetPath).requireDescendant();
+        GameDirectoryActionPathResolver.ResolvedPath target = resolver.resolve(config.targetPath).requireDescendant().requireCreateAccess();
         Path targetPath = target.path();
         Path parent = targetPath.getParent();
         if (parent != null) {

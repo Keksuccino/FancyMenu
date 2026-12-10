@@ -84,6 +84,34 @@ class WebUtilsTest {
         assertNull(WebUtils.openResourceStream("ftp://127.0.0.1/resource", WebUtils.WebResourceType.TEXT));
     }
 
+    @Test
+    void onlyWebLinksAndPlainEmailLinksCanGetOpened() {
+        assertEquals(URI.create("https://example.com/page?query=1#part"), WebUtils.parseOpenableLink("https://example.com/page?query=1#part"));
+        assertEquals(URI.create("HTTP://Example.com/"), WebUtils.parseOpenableLink("  HTTP://Example.com/  "));
+        assertEquals(URI.create("https://example.com/a%20b?filter=a%7Cb"), WebUtils.parseOpenableLink("https://example.com/a b?filter=a|b"));
+        assertEquals(URI.create("https://my_server.example.com/"), WebUtils.parseOpenableLink("https://my_server.example.com/"));
+        assertEquals(URI.create("https://shop.example.com/?sale=50%25"), WebUtils.parseOpenableLink("https://shop.example.com/?sale=50%"));
+        assertEquals(URI.create("https://example.com/a%20b?x=%7C&y=100%25off"), WebUtils.parseOpenableLink("https://example.com/a%20b?x=%7C&y=100%off"));
+        for (String link : new String[] {"file:///C:/Users/player/run.cmd", "file:/tmp/run.sh", "C:\\Windows\\System32\\cmd.exe", "/usr/bin/open", "javascript:alert(1)",
+                "ftp://example.com/file", "jar:file:/mods/mod.jar!/", "ms-settings:", "http:///no-host", "https:", "", "not a link"}) {
+            assertNull(WebUtils.parseOpenableLink(link), link);
+        }
+        assertNull(WebUtils.parseOpenableLink(null));
+    }
+
+    @Test
+    void emailLinksMayOnlyFillInTheDraft() {
+        assertEquals(URI.create("mailto:someone@example.com"), WebUtils.parseOpenableLink("mailto:someone@example.com"));
+        assertEquals(URI.create("mailto:someone@example.com?subject=Pack%20feedback&body=Hello%20there!"), WebUtils.parseOpenableLink("mailto:someone@example.com?subject=Pack feedback&body=Hello there!"));
+        assertEquals(URI.create("MAILTO:a@example.com?CC=b@example.com&Bcc=c@example.com&to=d@example.com"), WebUtils.parseOpenableLink("MAILTO:a@example.com?CC=b@example.com&Bcc=c@example.com&to=d@example.com"));
+        assertEquals(URI.create("mailto:?to=a@example.com&subject="), WebUtils.parseOpenableLink("mailto:?to=a@example.com&subject="));
+        for (String link : new String[] {"mailto:a@example.com?attach=/home/player/.ssh/id_rsa", "mailto:a@example.com?Attachment=file:///C:/Users/player/launcher_accounts.json",
+                "mailto:a@example.com?subject=Hi&attach=launcher_accounts.json", "mailto:a@example.com?%61ttach=x", "mailto:a@example.com?subject=Hi;attach=x",
+                "mailto:a@example.com?x-mozilla-html=1", "mailto:a@example.com?sub+ject=x"}) {
+            assertNull(WebUtils.parseOpenableLink(link), link);
+        }
+    }
+
     private static String url(HttpServer server, String path) {
         return "http://127.0.0.1:" + server.getAddress().getPort() + path;
     }

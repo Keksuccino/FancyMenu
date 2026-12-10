@@ -27,10 +27,12 @@ public final class GameDirectoryActionPathResolver {
 
     private final RootBoundary gameDirectoryRoot;
     private final RootBoundary minecraftDirectoryRoot;
+    private final ProtectedGameFiles protectedFiles;
 
     private GameDirectoryActionPathResolver(@Nonnull Path gameDirectoryRoot, @Nonnull Path minecraftDirectoryRoot) throws IOException {
         this.gameDirectoryRoot = RootBoundary.capture(AllowedRoot.GAME_DIRECTORY, gameDirectoryRoot);
         this.minecraftDirectoryRoot = RootBoundary.capture(AllowedRoot.DEFAULT_MINECRAFT_DIRECTORY, minecraftDirectoryRoot);
+        this.protectedFiles = new ProtectedGameFiles(this.gameDirectoryRoot.resolver, this.minecraftDirectoryRoot.resolver);
     }
 
     @Nonnull
@@ -83,7 +85,7 @@ public final class GameDirectoryActionPathResolver {
     }
 
     private ResolvedPath createResolvedPath(RootBoundary root, Path candidate) throws IOException {
-        return new ResolvedPath(root, root.resolver.resolve(candidate));
+        return new ResolvedPath(root, root.resolver.resolve(candidate)).validated();
     }
 
     private RootBoundary findContainingRoot(Path absolutePath) {
@@ -156,22 +158,77 @@ public final class GameDirectoryActionPathResolver {
 
         @Nonnull
         public ResolvedPath resolveRelativeChild(@Nonnull String relativePath) throws IOException {
-            return new ResolvedPath(this.root, this.confinedPath.resolveRelativeChild(relativePath));
+            return new ResolvedPath(this.root, this.confinedPath.resolveRelativeChild(relativePath)).validated();
         }
 
         @Nonnull
         public ResolvedPath resolveSingleComponentChild(@Nonnull String fileName) throws IOException {
-            return new ResolvedPath(this.root, this.confinedPath.resolveSingleComponentChild(fileName));
+            return new ResolvedPath(this.root, this.confinedPath.resolveSingleComponentChild(fileName)).validated();
         }
 
         @Nonnull
         public ResolvedPath resolveSingleComponentSibling(@Nonnull String fileName) throws IOException {
-            return new ResolvedPath(this.root, this.confinedPath.resolveSingleComponentSibling(fileName));
+            return new ResolvedPath(this.root, this.confinedPath.resolveSingleComponentSibling(fileName)).validated();
+        }
+
+        /**
+         * Validates that the path is still inside its root, and that it isn't inside a folder no FancyMenu feature may use,
+         * see {@link ProtectedGameFiles}. Reading is allowed for every path that passes this.
+         */
+        @Nonnull
+        public Path revalidate() throws IOException {
+            GameDirectoryActionPathResolver.this.protectedFiles.checkRead(this.path(), this.confinedPath.realPath());
+            return this.path();
+        }
+
+        /**
+         * Requires that the file or folder at this path may get changed, overwritten, moved away or deleted.
+         *
+         * @throws de.keksuccino.fancymenu.util.safety.SafetyBlockedException if it belongs to the game, the launcher or the mods folder.
+         */
+        @Nonnull
+        public ResolvedPath requireChangeAccess() throws IOException {
+            GameDirectoryActionPathResolver.this.protectedFiles.checkChange(this.path(), this.confinedPath.realPath());
+            return this;
+        }
+
+        /**
+         * Requires that a file or folder may get created or written at this path, including the folders needed for it.
+         *
+         * @throws de.keksuccino.fancymenu.util.safety.SafetyBlockedException if it would belong to the game, the launcher or the mods folder,
+         * or would get the name of a program or script.
+         */
+        @Nonnull
+        public ResolvedPath requireCreateAccess() throws IOException {
+            GameDirectoryActionPathResolver.this.protectedFiles.checkCreate(this.path(), this.confinedPath.realPath());
+            return this;
+        }
+
+        /**
+         * Requires that the file or folder at this path may get renamed to the target, which has to be a sibling of it.
+         * Everything inside a mods folder can always get renamed, so setups can disable mods with a ".disabled" suffix.
+         *
+         * @throws de.keksuccino.fancymenu.util.safety.SafetyBlockedException if the rename is not allowed.
+         */
+        public void requireRenameAccess(@Nonnull ResolvedPath target) throws IOException {
+            ProtectedGameFiles protectedFiles = GameDirectoryActionPathResolver.this.protectedFiles;
+            if (protectedFiles.isInsideModsFolder(this.path(), this.confinedPath.realPath()) && protectedFiles.isInsideModsFolder(target.path(), target.confinedPath.realPath())) return;
+            this.requireChangeAccess();
+            target.requireCreateAccess();
+        }
+
+        /**
+         * @return The path the way FancyMenu's features take it, to show it to the user.
+         */
+        @Nonnull
+        public String displayPath() {
+            return GameDirectoryActionPathResolver.this.protectedFiles.getDisplayPath(this.path());
         }
 
         @Nonnull
-        public Path revalidate() throws IOException {
-            return this.confinedPath.revalidate();
+        private ResolvedPath validated() throws IOException {
+            this.revalidate();
+            return this;
         }
     }
 
