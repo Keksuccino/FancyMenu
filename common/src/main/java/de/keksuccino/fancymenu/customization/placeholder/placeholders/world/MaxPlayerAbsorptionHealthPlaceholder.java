@@ -1,5 +1,6 @@
 package de.keksuccino.fancymenu.customization.placeholder.placeholders.world;
 
+import de.keksuccino.fancymenu.util.LocalPlayerUtils;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -12,7 +13,7 @@ public class MaxPlayerAbsorptionHealthPlaceholder extends AbstractWorldFloatPlac
 
     @Override
     protected float getFloatValue(@NotNull LocalPlayer player, @NotNull ClientLevel level) {
-        return player.getAbsorptionAmount();
+        return LocalPlayerUtils.getMaxAbsorption(player);
     }
 
     @Override
