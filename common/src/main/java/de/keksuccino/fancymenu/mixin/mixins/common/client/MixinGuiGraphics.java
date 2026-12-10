@@ -42,6 +42,7 @@ public class MixinGuiGraphics implements ScreenScissorEnabler {
         RenderScaleUtil.resetActiveRenderScale_FancyMenu();
         RenderTranslationUtil.resetActiveRenderTranslation_FancyMenu();
         RenderRotationUtil.resetActiveRenderRotation_FancyMenu();
+        ScissorShapes.resetFollowingPose();
         ScissorShapes.activate(null);
     }
 
@@ -51,7 +52,7 @@ public class MixinGuiGraphics implements ScreenScissorEnabler {
     }
 
     /**
-     * @reason Vanilla ignores the pose for scissors, which gives the wrong area under a rotated or tilted pose. There, the GPU scissor gets the bounds of the
+     * @reason Vanilla ignores the pose for scissors, which gives the wrong area in rotated or tilted elements. There, the GPU scissor gets the bounds of the
      * transformed rectangle (see {@code modify_enableScissor_FancyMenu}), and the transformed rectangle itself becomes the shape of the scissor,
      * which cuts everything rendered in it to the transformed rectangle (see {@link ScissorShapes}).
      */
@@ -80,8 +81,8 @@ public class MixinGuiGraphics implements ScreenScissorEnabler {
         if (this.adjustingScissor_FancyMenu) {
             return;
         }
-        // Under a rotated or tilted pose, the pose (which includes the scaling of PiP windows and editor widgets) decides where the scissor is
-        if (ScissorShapes.isPoseRotated()) {
+        // In rotated or tilted elements, the pose (which includes the scaling of PiP windows and editor widgets) decides where the scissor is
+        if (ScissorShapes.shouldFollowPose()) {
             int minX = args.get(0);
             int minY = args.get(1);
             int maxX = minX + (int)args.get(2);

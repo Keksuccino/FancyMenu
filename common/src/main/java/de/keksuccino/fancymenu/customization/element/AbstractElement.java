@@ -23,6 +23,7 @@ import de.keksuccino.fancymenu.util.properties.RuntimePropertyContainer;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.RotatedRectangleHitbox;
+import de.keksuccino.fancymenu.util.rendering.scissor.ScissorShapes;
 import de.keksuccino.fancymenu.util.rendering.text.ComponentParser;
 import de.keksuccino.fancymenu.util.rendering.text.TextFormattingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.NavigatableWidget;
@@ -311,6 +312,9 @@ public abstract class AbstractElement implements Renderable, GuiEventListener, N
 			// Translate back
 			graphics.pose().translate(-centerX, -centerY, 0);
 
+			// Scissors of the element's content rotate and tilt with it
+			ScissorShapes.beginFollowingPose();
+
 		}
 
 		this.renderTick_Head();
@@ -351,6 +355,7 @@ public abstract class AbstractElement implements Renderable, GuiEventListener, N
 
 		// Pop the transformations
 		if (transformationsApplied) {
+			ScissorShapes.endFollowingPose();
 			graphics.pose().popPose();
 		}
 
