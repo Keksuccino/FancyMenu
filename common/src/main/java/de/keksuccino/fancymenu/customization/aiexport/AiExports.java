@@ -6,6 +6,9 @@ import de.keksuccino.fancymenu.customization.profile.ProfileMetadata;
 import de.keksuccino.fancymenu.customization.profile.ProfileStorage;
 import de.keksuccino.fancymenu.customization.screen.identifier.ScreenIdentifierHandler;
 import de.keksuccino.fancymenu.util.ScreenUtils;
+import de.keksuccino.fancymenu.util.launcher.GameLauncherDetector;
+import de.keksuccino.fancymenu.util.launcher.GameLauncherInfo;
+import de.keksuccino.fancymenu.util.launcher.ModrinthSandboxState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.NotNull;
@@ -17,6 +20,8 @@ import java.util.function.Consumer;
  */
 public final class AiExports {
 
+    private static final String MODRINTH_SANDBOX_NOTE = " (a Beta feature of the Modrinth App: the game can only access the instance folder and the folders the user allowed in the sandbox settings of the app, and links and files get opened through the app, so FancyMenu features that use other files can fail)";
+
     private AiExports() {
     }
 
@@ -26,6 +31,7 @@ public final class AiExports {
     }
 
     private static void writeClientFields(@NotNull AiExportWriter writer) {
+        writeLauncherFields(writer);
         Minecraft minecraft = Minecraft.getInstance();
         writer.field("Game language", minecraft.options.languageCode);
         Screen screen = ScreenUtils.getScreen();
@@ -37,6 +43,14 @@ public final class AiExports {
             writer.fieldText("Current screen", "none (the player is in a world without an open screen)");
         }
         writer.field("Active FancyMenu profile", AiExportText.safe(AiExports::describeActiveProfile, "none"));
+    }
+
+    private static void writeLauncherFields(@NotNull AiExportWriter writer) {
+        GameLauncherInfo launcher = GameLauncherDetector.getLauncherInfo();
+        writer.fieldText("Game launcher", launcher.describe());
+        ModrinthSandboxState sandbox = launcher.modrinthSandbox();
+        if (sandbox == null) return;
+        writer.fieldText("Modrinth App sandbox", sandbox.getDescription() + (sandbox.isProbablySandboxed() ? MODRINTH_SANDBOX_NOTE : ""));
     }
 
     /**
