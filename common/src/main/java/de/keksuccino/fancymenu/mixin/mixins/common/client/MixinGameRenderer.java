@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
+import de.keksuccino.fancymenu.customization.global.InWorldMenuBackgroundTracker;
 import de.keksuccino.fancymenu.customization.global.SeamlessWorldLoadingHandler;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.customization.listener.listeners.OnStartLookingAtBlockListener;
@@ -50,6 +51,13 @@ public class MixinGameRenderer {
     private void before_render_FancyMenu(DeltaTracker $$0, boolean $$1, CallbackInfo info) {
         ScreenCustomization.onPreGameRenderTick();
         GuiBlurRenderer.onFrameStart_FancyMenu();
+        // renderLevel only runs when the game renders the level this frame, which then marks it as rendered
+        InWorldMenuBackgroundTracker.setLevelRenderedThisFrame(false);
+    }
+
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void before_renderLevel_FancyMenu(DeltaTracker $$0, CallbackInfo info) {
+        InWorldMenuBackgroundTracker.setLevelRenderedThisFrame(true);
     }
 
     @Inject(
