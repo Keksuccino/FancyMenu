@@ -63,6 +63,14 @@ public final class ConfinedPathResolver {
         return this.lexicalRoot;
     }
 
+    /**
+     * @return The real path of the root, with all links resolved, as it was when this resolver got created.
+     */
+    @NotNull
+    public Path realRootPath() {
+        return this.realRoot;
+    }
+
     @NotNull
     public ResolvedPath resolve(@NotNull Path candidate) throws IOException {
         Path normalizedCandidate = Objects.requireNonNull(candidate, "candidate").toAbsolutePath().normalize();
@@ -100,7 +108,10 @@ public final class ConfinedPathResolver {
         return false;
     }
 
-    private static Path projectRealPath(Path path) throws IOException {
+    /**
+     * @return The real path of the final entry of the path, or of its nearest existing ancestor followed by the names that don't exist yet.
+     */
+    static Path projectRealPath(Path path) throws IOException {
         Path current = path;
         List<Path> missingSegments = new ArrayList<>();
         while ((current != null) && !entryExists(current)) {
@@ -197,6 +208,16 @@ public final class ConfinedPathResolver {
 
         @NotNull
         public Path revalidate() throws IOException {
+            this.realPath();
+            return this.path;
+        }
+
+        /**
+         * Validates the path like {@link #revalidate()} and returns where it really points to: the real path of its final entry,
+         * or of its nearest existing ancestor followed by the names that don't exist yet.
+         */
+        @NotNull
+        public Path realPath() throws IOException {
             Path currentRootRealPath = projectRealPath(ConfinedPathResolver.this.lexicalRoot);
             if (!currentRootRealPath.equals(ConfinedPathResolver.this.realRoot)) {
                 throw new SecurityException("Allowed root changed after path resolution: " + ConfinedPathResolver.this.lexicalRoot);
@@ -205,7 +226,7 @@ public final class ConfinedPathResolver {
             if (!ConfinedPathResolver.this.isInsideRealBoundary(projectedPath)) {
                 throw new SecurityException("Path escapes its allowed root through a symbolic link: " + this.path);
             }
-            return this.path;
+            return projectedPath;
         }
     }
 }
