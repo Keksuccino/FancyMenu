@@ -8,6 +8,7 @@ import de.keksuccino.fancymenu.WelcomeWindowBody;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.customgui.CustomGuiHandler;
 import de.keksuccino.fancymenu.customization.gameintro.GameIntroOverlay;
+import de.keksuccino.fancymenu.customization.global.InWorldMenuBackgroundTracker;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.customization.screen.identifier.ScreenIdentifierHandler;
@@ -26,6 +27,7 @@ import de.keksuccino.fancymenu.util.rendering.ui.screen.ScreenOverlayHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.scrollnormalizer.ScrollScreenNormalizer;
 import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -77,6 +79,12 @@ public abstract class MixinGui {
             this.windowIconRefreshedAfterLoading_FancyMenu = true;
             WindowHandler.updateCustomWindowIcon();
         }
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/DeltaTracker;ZZ)V", at = @At("HEAD"))
+    private void before_extractRenderState_FancyMenu(DeltaTracker deltaTracker, boolean shouldRenderLevel, boolean resourcesLoaded, CallbackInfo info) {
+        // The GUI and the screen get extracted after the level, so the screen knows if the level renders behind it this frame
+        InWorldMenuBackgroundTracker.setLevelRenderedThisFrame(shouldRenderLevel);
     }
 
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;tick()V"))
