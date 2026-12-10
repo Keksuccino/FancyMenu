@@ -31,6 +31,12 @@ import java.awt.*;
 public class ProgressBarElement extends AbstractElement {
 
     private static final Logger LOGGER = LogManager.getLogger();
+    /** Share of the gap to the target progress that the smooth filling animation closes per frame at 60 FPS. */
+    private static final double SMOOTHING_SHARE_PER_60_FPS_FRAME = 0.05D;
+    /** How fast the gap to the target progress shrinks: after {@code t} seconds, {@code e^(-rate * t)} of it is left. */
+    private static final double SMOOTHING_RATE_PER_SECOND = -60.0D * Math.log(1.0D - SMOOTHING_SHARE_PER_60_FPS_FRAME);
+    /** Longest time a single smoothing step counts, so the bar does not jump after the game froze or the bar was hidden. Matches 10 FPS, the lowest frame rate limit of the video settings. */
+    private static final float MAX_SMOOTHING_STEP_SECONDS = 0.1F;
 
     public BarDirection direction = BarDirection.RIGHT;
     @Nullable
@@ -59,6 +65,8 @@ public class ProgressBarElement extends AbstractElement {
     protected int lastRenderedProgressY = 0;
     protected int lastRenderedProgressWidth = 0;
     protected int lastRenderedProgressHeight = 0;
+    /** {@link System#nanoTime()} of the last smoothing step of this instance, or {@link Long#MIN_VALUE} before its first one. */
+    protected long lastSmoothingStepNanos = Long.MIN_VALUE;
 
     public ProgressBarElement(@NotNull ElementBuilder<?, ?> builder) {
         super(builder);
@@ -88,18 +96,14 @@ public class ProgressBarElement extends AbstractElement {
         // Clamp the actual progress between 0.0 and 1.0.
         float targetProgress = Math.max(0.0F, Math.min(1.0F, getCurrentProgress()));
         float smoothedProgress = this.getSmoothedProgress();
+        float smoothingStepSeconds = this.startNextSmoothingStep();
 
-        // Update the smoothed progress value based on the smoothLerpEnabled toggle.
+        // Update the smoothed progress value based on the smoothFillingAnimation toggle.
         if (!smoothFillingAnimation) {
             // No smoothing: set progress directly.
             smoothedProgress = targetProgress;
         } else {
-            // Smoothly interpolate: 95% of previous value and 5% of target.
-            smoothedProgress = Mth.clamp(smoothedProgress * 0.95F + targetProgress * 0.05F, 0.0F, 1.0F);
-            // If the difference is negligible, snap to target.
-            if (Math.abs(smoothedProgress - targetProgress) < 0.001F) {
-                smoothedProgress = targetProgress;
-            }
+            smoothedProgress = smoothProgress(smoothedProgress, targetProgress, smoothingStepSeconds);
         }
 
         // Get the full dimensions and position of the element.
@@ -277,6 +281,33 @@ public class ProgressBarElement extends AbstractElement {
 
     protected void setSmoothedProgress(float progress) {
         this.getMemory().putProperty("smoothed_progress", progress);
+    }
+
+    /**
+     * Starts the next smoothing step and returns the seconds since the last one.<br>
+     * The first step of an instance counts no time. Elements get rebuilt every time their screen gets initialized or resized,
+     * so the bar keeps filling from its remembered progress without jumping.
+     */
+    protected float startNextSmoothingStep() {
+        long now = System.nanoTime();
+        long last = this.lastSmoothingStepNanos;
+        this.lastSmoothingStepNanos = now;
+        if (last == Long.MIN_VALUE) return 0.0F;
+        return (now - last) / 1.0E9F;
+    }
+
+    /**
+     * Moves the shown progress towards the target progress.<br>
+     * The bar closes the same share of the gap in the same time at every frame rate (5% of the gap per frame at 60 FPS)
+     * and snaps to the target once the gap is negligible.
+     */
+    protected static float smoothProgress(float shownProgress, float targetProgress, float elapsedSeconds) {
+        float stepSeconds = Mth.clamp(elapsedSeconds, 0.0F, MAX_SMOOTHING_STEP_SECONDS);
+        float remainingGapShare = (float) Math.exp(-SMOOTHING_RATE_PER_SECOND * stepSeconds);
+        float smoothedProgress = Mth.clamp(targetProgress + (shownProgress - targetProgress) * remainingGapShare, 0.0F, 1.0F);
+        // If the difference is negligible, snap to target.
+        if (Math.abs(smoothedProgress - targetProgress) < 0.001F) return targetProgress;
+        return smoothedProgress;
     }
 
     public enum BarDirection implements LocalizedCycleEnum<BarDirection> {
