@@ -19,7 +19,8 @@ import java.util.Map;
 /**
  * Connects {@link ScissorShape}s to the GUI rendering of Minecraft:<br>
  * - {@code MixinGuiGraphics} turns a scissor enabled under a rotated or tilted pose into the bounds of the transformed rectangle for the GPU scissor,
- *   carrying the transformed rectangle as its shape. Vanilla ignores the pose for scissors, which only works for poses that don't rotate or tilt.<br>
+ *   carrying the transformed rectangle as its shape. Vanilla ignores the pose for scissors, which only works for poses that don't rotate or tilt.
+ *   This only happens in rotated and tilted elements, see {@link #shouldFollowPose()}.<br>
  * - {@code MixinGuiGraphics_ScissorStack} hands the shape on to the scissors enabled inside of it.<br>
  * - When {@code GuiGraphics} applies a scissor, its shape becomes the active one, and {@code MixinBufferBuilder} cuts every mesh built on the render thread
  *   to it before the mesh gets stored for drawing. GUI rendering flushes its batched meshes before it changes the scissor, so every mesh gets cut to the shape it was rendered in.
@@ -32,6 +33,8 @@ public final class ScissorShapes {
     /** The shape of the scissor applied last, in framebuffer pixels, or NULL if it has none. Only the render thread reads and writes it. */
     @Nullable
     private static ScissorShape activeShape;
+    /** How many rotated or tilted elements are rendering right now, see {@link #shouldFollowPose()}. Only the render thread reads and writes it. */
+    private static int poseFollowingDepth;
 
     private ScissorShapes() {
     }
@@ -46,9 +49,31 @@ public final class ScissorShapes {
     }
 
     /**
-     * Returns if the current pose rotates or tilts what gets rendered, which is when a scissor has to follow the pose.
+     * Makes scissors follow the pose until the matching {@link #endFollowingPose()}, see {@link #shouldFollowPose()}.
+     * Rotated and tilted elements call it right after they rotated or tilted the pose, so the scissors of their content rotate and tilt with them.
      */
-    public static boolean isPoseRotated() {
+    public static void beginFollowingPose() {
+        poseFollowingDepth++;
+    }
+
+    public static void endFollowingPose() {
+        if (poseFollowingDepth > 0) poseFollowingDepth--;
+    }
+
+    /**
+     * Stops scissors from following the pose. Gets called for every new {@code GuiGraphics}, so an element that broke off rendering can't leave it on.
+     */
+    public static void resetFollowingPose() {
+        poseFollowingDepth = 0;
+    }
+
+    /**
+     * Returns if a scissor has to follow the pose, which is while a rotated or tilted element renders and the pose rotates or tilts what gets rendered.<br>
+     * Vanilla ignores the pose for scissors, so everything else that rotates the pose enables its scissors in screen coordinates and must keep the vanilla behavior.
+     * Figura, for example, renders the player portraits of the Tab list under a pose that it flips by 180 degrees, in a scissor that it enables in screen coordinates.
+     */
+    public static boolean shouldFollowPose() {
+        if (poseFollowingDepth <= 0) return false;
         RenderRotationUtil.RotationState rotation = RenderRotationUtil.getCurrentAdditionalRenderRotation_FancyMenu();
         return (rotation.x != 0.0F) || (rotation.y != 0.0F) || (rotation.z != 0.0F);
     }
