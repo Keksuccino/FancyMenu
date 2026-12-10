@@ -1,6 +1,15 @@
 
-CHANGELOG | FANCYMENU v3.11.0 [ W I P !! Not public yet !! ]
+CHANGELOG | FANCYMENU v3.11.2 [ W I P !! Not public yet !! ]
 
-- 
+- Tightened some parts of FancyMenu for security reasons
+   - The "Open File/Folder" action is now limited to only open folders, images, audio, video, and text and config files
+   - The "Open URL in Browser" action and links in text elements are now limited to only open web links (http:// and https://) and simple email links (mailto:)
+   - File actions are now limited to only create data files, like configs, images, audio and text files
+   - File actions are now limited to only rename files in the mods folder, like disabling mods with a ".disabled" suffix
+   - File actions are now limited to only read game and launcher files, but not change them
+   - Some folders of the launcher and the mod loader are now fully protected from all FancyMenu features
+   - Added a warning dialog that explains when FancyMenu blocked something to keep the computer safe
+   - Custom window icons are now limited to load from the game directory, like all other local files
+- Added detection of the game launcher (and whether the Modrinth App sandbox is on) to the log and AI exports
 
 %changelog:end%
