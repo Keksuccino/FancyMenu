@@ -57,7 +57,7 @@ dependencies {
     }
 	implementation "maven.modrinth:konkrete:${konkrete_version}-${minecraft_version}-neoforge"
 	implementation "maven.modrinth:melody:${melody_version}-${minecraft_version}-neoforge"
-	compileOnly files("libs/fer-${fer_version}.jar")
+	compileOnly "it.crystalnest:fancy-entity-renderer-neoforge:${fer_mc_version}-${fer_version}"
 	implementation "maven.modrinth:rinku:${rinku_min_version}-${minecraft_version}-neoforge"
 	compileOnly "maven.modrinth:watermedia:${watermedia_version}"
 	compileOnly "maven.modrinth:watermedia-binaries:${watermedia_binaries_version}"

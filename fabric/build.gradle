@@ -24,7 +24,7 @@ dependencies {
     implementation "maven.modrinth:melody:${melody_version}-${minecraft_version}-fabric"
     implementation "maven.modrinth:konkrete:${konkrete_version}-${minecraft_version}-fabric"
     runtimeOnly "maven.modrinth:modmenu:22.0.0-rc.1"
-    compileOnly files("libs/fer-${fer_version}.jar")
+    implementation "it.crystalnest:fancy-entity-renderer-fabric:${fer_mc_version}-${fer_version}"
     implementation "maven.modrinth:rinku:${rinku_min_version}-${minecraft_version}-fabric"
     
     runtimeOnly "maven.modrinth:sodium:mc26.4-0.9.4-fabric" // Sodium

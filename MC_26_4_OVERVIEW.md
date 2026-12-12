@@ -39,8 +39,11 @@ Diff them against `.MINECRAFT_SOURCES/26.3/` to check anything that isn't covere
   metadata (`metadataSources { artifact() }`, like Rinku's JCEF jar from GitHub releases) fails the project configuration with
   `No variants of ... match the consumer attributes`. Keep such jars out of the classpath configurations (no `compileOnly.extendsFrom(...)`)
   and add the resolved files to the source sets instead: `sourceSets.main.compileClasspath += myResolvableConfiguration` (see Rinku's root `build.gradle`).
-- The same happens to jars from a `flatDir` repository (like FancyMenu's `compileOnly "flatdir:fer:..."`). Add local jars as file
-  dependencies instead: `compileOnly files("libs/fer-${fer_version}.jar")`.
+- The same happens to jars from a `flatDir` repository (`compileOnly "flatdir:name:version"`). Add local jars as file
+  dependencies instead: `compileOnly files("libs/name-version.jar")`.
+- Fancy Entity Renderer 0.6.1 for 26.4 is on Crystal Nest's maven (`https://maven.crystalnest.it`):
+  `it.crystalnest:fancy-entity-renderer-common`/`-fabric`/`-neoforge` with the version `26.4-0.6.1`. Compared to the 0.5.4 API,
+  `FancyPlayerWidget` lost `PLAYER_CROUCHING_HEIGHT` and got `String` overloads for hand items and wearables.
 
 ## Textures
 
