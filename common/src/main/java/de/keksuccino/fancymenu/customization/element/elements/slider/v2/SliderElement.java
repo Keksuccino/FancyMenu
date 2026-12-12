@@ -16,6 +16,7 @@ import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinAbstractWidget;
 import de.keksuccino.fancymenu.util.enums.LocalizedCycleEnum;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableSlider;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.WidgetLabelAlignment;
@@ -252,7 +253,7 @@ public class SliderElement extends AbstractElement implements ExecutableElement 
 
         this.slider.setNavigatable(this.navigatable);
 
-        this.slider.visible = this.shouldRender();
+        this.slider.setVisible(this.shouldRender());
         this.slider.setAlpha(this.getOpacity());
 
         if (!this.shouldRender()) return;
@@ -263,7 +264,7 @@ public class SliderElement extends AbstractElement implements ExecutableElement 
 
         this.updateWidget();
 
-        this.slider.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.slider, mouseX, mouseY);
 
     }
 

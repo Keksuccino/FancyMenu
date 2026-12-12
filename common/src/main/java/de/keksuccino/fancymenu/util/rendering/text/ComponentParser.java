@@ -61,14 +61,17 @@ public class ComponentParser {
             return component;
         }
         MutableComponent sanitized = Component.empty();
-        for (Component segment : component.toFlatList()) {
-            sanitized.append(segment.copy().setStyle(sanitizeUnsafeClickEvents(segment.getStyle())));
-        }
+        component.visitUnbounded((style, contents) -> {
+            if (!contents.isEmpty()) {
+                sanitized.append(Component.literal(contents).setStyle(sanitizeUnsafeClickEvents(style)));
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
         return sanitized;
     }
 
     private static boolean containsUnsafeClickEvent(@NotNull Component component) {
-        return component.visit((style, contents) -> containsUnsafeClickEvent(style) ? Optional.of(true) : Optional.empty(), Style.EMPTY).orElse(false);
+        return component.visitUnbounded((style, contents) -> containsUnsafeClickEvent(style) ? Optional.of(true) : Optional.empty(), Style.EMPTY).orElse(false);
     }
 
     private static boolean containsUnsafeClickEvent(@NotNull Style style) {

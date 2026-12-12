@@ -5,6 +5,7 @@ import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.konkrete.input.MouseInput;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 import java.util.Random;
@@ -115,7 +116,7 @@ public class PlayBall {
                 int trailY = y - (int)(velocityY * 0.5f * i);
 
                 DrawableColor.of(trailColor).setAsShaderColor(graphics);
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+                graphics.blit(GuiPipeline.TEXTURED, 
                         texture,
                         trailX - size/2, trailY - size/2,
                         0, 0,
@@ -127,7 +128,7 @@ public class PlayBall {
         }
 
         // Draw the actual ball
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+        graphics.blit(GuiPipeline.TEXTURED, 
                 texture,
                 x - size/2, drawY - size/2,
                 0, 0,

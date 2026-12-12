@@ -55,9 +55,9 @@ public class SetAudioWeightScreen extends CellScreen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        super.extractRenderState(graphics);
 
         // Show appropriate info based on current weight value
         Component info;

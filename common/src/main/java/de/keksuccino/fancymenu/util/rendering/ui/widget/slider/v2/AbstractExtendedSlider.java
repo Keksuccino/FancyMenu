@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import de.keksuccino.fancymenu.customization.global.GlobalCustomizationHandler;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinAbstractSliderButton;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.VanillaEvents;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
@@ -17,11 +18,11 @@ import de.keksuccino.fancymenu.util.rendering.ui.widget.slider.FancyMenuWidget;
 import de.keksuccino.fancymenu.util.resource.RenderableResource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.awt.*;
@@ -91,7 +92,10 @@ public abstract class AbstractExtendedSlider extends AbstractSliderButton implem
     }
 
     @Override
-    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
         if (this.isActiveSupplier != null) this.active = this.isActiveSupplier.get(this);
         this.renderSliderWidget(graphics, mouseX, mouseY, partial);
         this.handleCursor(graphics);
@@ -201,7 +205,7 @@ public abstract class AbstractExtendedSlider extends AbstractSliderButton implem
     protected void renderVanillaBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         de.keksuccino.fancymenu.util.rendering.RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, this.alpha);
         de.keksuccino.fancymenu.util.rendering.RenderingUtils.defaultBlendFunc();
-        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.getSprite(), this.getX(), this.getY(), this.getWidth(), this.getHeight());
+        graphics.blitSprite(GuiPipeline.TEXTURED, this.getSprite(), this.getX(), this.getY(), this.getWidth(), this.getHeight());
         RenderingUtils.resetShaderColor(graphics);
     }
 
@@ -218,7 +222,7 @@ public abstract class AbstractExtendedSlider extends AbstractSliderButton implem
         int handleX = this.getHandleX();
         int handleWidth = this.getHandleWidth();
         if (this.active) {
-            if (this.isHoveredOrFocused()) {
+            if (this.isHighlighted()) {
                 if (this.sliderHandleColorHover != null) {
                     if (this.roundedColorBackground) {
                         float radius = UIBase.getWidgetCornerRoundingRadius();
@@ -292,7 +296,7 @@ public abstract class AbstractExtendedSlider extends AbstractSliderButton implem
     protected void renderVanillaHandle(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         de.keksuccino.fancymenu.util.rendering.RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, this.alpha);
         de.keksuccino.fancymenu.util.rendering.RenderingUtils.defaultBlendFunc();
-        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.getHandleSprite(), this.getHandleX(), this.getY(), this.getHandleWidth(), this.getHeight());
+        graphics.blitSprite(GuiPipeline.TEXTURED, this.getHandleSprite(), this.getHandleX(), this.getY(), this.getHandleWidth(), this.getHeight());
         RenderingUtils.resetShaderColor(graphics);
     }
 
@@ -340,7 +344,7 @@ public abstract class AbstractExtendedSlider extends AbstractSliderButton implem
 
     public void setValue(double value) {
         double d0 = this.value;
-        this.value = Mth.clamp(value, 0.0D, 1.0D);
+        this.value = MathUtils.clamp(value, 0.0D, 1.0D);
         if (d0 != this.value) {
             this.applyValue();
         }

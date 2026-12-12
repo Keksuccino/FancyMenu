@@ -23,8 +23,8 @@ import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.apache.logging.log4j.LogManager;
@@ -335,7 +335,7 @@ public class GlslShaderRuntime {
             if (program.pipeline == null || program.uniformBuffer == null) {
                 throw new IllegalStateException(getPassName(prepared.passIndex()) + " was not fully prepared.");
             }
-            try (RenderPass renderPass = encoder.createRenderPass(() -> "FancyMenu GLSL " + getPassName(prepared.passIndex()), prepared.outputView(), Optional.empty())) {
+            try (RenderPass renderPass = encoder.createRenderPass(() -> "FancyMenu GLSL " + getPassName(prepared.passIndex()), program.pipeline.renderPassLayout(), prepared.outputView(), Optional.empty())) {
                 renderPass.setPipeline(program.pipeline.compiledPipeline());
                 renderPass.setUniform(GlslShaderSourceTransformer.UNIFORM_BLOCK_NAME, program.uniformBuffer);
                 this.bindActiveSamplers(renderPass, program.pipeline.variant().activeSamplerNames(), prepared.channels());
@@ -519,12 +519,12 @@ public class GlslShaderRuntime {
             return fallback.withResolution(0.0F, 0.0F);
         }
         try {
-            AbstractTexture minecraftTexture = minecraft.getTextureManager().getTexture(texture.getResourceLocation());
-            GpuTextureView view = minecraftTexture.getTextureView();
+            TextureHandle minecraftTexture = minecraft.getTextureManager().getTexture(texture.getResourceLocation());
+            GpuTextureView view = minecraftTexture.textureView();
             if (view.isClosed()) {
                 return fallback.withResolution(0.0F, 0.0F);
             }
-            return new ChannelTextureState(view, minecraftTexture.getSampler(), Math.max(0.0F, texture.getWidth()), Math.max(0.0F, texture.getHeight()));
+            return new ChannelTextureState(view, minecraftTexture.sampler(), Math.max(0.0F, texture.getWidth()), Math.max(0.0F, texture.getHeight()));
         } catch (Exception ignored) {
             return fallback.withResolution(0.0F, 0.0F);
         }
@@ -567,10 +567,10 @@ public class GlslShaderRuntime {
         Minecraft minecraft = Minecraft.getInstance();
         Identifier missingLocation = MissingTextureAtlasSprite.getLocation();
         try {
-            AbstractTexture missingTexture = minecraft.getTextureManager().getTexture(missingLocation);
-            GpuTextureView view = missingTexture.getTextureView();
+            TextureHandle missingTexture = minecraft.getTextureManager().getTexture(missingLocation);
+            GpuTextureView view = missingTexture.textureView();
             if (!view.isClosed()) {
-                return new ChannelTextureState(view, missingTexture.getSampler(), 0.0F, 0.0F);
+                return new ChannelTextureState(view, missingTexture.sampler(), 0.0F, 0.0F);
             }
         } catch (Exception ignored) {
         }

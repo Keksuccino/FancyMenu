@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.util.rendering.ui.pipwindow;
 
 import de.keksuccino.fancymenu.util.input.InputConstants;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.CellScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -122,7 +123,10 @@ public abstract class PiPCellWindowBody extends CellScreen implements PipableScr
     }
 
     @Override
-    public final void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public final void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
         this.renderMouseX = mouseX;
         this.renderMouseY = mouseY;
         // What renderLateBody() draws, like the open suggestion list of a field, lies on top of the rest of the body. While the pointer is over it,
@@ -131,7 +135,7 @@ public abstract class PiPCellWindowBody extends CellScreen implements PipableScr
         int bodyMouseX = lateBodyHovered ? COVERED_POINTER_POSITION : mouseX;
         int bodyMouseY = lateBodyHovered ? COVERED_POINTER_POSITION : mouseY;
         this.renderBody(graphics, bodyMouseX, bodyMouseY, partial);
-        super.extractRenderState(graphics, bodyMouseX, bodyMouseY, partial);
+        GuiMouse.extractWithMouse(graphics, bodyMouseX, bodyMouseY, () -> super.extractRenderState(graphics));
         this.renderLateBody(graphics, mouseX, mouseY, partial);
     }
 

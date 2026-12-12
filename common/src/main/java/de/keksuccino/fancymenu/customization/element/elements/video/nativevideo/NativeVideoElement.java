@@ -23,6 +23,7 @@ import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import de.keksuccino.fancymenu.util.watermedia.WatermediaUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -441,7 +442,7 @@ public class NativeVideoElement extends AbstractElement implements IVideoElement
     }
 
     protected void renderFullArea(@NotNull GuiGraphicsExtractor graphics, @NotNull Identifier resourceLocation) {
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, resourceLocation, this.getAbsoluteX(), this.getAbsoluteY(), 0.0F, 0.0F, this.getAbsoluteWidth(), this.getAbsoluteHeight(), this.getAbsoluteWidth(), this.getAbsoluteHeight());
+        graphics.blit(GuiPipeline.TEXTURED, resourceLocation, this.getAbsoluteX(), this.getAbsoluteY(), 0.0F, 0.0F, this.getAbsoluteWidth(), this.getAbsoluteHeight(), this.getAbsoluteWidth(), this.getAbsoluteHeight());
     }
 
     @Nullable

@@ -92,10 +92,10 @@ public class ResourcePickerWindowBody extends AbstractBrowserWindowBody {
             }
         }) {
             @Override
-            protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+            protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                 ResourceScrollAreaEntry selected = ResourcePickerWindowBody.this.getSelectedEntry();
                 this.active = (selected != null) && !selected.resourceUnfriendlyName;
-                super.extractContents(graphics, mouseX, mouseY, partial);
+                super.extractContents(graphics);
             }
         };
     }
@@ -111,12 +111,12 @@ public class ResourcePickerWindowBody extends AbstractBrowserWindowBody {
             }
         }) {
             @Override
-            protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+            protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                 ResourceScrollAreaEntry selected = ResourcePickerWindowBody.this.getSelectedEntry();
                 this.active = (ResourcePickerWindowBody.this.previewApplyCallback != null)
                         && (selected != null)
                         && !selected.resourceUnfriendlyName;
-                super.extractContents(graphics, mouseX, mouseY, partial);
+                super.extractContents(graphics);
             }
         };
     }
@@ -419,7 +419,7 @@ public class ResourcePickerWindowBody extends AbstractBrowserWindowBody {
     }
 
     public void setDirectory(@Nullable String namespace, @NotNull String path, boolean playSound) {
-        if (playSound) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        if (playSound) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         this.updatePreviewForKey(null);
         this.currentNamespace = namespace;
         this.currentPath = path;
@@ -493,7 +493,7 @@ public class ResourcePickerWindowBody extends AbstractBrowserWindowBody {
             }
             this.currentDirectoryComponent = ComponentWidget.literal("/", 0, 0)
                     .setTextSupplier(consumes -> {
-                        if (consumes.isHoveredOrFocused()) return Component.literal("/").withStyle(Style.EMPTY.withUnderlined(true));
+                        if (consumes.isHighlighted()) return Component.literal("/").withStyle(Style.EMPTY.withUnderlined(true));
                         return Component.literal("/");
                     })
                     .setOnClick(componentWidget -> this.setDirectory(null, "", true));
@@ -501,7 +501,7 @@ public class ResourcePickerWindowBody extends AbstractBrowserWindowBody {
             if (this.currentNamespace != null) {
                 ComponentWidget namespaceWidget = ComponentWidget.empty(0, 0)
                         .setTextSupplier(consumes -> {
-                            if (consumes.isHoveredOrFocused()) return Component.literal(this.currentNamespace).withStyle(Style.EMPTY.withUnderlined(true));
+                            if (consumes.isHighlighted()) return Component.literal(this.currentNamespace).withStyle(Style.EMPTY.withUnderlined(true));
                             return Component.literal(this.currentNamespace);
                         })
                         .setOnClick(componentWidget -> this.setDirectory(this.currentNamespace, "", true));
@@ -516,7 +516,7 @@ public class ResourcePickerWindowBody extends AbstractBrowserWindowBody {
                         String targetPath = current.toString();
                         ComponentWidget w = ComponentWidget.empty(0, 0)
                                 .setTextSupplier(consumes -> {
-                                    if (consumes.isHoveredOrFocused()) return Component.literal(part).withStyle(Style.EMPTY.withUnderlined(true));
+                                    if (consumes.isHighlighted()) return Component.literal(part).withStyle(Style.EMPTY.withUnderlined(true));
                                     return Component.literal(part);
                                 })
                                 .setOnClick(componentWidget -> this.setDirectory(this.currentNamespace, targetPath, true));

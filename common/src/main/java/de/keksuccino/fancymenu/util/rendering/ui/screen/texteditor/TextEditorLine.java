@@ -85,7 +85,8 @@ public class TextEditorLine extends ExtendedEditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        float partial = graphics.partialTicks();
 
         //Only render line if inside the editor area (for performance reasons)
         if (!this.isInEditorArea()) {

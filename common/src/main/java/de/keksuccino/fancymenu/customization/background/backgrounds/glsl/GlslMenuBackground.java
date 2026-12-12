@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.customization.background.MenuBackground;
 import de.keksuccino.fancymenu.customization.background.MenuBackgroundBuilder;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.file.FileFilter;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.glsl.GlslShaderRuntime;
@@ -19,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -216,7 +216,7 @@ public class GlslMenuBackground extends MenuBackground<GlslMenuBackground> imple
     @Override
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 
-        float resolvedOpacity = Mth.clamp(this.opacity * Math.max(0.0F, this.opacityMultiplier.getFloat()), 0.0F, 1.0F);
+        float resolvedOpacity = MathUtils.clamp(this.opacity * Math.max(0.0F, this.opacityMultiplier.getFloat()), 0.0F, 1.0F);
 
         boolean rendered = this.shaderRuntime.render(
                 graphics,

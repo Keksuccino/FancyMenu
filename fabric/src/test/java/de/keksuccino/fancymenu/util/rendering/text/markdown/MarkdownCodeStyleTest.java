@@ -152,7 +152,7 @@ class MarkdownCodeStyleTest {
         assertEquals(code.text, component.getString());
         assertEquals(List.of("ab|" + codeFont, "\u00E4\u00F6|" + font(null), "cd|" + codeFont, "\u4E2D|" + font(null), " |" + codeFont), fontRuns(component));
         // Every part keeps the color of code
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             assertEquals(renderer.getStyle().inlineCodeTextColor.argb() & 0xFFFFFF, rgb(style));
             return Optional.empty();
         }, Style.EMPTY);
@@ -324,7 +324,7 @@ class MarkdownCodeStyleTest {
      */
     private static List<String> fontRuns(Component component) {
         List<String> runs = new ArrayList<>();
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             if (!text.isEmpty()) runs.add(text + "|" + style.getFont());
             return Optional.empty();
         }, Style.EMPTY);

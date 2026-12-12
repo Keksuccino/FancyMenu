@@ -189,7 +189,7 @@ class MixinAbstractWidgetSoundTest {
         }
 
         @Override
-        public boolean isHoveredOrFocused() {
+        public boolean isHighlighted() {
             return this.isHovered || this.focused;
         }
 

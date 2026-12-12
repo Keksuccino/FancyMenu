@@ -20,9 +20,9 @@ import de.keksuccino.fancymenu.util.rendering.ui.widget.slider.FancyMenuWidget;
 import de.keksuccino.fancymenu.util.resource.RenderableResource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.WidgetSprites;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
@@ -95,7 +95,8 @@ public class ExtendedButton extends Button implements IExtendedWidget, UniqueWid
     }
 
     @Override
-    protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
+        float partial = graphics.partialTicks();
         this.updateIsActive();
         this.updateVisibility();
         this.updateLabel();
@@ -119,7 +120,7 @@ public class ExtendedButton extends Button implements IExtendedWidget, UniqueWid
         if (this.getExtendedAsCustomizableWidget().renderCustomBackgroundFancyMenu(this, graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight())) {
             if (this.renderColorBackground(graphics, partial)) {
                 RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, this.alpha);
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(this.active, this.isHoveredOrFocused()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
+                graphics.blitSprite(GuiPipeline.TEXTURED, SPRITES.get(this.active, this.isHighlighted()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
                 RenderingUtils.resetShaderColor(graphics);
             }
             RenderingUtils.resetShaderColor(graphics);
@@ -133,7 +134,7 @@ public class ExtendedButton extends Button implements IExtendedWidget, UniqueWid
         DrawableColor background = null;
         DrawableColor border = null;
         if (this.active) {
-            if (this.isHoveredOrFocused()) {
+            if (this.isHighlighted()) {
                 background = this.backgroundColorHover;
                 border = this.borderColorHover;
             } else {
@@ -232,14 +233,14 @@ public class ExtendedButton extends Button implements IExtendedWidget, UniqueWid
         if (renderWidth <= 0) return;
         int renderX = this.getX() + ((this.getWidth() - renderWidth) / 2);
         RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, this.alpha);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, iconLocation, renderX, this.getY(), 0.0F, 0.0F, renderWidth, renderHeight, renderWidth, renderHeight);
+        graphics.blit(GuiPipeline.TEXTURED, iconLocation, renderX, this.getY(), 0.0F, 0.0F, renderWidth, renderHeight, renderWidth, renderHeight);
         RenderingUtils.resetShaderColor(graphics);
     }
 
     @Nullable
     protected RenderableResource getCurrentIcon() {
         if (this.active) {
-            if (this.isHoveredOrFocused()) {
+            if (this.isHighlighted()) {
                 return this.iconHover;
             }
             return this.iconNormal;

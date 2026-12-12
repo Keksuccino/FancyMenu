@@ -9,6 +9,7 @@ import de.keksuccino.fancymenu.util.file.type.FileType;
 import de.keksuccino.fancymenu.util.file.type.groups.FileTypeGroup;
 import de.keksuccino.fancymenu.util.file.type.types.*;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
@@ -224,13 +225,13 @@ public abstract class AbstractFileBrowserWindowBody extends AbstractBrowserWindo
     protected void renderOpenInExplorerButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         this.openInExplorerButton.setX(this.width - 20 - this.openInExplorerButton.getWidth());
         this.openInExplorerButton.setY(this.cancelButton.getY() - 15 - 20);
-        this.openInExplorerButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.openInExplorerButton, mouseX, mouseY);
     }
 
     protected void renderCreateFolderButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         this.createFolderButton.setX(this.width - 20 - this.createFolderButton.getWidth());
         this.createFolderButton.setY(this.cancelButton.getY() - 15 - 20 - 5 - 20);
-        this.createFolderButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.createFolderButton, mouseX, mouseY);
     }
 
     protected void openCreateFolderDialog() {
@@ -308,7 +309,7 @@ public abstract class AbstractFileBrowserWindowBody extends AbstractBrowserWindo
                         File fFinal = f2;
                         this.currentDirectoryComponent.append(ComponentWidget.empty(0, 0)
                                 .setTextSupplier(consumes -> {
-                                    if (consumes.isHoveredOrFocused()) return Component.literal(fFinal.getName()).setStyle(Style.EMPTY.withStrikethrough(true).withColor(UIBase.getUITheme().error_color.getColorInt()));
+                                    if (consumes.isHighlighted()) return Component.literal(fFinal.getName()).setStyle(Style.EMPTY.withStrikethrough(true).withColor(UIBase.getUITheme().error_color.getColorInt()));
                                     return Component.literal(fFinal.getName());
                                 })
                         );
@@ -319,7 +320,7 @@ public abstract class AbstractFileBrowserWindowBody extends AbstractBrowserWindo
             for (File f : this.splitCurrentIntoSeparateDirectories()) {
                 ComponentWidget w = ComponentWidget.empty(0, 0)
                         .setTextSupplier(consumes -> {
-                            if (consumes.isHoveredOrFocused()) return Component.literal(f.getName()).withStyle(Style.EMPTY.withUnderlined(true));
+                            if (consumes.isHighlighted()) return Component.literal(f.getName()).withStyle(Style.EMPTY.withUnderlined(true));
                             return Component.literal(f.getName());
                         })
                         .setOnClick(componentWidget -> {
@@ -403,7 +404,7 @@ public abstract class AbstractFileBrowserWindowBody extends AbstractBrowserWindo
     public AbstractFileBrowserWindowBody setDirectory(@NotNull File newDirectory, boolean playSound) {
         Objects.requireNonNull(newDirectory);
         if (!this.isInRootOrSubOfRoot(newDirectory)) return this;
-        if (playSound) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        if (playSound) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         this.updatePreviewForKey(null);
         this.currentDir = newDirectory;
         lastDirectory = newDirectory;

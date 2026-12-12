@@ -8,6 +8,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.jetbrains.annotations.Nullable;
+import java.util.Optional;
 
 /**
  * {@link ContainerEventHandler}, but fires all events for every child instead of just focused/hovered ones in some cases.
@@ -27,15 +28,32 @@ public interface FocuslessContainerEventHandler extends ContainerEventHandler, F
     }
 
     default boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return this.keyPressed(new KeyEvent(keyCode, scanCode, modifiers));
+        return this.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
     }
 
     default boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        return this.keyReleased(new KeyEvent(keyCode, scanCode, modifiers));
+        return this.keyReleased(new KeyEvent(keyCode, scanCode, modifiers, false));
     }
 
     default boolean charTyped(char codePoint, int modifiers) {
         return this.charTyped(new CharacterEvent(codePoint));
+    }
+
+    /**
+     * Like {@link ContainerEventHandler#mouseClicked(MouseButtonEvent, boolean)}, but a click on a child always counts as handled,
+     * also when the child itself doesn't react to it. Components like the markdown renderer rely on that, so a click on any part of their
+     * content counts as a click on them and doesn't reach what is behind them.
+     */
+    @Override
+    default boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        Optional<GuiEventListener> child = this.getChildAt(event.x(), event.y());
+        if (child.isEmpty()) return false;
+        GuiEventListener widget = child.get();
+        if (widget.mouseClicked(event, doubleClick) && widget.shouldTakeFocusAfterInteraction()) {
+            this.setFocused(widget);
+            if (event.isLeftMouse()) this.setDragging(true);
+        }
+        return true;
     }
 
     @Override

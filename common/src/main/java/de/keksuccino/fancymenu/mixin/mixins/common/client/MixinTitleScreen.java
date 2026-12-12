@@ -41,9 +41,6 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
     @Shadow public boolean fading;
     @Shadow private @Nullable RealmsNotificationsScreen realmsNotificationsScreen;
 
-    @Unique private int cached_mouseX_FancyMenu = -1;
-    @Unique private int cached_mouseY_FancyMenu = -1;
-    @Unique private float cached_partial_FancyMenu = -1f;
     @Unique @Nullable private BrandingRenderer brandingRenderer_FancyMenu;
     @Unique @Nullable private RendererWidget brandingWidget_FancyMenu;
     @Unique @Nullable private String capturedBrandingText_FancyMenu;
@@ -108,10 +105,7 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void before_render_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
-        this.cached_mouseX_FancyMenu = mouseX;
-        this.cached_mouseY_FancyMenu = mouseY;
-        this.cached_partial_FancyMenu = partial;
+    private void before_render_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         //Disable fading if customizations enabled, so FancyMenu can properly handle widget alpha
         if (ScreenCustomization.isCustomizationEnabledForScreen(this)) {
             this.fading = false;
@@ -121,28 +115,28 @@ public abstract class MixinTitleScreen extends Screen implements TitleScreenBran
     /**
      * @reason Manually fire FancyMenu's {@link RenderedScreenBackgroundEvent} in {@link TitleScreen}, because normal event doesn't work correctly here.
      */
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/TitleScreen;extractPanorama(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V"))
-    private void wrap_renderPanorama_FancyMenu(TitleScreen instance, GuiGraphicsExtractor graphics, float partial, Operation<Void> original) {
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/TitleScreen;extractPanorama(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void wrap_renderPanorama_FancyMenu(TitleScreen instance, GuiGraphicsExtractor graphics, Operation<Void> original) {
         LocalTexturePanoramaRenderer panorama = GlobalCustomizationHandler.getCustomBackgroundPanorama();
         ScreenCustomizationLayer l = ScreenCustomizationLayerHandler.getLayerOfScreen(this);
         if (panorama != null) {
-            panorama.extractRenderState(graphics, 0, 0, partial);
+            panorama.extractRenderState(graphics, 0, 0, graphics.partialTicks());
         } else if ((l != null) && ScreenCustomization.isCustomizationEnabledForScreen(this)) {
             if (!l.layoutBase.menuBackgrounds.isEmpty()) {
                 //Render a black background before the custom background gets rendered
                 graphics.fill(0, 0, this.width, this.height, 0);
                 RenderingUtils.resetShaderColor(graphics);
             } else {
-                original.call(instance, graphics, partial);
+                original.call(instance, graphics);
             }
         } else {
-            original.call(instance, graphics, partial);
+            original.call(instance, graphics);
         }
-        EventHandler.INSTANCE.postEvent(new RenderedScreenBackgroundEvent(this, graphics, this.cached_mouseX_FancyMenu, this.cached_mouseY_FancyMenu, this.cached_partial_FancyMenu));
+        EventHandler.INSTANCE.postEvent(new RenderedScreenBackgroundEvent(this, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
     }
 
-    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private boolean cancel_VanillaRealmsNotificationRendering_FancyMenu(RealmsNotificationsScreen instance, GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean cancel_VanillaRealmsNotificationRendering_FancyMenu(RealmsNotificationsScreen instance, GuiGraphicsExtractor $$0) {
         return false;
     }
 

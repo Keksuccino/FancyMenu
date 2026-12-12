@@ -4,10 +4,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.fancymenu.events.ticking.ClientTickEvent;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
+import de.keksuccino.fancymenu.util.resource.resources.texture.DynamicGpuTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.apache.logging.log4j.LogManager;
@@ -18,6 +17,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.GuiPipeline;
 
 /**
  * Creates the game textures of the pixel toolkit and releases the ones nobody draws anymore.<br>
@@ -57,10 +57,9 @@ public final class PixelTextures {
         registerMaintenanceIfNeeded();
         String path = "pixel_overlay/" + name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_") + "_" + (nextTextureId++);
         Identifier location = Identifier.fromNamespaceAndPath("fancymenu", path);
-        DynamicTexture texture = new DynamicTexture(location::toString, width, height, true);
-        // A new GPU texture holds undefined memory until its first upload
-        texture.upload();
-        Minecraft.getInstance().getTextureManager().register(location, texture);
+        // Starts with its transparent pixels uploaded, because a new GPU texture holds undefined memory until its first upload
+        DynamicGpuTexture texture = new DynamicGpuTexture(location::toString, new NativeImage(width, height, true));
+        Minecraft.getInstance().getTextureManager().registerProvider(location, texture.createProvider());
         GameTexture gameTexture = new GameTexture(location, texture, width, height);
         TEXTURES.add(gameTexture);
         return gameTexture;
@@ -108,7 +107,7 @@ public final class PixelTextures {
     private static final class GameTexture implements PixelTexture {
 
         private final Identifier location;
-        private final DynamicTexture texture;
+        private final DynamicGpuTexture texture;
         private final int width;
         private final int height;
         private boolean closed = false;
@@ -116,7 +115,7 @@ public final class PixelTextures {
         private boolean used = true;
         private int idleRuns = 0;
 
-        private GameTexture(@NotNull Identifier location, @NotNull DynamicTexture texture, int width, int height) {
+        private GameTexture(@NotNull Identifier location, @NotNull DynamicGpuTexture texture, int width, int height) {
             this.location = location;
             this.texture = texture;
             this.width = width;
@@ -176,7 +175,7 @@ public final class PixelTextures {
             if (this.closed) return;
             this.used = true;
             // A negative source size makes the blit run its UVs backwards, which mirrors the region without another texture
-            graphics.blit(RenderPipelines.GUI_TEXTURED, this.location, x, y, flipX ? (u + regionWidth) : u, flipY ? (v + regionHeight) : v, width, height, flipX ? -regionWidth : regionWidth, flipY ? -regionHeight : regionHeight, this.width, this.height, color);
+            graphics.blit(GuiPipeline.TEXTURED, this.location, x, y, flipX ? (u + regionWidth) : u, flipY ? (v + regionHeight) : v, width, height, flipX ? -regionWidth : regionWidth, flipY ? -regionHeight : regionHeight, this.width, this.height, color);
         }
 
         @Override
@@ -193,6 +192,8 @@ public final class PixelTextures {
             } catch (Exception ex) {
                 LOGGER.error("[FANCYMENU] Failed to release pixel overlay texture: {}", this.location, ex);
             }
+            // Releasing the location doesn't free the texture, so it gets closed after its location is gone
+            this.texture.close();
         }
 
     }

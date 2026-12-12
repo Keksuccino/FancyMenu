@@ -8,9 +8,10 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.device.GpuDevice;
@@ -78,7 +79,7 @@ final class GlslGpuPipelineCache {
             bindGroupBuilder.withUniform(samplerName, UniformType.COMBINED_IMAGE_SAMPLER);
         }
 
-        ColorTargetState colorTargetState = new ColorTargetState(blend ? Optional.of(LEGACY_IMAGE_BLEND) : Optional.empty(), targetFormat, ColorTargetState.WRITE_ALL);
+        ColorTargetState colorTargetState = new ColorTargetState(blend ? Optional.of(LEGACY_IMAGE_BLEND) : Optional.empty(), ColorTargetState.WRITE_ALL);
         RenderPipeline pipeline = RenderPipeline.builder()
                 .withLocation(pipelineId)
                 .withVertexShader(vertexId)
@@ -105,7 +106,7 @@ final class GlslGpuPipelineCache {
             }
 
         };
-        return new PipelineBundle(pipeline, shaderSource, variant, pipelineIdentity);
+        return new PipelineBundle(pipeline, RenderPassLayout.simple("FancyMenu GLSL " + targetFormat.name(), targetFormat), shaderSource, variant, pipelineIdentity);
     }
 
     private static String resolveSource(@NotNull Identifier id, @NotNull ShaderType type, @NotNull Identifier vertexId, @NotNull Identifier fragmentId, @NotNull GlslShaderSourceTransformer.FragmentVariant variant) {
@@ -121,13 +122,15 @@ final class GlslGpuPipelineCache {
     static final class PipelineBundle implements AutoCloseable {
 
         private final RenderPipeline pipeline;
+        private final RenderPassLayout renderPassLayout;
         private final ShaderSource shaderSource;
         private final GlslShaderSourceTransformer.FragmentVariant variant;
         private final String pipelineIdentity;
         @Nullable private PipelineCache cache;
 
-        private PipelineBundle(RenderPipeline pipeline, ShaderSource shaderSource, GlslShaderSourceTransformer.FragmentVariant variant, String pipelineIdentity) {
+        private PipelineBundle(RenderPipeline pipeline, RenderPassLayout renderPassLayout, ShaderSource shaderSource, GlslShaderSourceTransformer.FragmentVariant variant, String pipelineIdentity) {
             this.pipeline = pipeline;
+            this.renderPassLayout = renderPassLayout;
             this.shaderSource = shaderSource;
             this.variant = variant;
             this.pipelineIdentity = pipelineIdentity;
@@ -135,6 +138,11 @@ final class GlslGpuPipelineCache {
 
         RenderPipeline pipeline() {
             return this.pipeline;
+        }
+
+        /** Layout of the render passes that draw this pipeline: a single color attachment in the pipeline's target format. */
+        RenderPassLayout renderPassLayout() {
+            return this.renderPassLayout;
         }
 
         GlslShaderSourceTransformer.FragmentVariant variant() {
@@ -150,7 +158,7 @@ final class GlslGpuPipelineCache {
         }
 
         private PipelineCache cache() {
-            if (this.cache == null) this.cache = new PipelineCache(RenderSystem.getDevice(), this.shaderSource);
+            if (this.cache == null) this.cache = new PipelineCache(RenderSystem.getPipelineBuilder(), this.shaderSource);
             return this.cache;
         }
 
@@ -164,7 +172,7 @@ final class GlslGpuPipelineCache {
 
         @NotNull
         CompiledRenderPipeline compiledPipeline() {
-            return java.util.Objects.requireNonNull(this.cache().get(this.pipeline), "GLSL pipeline failed to compile");
+            return java.util.Objects.requireNonNull(this.cache().get(this.pipeline, this.renderPassLayout.subpass(0)), "GLSL pipeline failed to compile");
         }
 
         @NotNull
@@ -172,7 +180,7 @@ final class GlslGpuPipelineCache {
             GpuDevice device = RenderSystem.getDevice();
             try {
                 // Dynamic sources have their own cache; resource reload closes it along with the compiled GPU pipelines.
-                CompiledRenderPipeline compiled = this.cache().get(this.pipeline);
+                CompiledRenderPipeline compiled = this.cache().get(this.pipeline, this.renderPassLayout.subpass(0));
                 if (compiled != null && !compiled.isClosed()) {
                     return new CompilationResult(true, List.of());
                 }

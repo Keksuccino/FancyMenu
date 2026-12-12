@@ -533,7 +533,7 @@ class MarkdownStyleTest {
      */
     private static String decoratedText(Component component, Decoration decoration) {
         StringBuilder decorated = new StringBuilder();
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             if (decoration.style.test(style)) decorated.append(text);
             return Optional.empty();
         }, Style.EMPTY);

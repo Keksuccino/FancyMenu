@@ -41,9 +41,9 @@ public class CycleButton<T> extends ExtendedButton {
     }
 
     @Override
-    protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
         this.setLabel(this.cycle.getCycleComponent());
-        super.extractContents(graphics, mouseX, mouseY, partial);
+        super.extractContents(graphics);
     }
 
     @FunctionalInterface

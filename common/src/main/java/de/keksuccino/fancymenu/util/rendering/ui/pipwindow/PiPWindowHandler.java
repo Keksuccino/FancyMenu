@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.util.rendering.ui.pipwindow;
 
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.Tickable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.UISounds;
@@ -9,7 +10,6 @@ import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class PiPWindowHandler implements GuiEventListener, Tickable, Renderable {
+public class PiPWindowHandler implements GuiEventListener, Tickable, MouseRenderable {
 
     public static final PiPWindowHandler INSTANCE = new PiPWindowHandler();
     private static final double DEFAULT_WINDOW_SIZE_SCALE_WIDTH = 0.4;

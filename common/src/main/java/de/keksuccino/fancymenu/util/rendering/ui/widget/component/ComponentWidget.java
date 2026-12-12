@@ -72,7 +72,7 @@ public class ComponentWidget extends AbstractWidget implements NavigatableWidget
     }
 
     @Override
-    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics) {
         this.width = this.getWidth();
         this.height = this.getHeight();
 
@@ -95,7 +95,7 @@ public class ComponentWidget extends AbstractWidget implements NavigatableWidget
         for (ComponentWidget c : this.children) {
             c.setX(this.endX);
             c.setY(this.getY());
-            c.extractRenderState(graphics, mouseX, mouseY, partial);
+            c.extractRenderState(graphics);
             this.endX = c.endX;
         }
 
@@ -223,13 +223,13 @@ public class ComponentWidget extends AbstractWidget implements NavigatableWidget
 
     protected void handleComponentHover() {
         if (!this.isCurrentlyHoveredOrFocused) {
-            if (this.isHoveredOrFocused()) {
+            if (this.isHighlighted()) {
                 if (this.onHoverOrFocusStart != null) {
                     this.onHoverOrFocusStart.accept(this);
                 }
                 this.isCurrentlyHoveredOrFocused = true;
             }
-        } else if (!this.isHoveredOrFocused()) {
+        } else if (!this.isHighlighted()) {
             if (this.onHoverOrFocusEnd != null) {
                 this.onHoverOrFocusEnd.accept(this);
             }
@@ -243,7 +243,7 @@ public class ComponentWidget extends AbstractWidget implements NavigatableWidget
     }
     
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.active && this.visible && this.isHoveredOrFocused() && (button == InputConstants.MOUSE_BUTTON_LEFT)) {
+        if (this.active && this.visible && this.isHighlighted() && (button == InputConstants.MOUSE_BUTTON_LEFT)) {
             for (ComponentWidget w : this.children) {
                 if (w.mouseClicked(mouseX, mouseY, button)) return true;
             }

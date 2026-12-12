@@ -1,8 +1,8 @@
 package de.keksuccino.fancymenu.util.rendering;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -13,7 +13,7 @@ import org.joml.Matrix3x2f;
  * with floating-point coordinates.
  * This immutable record is used by the GUI rendering system to batch draw calls.
  *
- * @param pipeline The rendering pipeline to use for this element.
+ * @param pipeline The GUI pipeline to use for this element.
  * @param textureSetup The texture setup, defining which textures are bound.
  * @param transform The transformation matrix to apply to the vertices.
  * @param minX The minimum X coordinate of the quad.
@@ -28,12 +28,12 @@ import org.joml.Matrix3x2f;
  * @param scissorArea The optional scissor rectangle for clipping.
  * @param bounds The pre-calculated bounding box of this element after transformation and clipping, used for culling.
  */
-public record FloatBlitRenderState(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, float minU, float maxU, float minV, float maxV, int color, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements GuiElementRenderState {
+public record FloatBlitRenderState(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, float minU, float maxU, float minV, float maxV, int color, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements GuiElementRenderState {
 
     /**
      * Creates a new blit render state, automatically calculating the bounding box.
      *
-     * @param pipeline The rendering pipeline to use for this element.
+     * @param pipeline The GUI pipeline to use for this element.
      * @param textureSetup The texture setup, defining which textures are bound.
      * @param transform The transformation matrix to apply to the vertices.
      * @param minX The minimum X coordinate of the quad.
@@ -47,7 +47,7 @@ public record FloatBlitRenderState(RenderPipeline pipeline, TextureSetup texture
      * @param color The color tint to apply to the texture, in ARGB format.
      * @param scissorRectangle The optional scissor rectangle for clipping.
      */
-    public FloatBlitRenderState(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, float minU, float maxU, float minV, float maxV, int color, @Nullable ScreenRectangle scissorRectangle) {
+    public FloatBlitRenderState(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, float minU, float maxU, float minV, float maxV, int color, @Nullable ScreenRectangle scissorRectangle) {
         this(pipeline, textureSetup, transform, minX, minY, maxX, maxY, minU, maxU, minV, maxV, color, scissorRectangle, getBounds(minX, minY, maxX, maxY, transform, scissorRectangle));
     }
 

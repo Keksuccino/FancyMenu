@@ -40,7 +40,7 @@ public class VanillaEvents {
 
     @NotNull
     public static KeyEvent keyEvent(int keyCode, int scanCode, int modifiers) {
-        return new KeyEvent(keyCode, scanCode, modifiers);
+        return new KeyEvent(keyCode, scanCode, modifiers, false);
     }
 
     @NotNull

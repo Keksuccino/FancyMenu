@@ -158,7 +158,7 @@ public class MixinServerPlayer {
 
         StructureManager structureManager = level.structureManager();
         StructureStart structureStart = structureManager.getStructureWithPieceAt(blockPos, holder -> true);
-        if (structureStart == StructureStart.INVALID_START) {
+        if (structureStart == null) {
             return null;
         }
 

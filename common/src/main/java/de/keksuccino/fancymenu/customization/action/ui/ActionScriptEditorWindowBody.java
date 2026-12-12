@@ -1,5 +1,6 @@
 package de.keksuccino.fancymenu.customization.action.ui;
 
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.ScreenUtils;
 
 import de.keksuccino.fancymenu.customization.action.Action;
@@ -25,6 +26,7 @@ import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementContainer;
 import de.keksuccino.fancymenu.customization.requirement.ui.ManageRequirementsWindowBody;
 import de.keksuccino.fancymenu.util.Pair;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenuHandler;
@@ -56,6 +58,7 @@ import de.keksuccino.konkrete.input.MouseInput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -65,7 +68,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
@@ -1154,8 +1156,8 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
 
         this.renderChainMinimap(graphics);
 
-        this.doneButton.extractRenderState(graphics, mouseX, mouseY, partial);
-        this.cancelButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.doneButton, mouseX, mouseY);
+        GuiMouse.extractRenderState(graphics, this.cancelButton, mouseX, mouseY);
 
         this.renderIllegalActionIndicator(graphics);
 
@@ -1165,7 +1167,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     protected void renderInlineEditors(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
@@ -1175,7 +1177,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
             } else {
                 this.updateInlineValueEditorBounds();
                 if (this.inlineValueEditBox != null) {
-                    this.inlineValueEditBox.extractRenderState(graphics, mouseX, mouseY, partial);
+                    GuiMouse.extractRenderState(graphics, this.inlineValueEditBox, mouseX, mouseY);
                 }
             }
         }
@@ -1185,7 +1187,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
             } else {
                 this.updateInlineNameEditorBounds();
                 if (this.inlineNameEditBox != null) {
-                    this.inlineNameEditBox.extractRenderState(graphics, mouseX, mouseY, partial);
+                    GuiMouse.extractRenderState(graphics, this.inlineNameEditBox, mouseX, mouseY);
                 }
             }
         }
@@ -1209,7 +1211,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
         if (elapsed > ILLEGAL_ACTION_VISIBLE_DURATION_MS) {
             long fadeElapsed = elapsed - ILLEGAL_ACTION_VISIBLE_DURATION_MS;
             float fadeProgress = (float)fadeElapsed / (float)ILLEGAL_ACTION_FADE_DURATION_MS;
-            alpha = ILLEGAL_ACTION_MAX_ALPHA * (1.0F - Mth.clamp(fadeProgress, 0.0F, 1.0F));
+            alpha = ILLEGAL_ACTION_MAX_ALPHA * (1.0F - MathUtils.clamp(fadeProgress, 0.0F, 1.0F));
         }
 
         int targetHeight = Math.max(1, Math.round(this.height / 3.0F));
@@ -1220,7 +1222,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
         int iconY = (this.height - iconHeight) / 2;
 
         UIBase.setShaderColor(graphics, UIBase.getUITheme().ui_icon_texture_color, alpha);
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ILLEGAL_ACTION_ICON, iconX, iconY, 0.0F, 0.0F, iconWidth, iconHeight, iconWidth, iconHeight);
+        graphics.blit(GuiPipeline.TEXTURED, ILLEGAL_ACTION_ICON, iconX, iconY, 0.0F, 0.0F, iconWidth, iconHeight, iconWidth, iconHeight);
         RenderingUtils.resetShaderColor(graphics);
 
     }
@@ -1904,9 +1906,9 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
         int innerY = (int)scrollArea.getInnerY();
         int maxOffset = Math.max(0, (int)(scrollArea.getInnerHeight() - target.getHeight()));
         int minOffset = -(int)target.getHeight();
-        int clampedOffset = Mth.clamp(desiredOffset, minOffset, maxOffset);
+        int clampedOffset = MathUtils.clamp(desiredOffset, minOffset, maxOffset);
         float targetScroll = (float)(cumulativeHeight - clampedOffset) / (float) totalScrollHeight;
-        float clampedScroll = Mth.clamp(targetScroll, 0.0F, 1.0F);
+        float clampedScroll = MathUtils.clamp(targetScroll, 0.0F, 1.0F);
         scrollArea.verticalScrollBar.setScroll(clampedScroll);
         scrollArea.updateEntries(null);
 
@@ -1917,7 +1919,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
                 break;
             }
             float adjust = (float) diff / (float) totalScrollHeight;
-            float newScroll = Mth.clamp(scrollArea.verticalScrollBar.getScroll() + adjust, 0.0F, 1.0F);
+            float newScroll = MathUtils.clamp(scrollArea.verticalScrollBar.getScroll() + adjust, 0.0F, 1.0F);
             if (Math.abs(newScroll - scrollArea.verticalScrollBar.getScroll()) < 1.0E-4F) {
                 break;
             }
@@ -2664,7 +2666,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
             return;
         }
         float currentScroll = this.scriptEntriesScrollArea.verticalScrollBar.getScroll();
-        float adjustedScroll = Mth.clamp(currentScroll + ((float) delta / totalScrollHeight), 0.0F, 1.0F);
+        float adjustedScroll = MathUtils.clamp(currentScroll + ((float) delta / totalScrollHeight), 0.0F, 1.0F);
         if (adjustedScroll != currentScroll) {
             this.scriptEntriesScrollArea.verticalScrollBar.setScroll(adjustedScroll);
             this.scriptEntriesScrollArea.updateEntries(null);
@@ -2911,7 +2913,7 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
                 return false;
             }
             int desiredIndex = currentIndex + (moveDown ? 1 : -1);
-            desiredIndex = Mth.clamp(desiredIndex, 0, entries.size() - 1);
+            desiredIndex = MathUtils.clamp(desiredIndex, 0, entries.size() - 1);
             if (desiredIndex == currentIndex) {
                 return false;
             }
@@ -2992,8 +2994,8 @@ public class ActionScriptEditorWindowBody extends PiPWindowBody {
         try {
             this.executableBlock = snapshot.block.copy(false);
             this.updateActionInstanceScrollArea(false);
-            this.scriptEntriesScrollArea.verticalScrollBar.setScroll(Mth.clamp(snapshot.verticalScroll, 0.0F, 1.0F));
-            this.scriptEntriesScrollArea.horizontalScrollBar.setScroll(Mth.clamp(snapshot.horizontalScroll, 0.0F, 1.0F));
+            this.scriptEntriesScrollArea.verticalScrollBar.setScroll(MathUtils.clamp(snapshot.verticalScroll, 0.0F, 1.0F));
+            this.scriptEntriesScrollArea.horizontalScrollBar.setScroll(MathUtils.clamp(snapshot.horizontalScroll, 0.0F, 1.0F));
             this.scriptEntriesScrollArea.updateEntries(null);
             if (snapshot.selectedExecutableId != null) {
                 Executable executable = this.findExecutableByIdentifier(this.executableBlock, snapshot.selectedExecutableId);

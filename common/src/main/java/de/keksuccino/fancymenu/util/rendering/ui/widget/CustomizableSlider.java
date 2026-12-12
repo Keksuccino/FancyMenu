@@ -7,6 +7,7 @@ import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.resource.PlayableResource;
 import de.keksuccino.fancymenu.util.resource.RenderableResource;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
@@ -143,7 +144,7 @@ public interface CustomizableSlider {
                         this.getNineSliceSliderBackgroundBorderTop_FancyMenu(), this.getNineSliceSliderBackgroundBorderRight_FancyMenu(),
                         this.getNineSliceSliderBackgroundBorderBottom_FancyMenu(), this.getNineSliceSliderBackgroundBorderLeft_FancyMenu());
             } else {
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, location, widget.getX(), widget.getY(), 0.0F, 0.0F, widget.getWidth(), widget.getHeight(), widget.getWidth(), widget.getHeight());
+                graphics.blit(GuiPipeline.TEXTURED, location, widget.getX(), widget.getY(), 0.0F, 0.0F, widget.getWidth(), widget.getHeight(), widget.getWidth(), widget.getHeight());
             }
             RenderingUtils.resetShaderColor(graphics);
             return false;

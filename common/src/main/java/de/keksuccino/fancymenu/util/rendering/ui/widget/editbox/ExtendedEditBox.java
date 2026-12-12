@@ -295,7 +295,10 @@ public class ExtendedEditBox extends EditBox implements UniqueWidget, Navigatabl
     }
 
     @Override
-    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
 
         if (this.isActiveSupplier != null) this.active = this.isActiveSupplier.get(this);
 

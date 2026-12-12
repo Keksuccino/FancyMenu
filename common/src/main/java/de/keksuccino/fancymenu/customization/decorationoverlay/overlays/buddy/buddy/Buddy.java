@@ -12,10 +12,11 @@ import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.bu
 import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.FancyMenuUiComponent;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -35,7 +36,7 @@ import static de.keksuccino.fancymenu.customization.decorationoverlay.overlays.b
  * to decoration overlays. It walks along the bottom of the screen,
  * has needs, and reacts to your interactions.
  */
-public class Buddy extends AbstractContainerEventHandler implements Renderable, FancyMenuUiComponent {
+public class Buddy extends AbstractContainerEventHandler implements MouseRenderable, FancyMenuUiComponent {
 
     public static final Logger LOGGER = LogManager.getLogger();
 
@@ -271,7 +272,7 @@ public class Buddy extends AbstractContainerEventHandler implements Renderable, 
         // Handle death rendering separately
         if (isDead) {
             Identifier gravestone = this.textures.getGravestoneTexture();
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+            graphics.blit(GuiPipeline.TEXTURED, 
                     gravestone,
                     buddyPosX, buddyPosY,
                     0, 0,
@@ -313,7 +314,7 @@ public class Buddy extends AbstractContainerEventHandler implements Renderable, 
                 );
             } else {
                 // Standard rendering
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+                graphics.blit(GuiPipeline.TEXTURED, 
                         atlasTexture,
                         buddyPosX, renderY,
                         texX, texY,
@@ -335,7 +336,7 @@ public class Buddy extends AbstractContainerEventHandler implements Renderable, 
                 );
             } else {
                 // Standard rendering
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+                graphics.blit(GuiPipeline.TEXTURED, 
                         atlasTexture,
                         buddyPosX, buddyPosY,
                         texX, texY,
@@ -506,7 +507,7 @@ public class Buddy extends AbstractContainerEventHandler implements Renderable, 
 
         if (icon != null) {
             // First render the thought bubble
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+            graphics.blit(GuiPipeline.TEXTURED, 
                     this.textures.getThoughtBubbleTexture(),
                     bubbleX, bubbleY,
                     0, 0,
@@ -515,7 +516,7 @@ public class Buddy extends AbstractContainerEventHandler implements Renderable, 
             );
 
             // Then render the icon inside it (positioned in upper portion)
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+            graphics.blit(GuiPipeline.TEXTURED, 
                     icon,
                     iconX, iconY,
                     0, 0,

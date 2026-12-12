@@ -106,7 +106,7 @@ public final class ScreenAiExporter {
                 writer.field("Widget identifier", meta.getIdentifier());
                 writer.field("Locator", AiExportText.safe(meta::getLocator, ""));
                 writer.fieldText("Original position and size", "x " + meta.x + ", y " + meta.y + ", " + meta.width + "x" + meta.height + " (before layouts change it)");
-                writer.fieldText("Visible", AiExportText.yesNo(widget.visible));
+                writer.fieldText("Visible", AiExportText.yesNo(widget.isVisible()));
                 writer.fieldText("Active (can be used)", AiExportText.yesNo(widget.active));
             });
         }

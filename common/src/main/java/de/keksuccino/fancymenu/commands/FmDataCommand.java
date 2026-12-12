@@ -4,8 +4,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import de.keksuccino.fancymenu.FancyMenu;
 import de.keksuccino.fancymenu.customization.aiexport.AiExportDocument;
 import de.keksuccino.fancymenu.customization.aiexport.AiExportFiles;
@@ -20,14 +18,18 @@ import de.keksuccino.fancymenu.networking.packets.fmdata.FmDataToClientPacket;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
 import de.keksuccino.fancymenu.util.CommandUtils;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -77,11 +79,11 @@ public class FmDataCommand {
         FmDataWelcomeDataHandler.init();
 
         dispatcher.register(Commands.literal("fmdata")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("send")
                         .then(Commands.argument("target_player", EntityArgument.players())
-                                .then(Commands.argument("data_identifier", StringArgumentType.string())
-                                        .then(Commands.argument("string_data", StringArgumentType.greedyString())
+                                .then(Commands.argument("data_identifier", StringArgument.string())
+                                        .then(Commands.argument("string_data", StringArgument.greedyString())
                                                 .executes(FmDataCommand::sendDataToClients)
                                         )
                                 )
@@ -92,24 +94,24 @@ public class FmDataCommand {
                                 .executes(context -> listListeners(context.getSource()))
                         )
                         .then(Commands.literal("remove")
-                                .then(Commands.argument("listener_name", StringArgumentType.word())
-                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataServerListenerHandler.getListenerNameSuggestions()))
+                                .then(Commands.argument("listener_name", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataServerListenerHandler.getListenerNameSuggestions())))
                                         .executes(FmDataCommand::removeListener)
                                 )
                         )
                         .then(Commands.literal("add")
-                                .then(Commands.argument("unique_listener_name", StringArgumentType.word())
-                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, "<unique_listener_name>"))
-                                        .then(Commands.argument("matching_type_identifier", StringArgumentType.word())
-                                                .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataMatchingType.identifiers().toArray(new String[0])))
-                                                .then(Commands.argument("matching_type_data", StringArgumentType.word())
-                                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataMatchingType.identifiers().toArray(new String[0])))
-                                                        .then(Commands.argument("ignore_case_identifier", BoolArgumentType.bool())
-                                                                .then(Commands.argument("ignore_case_data", BoolArgumentType.bool())
+                                .then(Commands.argument("unique_listener_name", StringArgument.word())
+                                        .suggests(SuggestLiteralString.suggestLiteral("<unique_listener_name>"))
+                                        .then(Commands.argument("matching_type_identifier", StringArgument.word())
+                                                .suggests(SuggestLiteralString.suggestLiteral(FmDataMatchingType.identifiers().toArray(new String[0])))
+                                                .then(Commands.argument("matching_type_data", StringArgument.word())
+                                                        .suggests(SuggestLiteralString.suggestLiteral(FmDataMatchingType.identifiers().toArray(new String[0])))
+                                                        .then(Commands.argument("ignore_case_identifier", BooleanArgument.bool())
+                                                                .then(Commands.argument("ignore_case_data", BooleanArgument.bool())
                                                                         .then(Commands.argument("fire_for_player", EntityArgument.players())
-                                                                                .then(Commands.argument("listen_for_identifier", StringArgumentType.string())
-                                                                                        .then(Commands.argument("listen_for_data", StringArgumentType.string())
-                                                                                                .then(Commands.argument("commands_to_execute_on_fire", StringArgumentType.greedyString())
+                                                                                .then(Commands.argument("listen_for_identifier", StringArgument.string())
+                                                                                        .then(Commands.argument("listen_for_data", StringArgument.string())
+                                                                                                .then(Commands.argument("commands_to_execute_on_fire", StringArgument.greedyString())
                                                                                                         .executes(context -> addListener(context, getRawArgument(context, "fire_for_player")))
                                                                                                 )
                                                                                         )
@@ -122,18 +124,18 @@ public class FmDataCommand {
                                 )
                         )
                         .then(Commands.literal("edit")
-                                .then(Commands.argument("listener_name", StringArgumentType.word())
-                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataServerListenerHandler.getListenerNameSuggestions()))
-                                        .then(Commands.argument("matching_type_identifier", StringArgumentType.word())
-                                                .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataMatchingType.identifiers().toArray(new String[0])))
-                                                .then(Commands.argument("matching_type_data", StringArgumentType.word())
-                                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataMatchingType.identifiers().toArray(new String[0])))
-                                                        .then(Commands.argument("ignore_case_identifier", BoolArgumentType.bool())
-                                                                .then(Commands.argument("ignore_case_data", BoolArgumentType.bool())
+                                .then(Commands.argument("listener_name", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataServerListenerHandler.getListenerNameSuggestions())))
+                                        .then(Commands.argument("matching_type_identifier", StringArgument.word())
+                                                .suggests(SuggestLiteralString.suggestLiteral(FmDataMatchingType.identifiers().toArray(new String[0])))
+                                                .then(Commands.argument("matching_type_data", StringArgument.word())
+                                                        .suggests(SuggestLiteralString.suggestLiteral(FmDataMatchingType.identifiers().toArray(new String[0])))
+                                                        .then(Commands.argument("ignore_case_identifier", BooleanArgument.bool())
+                                                                .then(Commands.argument("ignore_case_data", BooleanArgument.bool())
                                                                         .then(Commands.argument("fire_for_player", EntityArgument.players())
-                                                                                .then(Commands.argument("listen_for_identifier", StringArgumentType.string())
-                                                                                        .then(Commands.argument("listen_for_data", StringArgumentType.string())
-                                                                                                .then(Commands.argument("commands_to_execute_on_fire", StringArgumentType.greedyString())
+                                                                                .then(Commands.argument("listen_for_identifier", StringArgument.string())
+                                                                                        .then(Commands.argument("listen_for_data", StringArgument.string())
+                                                                                                .then(Commands.argument("commands_to_execute_on_fire", StringArgument.greedyString())
                                                                                                         .executes(context -> editListener(context, getRawArgument(context, "fire_for_player")))
                                                                                                 )
                                                                                         )
@@ -159,17 +161,17 @@ public class FmDataCommand {
                                 .executes(context -> listWelcomeData(context.getSource()))
                         )
                         .then(Commands.literal("remove")
-                                .then(Commands.argument("welcome_data_name", StringArgumentType.word())
-                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataWelcomeDataHandler.getWelcomeDataNameSuggestions()))
+                                .then(Commands.argument("welcome_data_name", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataWelcomeDataHandler.getWelcomeDataNameSuggestions())))
                                         .executes(FmDataCommand::removeWelcomeData)
                                 )
                         )
                         .then(Commands.literal("add")
-                                .then(Commands.argument("unique_welcome_data_name", StringArgumentType.word())
-                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, "<unique_welcome_data_name>"))
+                                .then(Commands.argument("unique_welcome_data_name", StringArgument.word())
+                                        .suggests(SuggestLiteralString.suggestLiteral("<unique_welcome_data_name>"))
                                         .then(Commands.argument("target_player", EntityArgument.players())
-                                                .then(Commands.argument("data_identifier", StringArgumentType.string())
-                                                        .then(Commands.argument("string_data", StringArgumentType.greedyString())
+                                                .then(Commands.argument("data_identifier", StringArgument.string())
+                                                        .then(Commands.argument("string_data", StringArgument.greedyString())
                                                                 .executes(context -> addWelcomeData(context, getRawArgument(context, "target_player")))
                                                         )
                                                 )
@@ -177,11 +179,11 @@ public class FmDataCommand {
                                 )
                         )
                         .then(Commands.literal("edit")
-                                .then(Commands.argument("welcome_data_name", StringArgumentType.word())
-                                        .suggests((context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataWelcomeDataHandler.getWelcomeDataNameSuggestions()))
+                                .then(Commands.argument("welcome_data_name", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, FmDataWelcomeDataHandler.getWelcomeDataNameSuggestions())))
                                         .then(Commands.argument("target_player", EntityArgument.players())
-                                                .then(Commands.argument("data_identifier", StringArgumentType.string())
-                                                        .then(Commands.argument("string_data", StringArgumentType.greedyString())
+                                                .then(Commands.argument("data_identifier", StringArgument.string())
+                                                        .then(Commands.argument("string_data", StringArgument.greedyString())
                                                                 .executes(context -> editWelcomeData(context, getRawArgument(context, "target_player")))
                                                         )
                                                 )
@@ -236,8 +238,8 @@ public class FmDataCommand {
     private static int sendDataToClients(@NotNull CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "target_player");
-        String dataIdentifier = StringArgumentType.getString(context, "data_identifier");
-        String data = normalizeGreedyString(StringArgumentType.getString(context, "string_data"));
+        String dataIdentifier = StringArgument.getString(context, "data_identifier");
+        String data = normalizeGreedyString(StringArgument.getString(context, "string_data"));
 
         String sentBy = getSentBy(source.getServer());
 
@@ -271,7 +273,7 @@ public class FmDataCommand {
 
     private static int addListener(@NotNull CommandContext<CommandSourceStack> context, @Nullable String fireForPlayerSelector) {
         CommandSourceStack source = context.getSource();
-        String listenerName = StringArgumentType.getString(context, "unique_listener_name");
+        String listenerName = StringArgument.getString(context, "unique_listener_name");
 
         if (!isResourceNameValid(listenerName)) {
             source.sendFailure(Component.literal("[FancyMenu] Invalid listener name! Use only [a-z], [0-9], '-' and '_'."));
@@ -301,7 +303,7 @@ public class FmDataCommand {
 
     private static int editListener(@NotNull CommandContext<CommandSourceStack> context, @Nullable String fireForPlayerSelector) {
         CommandSourceStack source = context.getSource();
-        String listenerName = StringArgumentType.getString(context, "listener_name");
+        String listenerName = StringArgument.getString(context, "listener_name");
 
         if (FmDataServerListenerHandler.getListener(listenerName) == null) {
             source.sendFailure(Component.literal("[FancyMenu] Listener not found: " + listenerName));
@@ -327,7 +329,7 @@ public class FmDataCommand {
 
     private static int removeListener(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String listenerName = StringArgumentType.getString(context, "listener_name");
+        String listenerName = StringArgument.getString(context, "listener_name");
 
         if (!FmDataServerListenerHandler.removeListener(listenerName)) {
             source.sendFailure(Component.literal("[FancyMenu] Listener not found: " + listenerName));
@@ -394,7 +396,7 @@ public class FmDataCommand {
 
     private static int addWelcomeData(@NotNull CommandContext<CommandSourceStack> context, @Nullable String targetPlayerSelector) {
         CommandSourceStack source = context.getSource();
-        String welcomeDataName = StringArgumentType.getString(context, "unique_welcome_data_name");
+        String welcomeDataName = StringArgument.getString(context, "unique_welcome_data_name");
 
         if (!isResourceNameValid(welcomeDataName)) {
             source.sendFailure(Component.literal("[FancyMenu] Invalid welcome data name! Use only [a-z], [0-9], '-' and '_'."));
@@ -424,7 +426,7 @@ public class FmDataCommand {
 
     private static int editWelcomeData(@NotNull CommandContext<CommandSourceStack> context, @Nullable String targetPlayerSelector) {
         CommandSourceStack source = context.getSource();
-        String welcomeDataName = StringArgumentType.getString(context, "welcome_data_name");
+        String welcomeDataName = StringArgument.getString(context, "welcome_data_name");
 
         if (FmDataWelcomeDataHandler.getWelcomeData(welcomeDataName) == null) {
             source.sendFailure(Component.literal("[FancyMenu] Welcome data not found: " + welcomeDataName));
@@ -450,7 +452,7 @@ public class FmDataCommand {
 
     private static int removeWelcomeData(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String welcomeDataName = StringArgumentType.getString(context, "welcome_data_name");
+        String welcomeDataName = StringArgument.getString(context, "welcome_data_name");
 
         if (!FmDataWelcomeDataHandler.removeWelcomeData(welcomeDataName)) {
             source.sendFailure(Component.literal("[FancyMenu] Welcome data not found: " + welcomeDataName));
@@ -498,8 +500,8 @@ public class FmDataCommand {
 
     @Nullable
     private static FmDataServerListener buildListenerFromContext(@NotNull CommandContext<CommandSourceStack> context, @NotNull String listenerName, @Nullable String fireForPlayerSelector) {
-        String matchingTypeIdentifier = StringArgumentType.getString(context, "matching_type_identifier");
-        String matchingTypeData = StringArgumentType.getString(context, "matching_type_data");
+        String matchingTypeIdentifier = StringArgument.getString(context, "matching_type_identifier");
+        String matchingTypeData = StringArgument.getString(context, "matching_type_data");
 
         FmDataMatchingType matchingIdentifier = FmDataMatchingType.fromIdentifier(matchingTypeIdentifier);
         FmDataMatchingType matchingData = FmDataMatchingType.fromIdentifier(matchingTypeData);
@@ -507,12 +509,12 @@ public class FmDataCommand {
             return null;
         }
 
-        String listenForIdentifier = StringArgumentType.getString(context, "listen_for_identifier");
-        String listenForData = StringArgumentType.getString(context, "listen_for_data");
-        boolean ignoreCaseIdentifier = BoolArgumentType.getBool(context, "ignore_case_identifier");
-        boolean ignoreCaseData = BoolArgumentType.getBool(context, "ignore_case_data");
+        String listenForIdentifier = StringArgument.getString(context, "listen_for_identifier");
+        String listenForData = StringArgument.getString(context, "listen_for_data");
+        boolean ignoreCaseIdentifier = BooleanArgument.getBool(context, "ignore_case_identifier");
+        boolean ignoreCaseData = BooleanArgument.getBool(context, "ignore_case_data");
 
-        String commandInput = StringArgumentType.getString(context, "commands_to_execute_on_fire");
+        String commandInput = StringArgument.getString(context, "commands_to_execute_on_fire");
         List<String> commands = splitCommands(normalizeGreedyString(commandInput));
         if (commands.isEmpty()) {
             return null;
@@ -534,8 +536,8 @@ public class FmDataCommand {
 
     @Nullable
     private static FmDataWelcomeData buildWelcomeDataFromContext(@NotNull CommandContext<CommandSourceStack> context, @NotNull String welcomeDataName, @Nullable String targetPlayerSelector) {
-        String dataIdentifier = StringArgumentType.getString(context, "data_identifier");
-        String data = normalizeGreedyString(StringArgumentType.getString(context, "string_data"));
+        String dataIdentifier = StringArgument.getString(context, "data_identifier");
+        String data = normalizeGreedyString(StringArgument.getString(context, "string_data"));
         String normalizedTargetSelector = normalizeTargetSelector(targetPlayerSelector);
         if (normalizedTargetSelector == null) {
             return null;

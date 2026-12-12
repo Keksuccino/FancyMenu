@@ -153,7 +153,7 @@ public class ClientSideNbtDataGetPlaceholder extends Placeholder {
         TagValueOutput tagValueOutput = TagValueOutput.createWithContext(collector, targetEntity.registryAccess());
         targetEntity.saveWithoutId(tagValueOutput);
         CompoundTag result = tagValueOutput.buildResult();
-        if (!collector.isEmpty()) {
+        if (collector.hasAnyProblems()) {
             LOGGER.warn("[FANCYMENU] Issues serializing entity NBT: {}", collector.getTreeReport());
         }
         return result;

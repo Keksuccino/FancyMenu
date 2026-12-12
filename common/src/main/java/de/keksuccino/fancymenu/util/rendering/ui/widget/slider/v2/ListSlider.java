@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.util.rendering.ui.widget.slider.v2;
 
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
+import de.keksuccino.fancymenu.util.MathUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
@@ -38,7 +39,7 @@ public class ListSlider<T> extends AbstractExtendedSlider {
     public int getSelectedIndex() {
         if (!this.listValues.isEmpty()) {
             double maxValue = this.listValues.size()-1;
-            double value = Mth.clamp(this.value, 0.0D, 1.0D);
+            double value = MathUtils.clamp(this.value, 0.0D, 1.0D);
             int index = (int) Mth.lerp(value, 0, maxValue);
             // The value of index i is i / max, which times max can come out a tiny bit below i (like 15 / 22 * 22 = 14.999...),
             // so the index after the truncated one wins when the value reaches its exact value
@@ -52,7 +53,7 @@ public class ListSlider<T> extends AbstractExtendedSlider {
         if (!this.listValues.isEmpty()) {
             double minValue = 0;
             double maxValue = this.listValues.size()-1;
-            this.setValue(((Mth.clamp(index, minValue, maxValue) - minValue) / (maxValue - minValue)));
+            this.setValue(((MathUtils.clamp(index, minValue, maxValue) - minValue) / (maxValue - minValue)));
         }
         return this;
     }

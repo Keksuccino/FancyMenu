@@ -10,6 +10,7 @@ import de.keksuccino.fancymenu.util.ListUtils;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.editbox.ExtendedEditBox;
@@ -59,7 +60,7 @@ public class InputFieldElement extends AbstractElement {
 
         if (this.editBox == null) return;
 
-        if (this.editBox.visible) {
+        if (this.editBox.isVisible()) {
 
             //Handle editor mode for text field
             if (isEditor()) {
@@ -80,7 +81,7 @@ public class InputFieldElement extends AbstractElement {
             this.updateWidgetMaxLength();
             this.updateWidgetStyle();
 
-            this.editBox.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.editBox, mouseX, mouseY);
 
             this.updateValue();
 
@@ -187,7 +188,7 @@ public class InputFieldElement extends AbstractElement {
                 this.editBox.setFocused(false);
             }
         }
-        this.editBox.visible = visible;
+        this.editBox.setVisible(visible);
     }
 
     @Override

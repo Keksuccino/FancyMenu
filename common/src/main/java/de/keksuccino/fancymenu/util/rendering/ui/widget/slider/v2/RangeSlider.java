@@ -31,7 +31,7 @@ public class RangeSlider extends AbstractExtendedSlider {
     }
 
     public double getRangeValue() {
-        double d = Mth.lerp(Mth.clamp(this.value, 0.0D, 1.0D), this.minRangeValue, this.maxRangeValue);
+        double d = Mth.lerp(MathUtils.clamp(this.value, 0.0D, 1.0D), this.minRangeValue, this.maxRangeValue);
         if (this.roundingDecimalPlace < 0) return d;
         return MathUtils.round(d, this.roundingDecimalPlace);
     }
@@ -43,7 +43,7 @@ public class RangeSlider extends AbstractExtendedSlider {
         } else if (rangeValue == this.minRangeValue) {
             this.setValue(0.0D);
         } else {
-            this.setValue(((Mth.clamp(rangeValue, this.minRangeValue, this.maxRangeValue) - this.minRangeValue) / (this.maxRangeValue - this.minRangeValue)));
+            this.setValue(((MathUtils.clamp(rangeValue, this.minRangeValue, this.maxRangeValue) - this.minRangeValue) / (this.maxRangeValue - this.minRangeValue)));
         }
         return this;
     }

@@ -61,20 +61,20 @@ public abstract class MixinScreen implements CustomizableScreen {
     @Unique private boolean panoramaRenderedInRenderPass_FancyMenu = false;
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
-    private void before_extractRenderStateWithTooltipAndSubtitles_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
+    private void before_extractRenderStateWithTooltipAndSubtitles_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         this.panoramaRenderedInRenderPass_FancyMenu = false;
     }
 
-    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void wrap_extractRenderState_in_extractRenderStateWithTooltipAndSubtitles_FancyMenu(Screen instance, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
-        EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Pre(instance, graphics, mouseX, mouseY, partial));
-        original.call(instance, graphics, mouseX, mouseY, partial);
-        EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Post(instance, graphics, mouseX, mouseY, partial));
+    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void wrap_extractRenderState_in_extractRenderStateWithTooltipAndSubtitles_FancyMenu(Screen instance, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Pre(instance, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+        original.call(instance, graphics);
+        EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Post(instance, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
     }
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"))
-    private void return_extractRenderStateWithTooltipAndSubtitles_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
-        RenderingUtils.executeAndClearDeferredScreenRenderingTasks(graphics, mouseX, mouseY, partial);
+    private void return_extractRenderStateWithTooltipAndSubtitles_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
+        RenderingUtils.executeAndClearDeferredScreenRenderingTasks(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
     }
 
     @Inject(method = "extractBlurredBackground", at = @At("HEAD"), cancellable = true)
@@ -93,13 +93,13 @@ public abstract class MixinScreen implements CustomizableScreen {
     }
 
     @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
-    private void before_extractPanorama_FancyMenu(GuiGraphicsExtractor graphics, float partial, CallbackInfo info) {
+    private void before_extractPanorama_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         this.panoramaRenderedInRenderPass_FancyMenu = true;
         LocalTexturePanoramaRenderer panorama = GlobalCustomizationHandler.getCustomBackgroundPanorama();
         if (panorama != null) {
             float previousOpacity = panorama.opacity;
             panorama.opacity = 1.0F;
-            panorama.extractRenderState(graphics, 0, 0, partial);
+            panorama.extractRenderState(graphics, 0, 0, graphics.partialTicks());
             panorama.opacity = previousOpacity;
             info.cancel();
         }
@@ -157,11 +157,11 @@ public abstract class MixinScreen implements CustomizableScreen {
         }
     }
 
-    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void wrap_extractBackground_in_extractRenderStateWithTooltipAndSubtitles_FancyMenu(Screen instance, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
+    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void wrap_extractBackground_in_extractRenderStateWithTooltipAndSubtitles_FancyMenu(Screen instance, GuiGraphicsExtractor graphics, Operation<Void> original) {
         //Don't fire the event in the TitleScreen, because it gets handled differently there
         if (instance instanceof TitleScreen) {
-            original.call(instance, graphics, mouseX, mouseY, partial);
+            original.call(instance, graphics);
             return;
         }
         ScreenCustomizationLayer l = ScreenCustomizationLayerHandler.getLayerOfScreen(instance);
@@ -171,12 +171,12 @@ public abstract class MixinScreen implements CustomizableScreen {
                 graphics.fill(0, 0, instance.width, instance.height, 0);
                 RenderingUtils.resetShaderColor(graphics);
             } else {
-                original.call(instance, graphics, mouseX, mouseY, partial);
+                original.call(instance, graphics);
             }
         } else {
-            original.call(instance, graphics, mouseX, mouseY, partial);
+            original.call(instance, graphics);
         }
-        EventHandler.INSTANCE.postEvent(new RenderedScreenBackgroundEvent(instance, graphics, mouseX, mouseY, partial));
+        EventHandler.INSTANCE.postEvent(new RenderedScreenBackgroundEvent(instance, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
     }
 
     @Inject(method = "keyPressed", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/events/AbstractContainerEventHandler;nextFocusPath(Lnet/minecraft/client/gui/navigation/FocusNavigationEvent;)Lnet/minecraft/client/gui/ComponentPath;"))

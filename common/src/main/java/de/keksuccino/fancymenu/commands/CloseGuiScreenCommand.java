@@ -3,12 +3,12 @@ package de.keksuccino.fancymenu.commands;
 import com.mojang.brigadier.CommandDispatcher;
 import de.keksuccino.fancymenu.networking.PacketHandler;
 import de.keksuccino.fancymenu.networking.packets.commands.closegui.CloseGuiCommandPacket;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -19,7 +19,7 @@ public class CloseGuiScreenCommand {
         d.register(Commands.literal("closeguiscreen").executes((stack) -> {
             return closeGui(stack.getSource(), null);
         }).then(Commands.argument("target_players", EntityArgument.players())
-                .requires(stack -> stack.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(stack -> {
                     return closeGui(stack.getSource(), EntityArgument.getPlayers(stack, "target_players"));
                 })));

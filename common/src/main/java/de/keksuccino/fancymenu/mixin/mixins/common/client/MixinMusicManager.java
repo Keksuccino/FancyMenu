@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.MusicManager;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.Music;
 import org.jetbrains.annotations.Nullable;
@@ -58,7 +57,8 @@ public abstract class MixinMusicManager {
             this.clearMusicListenerState_FancyMenu();
             return;
         }
-        if ((this.currentMusic != null) && (this.currentMusic.getSound() != SoundManager.EMPTY_SOUND)) {
+        // Vanilla only keeps music that started playing, which resolved its sound
+        if (this.currentMusic != null) {
             this.fireMusicTrackStarted_FancyMenu(this.currentMusic);
         } else {
             this.currentTrackResourceLocation_FancyMenu = null;
@@ -142,7 +142,7 @@ public abstract class MixinMusicManager {
             return null;
         }
         Sound sound = soundInstance.getSound();
-        if (sound != null && sound != SoundManager.EMPTY_SOUND && sound != SoundManager.INTENTIONALLY_EMPTY_SOUND) {
+        if (sound != null) {
             Identifier resolvedPath = sound.getPath();
             if (resolvedPath != null) {
                 return resolvedPath.toString();

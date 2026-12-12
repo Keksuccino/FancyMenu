@@ -151,7 +151,7 @@ public class TextFormattingUtils {
     @NotNull
     public static MutableComponent convertFormattedTextToComponent(@NotNull FormattedText text) {
         MutableComponent component = Component.literal("");
-        text.visit((style, string) -> {
+        text.visitUnbounded((style, string) -> {
             component.append(Component.literal(string).withStyle(style));
             return Optional.empty(); // Continue visiting
         }, Style.EMPTY);

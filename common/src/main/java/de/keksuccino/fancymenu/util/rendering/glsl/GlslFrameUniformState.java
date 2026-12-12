@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.Window;
 import de.keksuccino.fancymenu.customization.variables.UserVariableSnapshot;
 import de.keksuccino.fancymenu.customization.variables.VariableHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import de.keksuccino.fancymenu.util.MathUtils;
 
 /** Owns per-runtime clock/input lifecycle and captures one immutable uniform snapshot for every pass in a frame. */
 final class GlslFrameUniformState {
@@ -145,7 +145,7 @@ final class GlslFrameUniformState {
                 minecraft.getDeltaTracker().getRealtimeDeltaTicks(),
                 minecraft.level != null ? 1 : 0,
                 minecraft.isPaused() ? 1 : 0,
-                Mth.clamp(settings.opacity(), 0.0F, 1.0F),
+                MathUtils.clamp(settings.opacity(), 0.0F, 1.0F),
                 screenWidthPx,
                 screenHeightPx,
                 areaWidthPx,

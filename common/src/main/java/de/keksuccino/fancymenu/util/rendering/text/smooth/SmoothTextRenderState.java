@@ -1,10 +1,9 @@
 package de.keksuccino.fancymenu.util.rendering.text.smooth;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -59,8 +58,8 @@ final class SmoothTextRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public @NotNull RenderPipeline pipeline() {
-        return RenderPipelines.GUI_TEXTURED;
+    public @NotNull GuiPipeline pipeline() {
+        return GuiPipeline.TEXTURED;
     }
 
     @Override

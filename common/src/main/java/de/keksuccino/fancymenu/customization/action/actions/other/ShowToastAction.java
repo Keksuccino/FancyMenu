@@ -6,6 +6,7 @@ import com.google.gson.JsonSyntaxException;
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.file.type.FileMediaType;
 import de.keksuccino.fancymenu.util.file.type.types.ImageFileType;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
@@ -25,7 +26,6 @@ import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -294,7 +294,7 @@ public class ShowToastAction extends Action {
                 return fallback;
             }
             try {
-                return Mth.clamp(Integer.parseInt(raw.trim()), min, max);
+                return MathUtils.clamp(Integer.parseInt(raw.trim()), min, max);
             } catch (NumberFormatException ex) {
                 return fallback;
             }
@@ -306,7 +306,7 @@ public class ShowToastAction extends Action {
             }
             try {
                 long parsed = Long.parseLong(raw.trim());
-                return Mth.clamp(parsed, min, max);
+                return MathUtils.clamp(parsed, min, max);
             } catch (NumberFormatException ex) {
                 return fallback;
             }
@@ -348,8 +348,8 @@ public class ShowToastAction extends Action {
         }
 
         public void normalize() {
-            this.width = Mth.clamp(this.width, MIN_WIDTH, MAX_WIDTH);
-            this.durationMs = Mth.clamp(this.durationMs, MIN_DURATION_MS, MAX_DURATION_MS);
+            this.width = MathUtils.clamp(this.width, MIN_WIDTH, MAX_WIDTH);
+            this.durationMs = MathUtils.clamp(this.durationMs, MIN_DURATION_MS, MAX_DURATION_MS);
             if (this.title == null) this.title = "";
             if (this.message == null) this.message = "";
             if (this.iconSource == null) this.iconSource = "";

@@ -1,8 +1,8 @@
 package de.keksuccino.fancymenu.util.rendering;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -13,7 +13,7 @@ import org.joml.Matrix3x2f;
  * or a vertical gradient. This uses floating-point coordinates for precision.
  * This immutable record is used by the GUI rendering system to batch draw calls.
  *
- * @param pipeline The rendering pipeline to use for this element.
+ * @param pipeline The GUI pipeline to use for this element.
  * @param textureSetup The texture setup, which is typically {@link TextureSetup#noTexture()} for solid colors.
  * @param transform The transformation matrix to apply to the vertices.
  * @param minX The minimum X coordinate of the rectangle.
@@ -25,12 +25,12 @@ import org.joml.Matrix3x2f;
  * @param scissorArea The optional scissor rectangle for clipping.
  * @param bounds The pre-calculated bounding box of this element after transformation and clipping, used for culling.
  */
-public record FloatColoredRectangleRenderState(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, int startColor, int endColor, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements GuiElementRenderState {
+public record FloatColoredRectangleRenderState(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, int startColor, int endColor, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements GuiElementRenderState {
 
     /**
      * Creates a new colored rectangle render state, automatically calculating the bounding box.
      *
-     * @param pipeline The rendering pipeline to use for this element.
+     * @param pipeline The GUI pipeline to use for this element.
      * @param textureSetup The texture setup.
      * @param transform The transformation matrix to apply to the vertices.
      * @param minX The minimum X coordinate of the rectangle.
@@ -41,7 +41,7 @@ public record FloatColoredRectangleRenderState(RenderPipeline pipeline, TextureS
      * @param endColor The color for the bottom edge.
      * @param scissorRectangle The optional scissor rectangle for clipping.
      */
-    public FloatColoredRectangleRenderState(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, int startColor, int endColor, @Nullable ScreenRectangle scissorRectangle) {
+    public FloatColoredRectangleRenderState(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2f transform, float minX, float minY, float maxX, float maxY, int startColor, int endColor, @Nullable ScreenRectangle scissorRectangle) {
         this(pipeline, textureSetup, transform, minX, minY, maxX, maxY, startColor, endColor, scissorRectangle, getBounds(minX, minY, maxX, maxY, transform, scissorRectangle));
     }
 

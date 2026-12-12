@@ -2,9 +2,9 @@ package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.pipeline.PipelineBuilder;
 import com.mojang.blaze3d.pipeline.PipelineCache;
-import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.global.SeamlessWorldLoadingHandler;
 import de.keksuccino.fancymenu.util.rendering.EarlyShaderSource;
@@ -71,9 +71,9 @@ public class MixinGameRenderer {
     }
 
     /** @reason The fallback pipeline cache only reads the vanilla pack, but FancyMenu's GUI pipelines can get compiled through it before the first resource reload applied the shader manager. */
-    @WrapOperation(method = "preloadUiShader", at = @At(value = "NEW", target = "(Lcom/mojang/renderpearl/api/device/GpuDevice;Lcom/mojang/renderpearl/api/pipeline/ShaderSource;)Lcom/mojang/blaze3d/pipeline/PipelineCache;"))
-    private static PipelineCache wrap_newFallbackPipelineCache_FancyMenu(GpuDevice device, ShaderSource shaderSource, Operation<PipelineCache> original) {
-        return original.call(device, EarlyShaderSource.forClientResources(shaderSource));
+    @WrapOperation(method = "preloadUiShader", at = @At(value = "NEW", target = "(Lcom/mojang/blaze3d/pipeline/PipelineBuilder;Lcom/mojang/blaze3d/pipeline/ShaderSource;)Lcom/mojang/blaze3d/pipeline/PipelineCache;"))
+    private static PipelineCache wrap_newFallbackPipelineCache_FancyMenu(PipelineBuilder pipelineBuilder, ShaderSource shaderSource, Operation<PipelineCache> original) {
+        return original.call(pipelineBuilder, EarlyShaderSource.forClientResources(shaderSource));
     }
 
 }

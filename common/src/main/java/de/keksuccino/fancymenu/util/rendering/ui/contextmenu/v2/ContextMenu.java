@@ -10,11 +10,13 @@ import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.properties.RuntimePropertyContainer;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.IconAnimation;
 import de.keksuccino.fancymenu.util.rendering.IconAnimations;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
 import de.keksuccino.fancymenu.util.rendering.ui.FancyMenuUiComponent;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
@@ -27,16 +29,16 @@ import de.keksuccino.konkrete.input.MouseInput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -52,7 +54,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 @SuppressWarnings("all")
-public class ContextMenu implements Renderable, GuiEventListener, NarratableEntry, NavigatableWidget, FancyMenuUiComponent {
+public class ContextMenu implements MouseRenderable, GuiEventListener, NarratableEntry, NavigatableWidget, FancyMenuUiComponent {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -1819,7 +1821,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         if (targetMenu != root && root.searchEntry.isVisible() && root.searchEntry.keyPressed(keyCode, scanCode, modifiers)) {
             return true;
         }
-        return GuiEventListener.super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers));
+        return GuiEventListener.super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
     }
 
     @Override
@@ -1850,7 +1852,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         if (targetMenu != root && root.searchEntry.isVisible() && root.searchEntry.keyReleased(keyCode, scanCode, modifiers)) {
             return true;
         }
-        return GuiEventListener.super.keyReleased(new KeyEvent(keyCode, scanCode, modifiers));
+        return GuiEventListener.super.keyReleased(new KeyEvent(keyCode, scanCode, modifiers, false));
     }
 
     @Override
@@ -1888,7 +1890,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 
@@ -2228,7 +2230,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         return l;
     }
 
-    public static abstract class ContextMenuEntry<T extends ContextMenuEntry<T>> implements Renderable, GuiEventListener {
+    public static abstract class ContextMenuEntry<T extends ContextMenuEntry<T>> implements MouseRenderable, GuiEventListener {
 
         protected String identifier;
         protected ContextMenu parent;
@@ -2530,7 +2532,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         }
 
         public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            return GuiEventListener.super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers));
+            return GuiEventListener.super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
         }
 
         @Override
@@ -2539,7 +2541,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         }
 
         public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-            return GuiEventListener.super.keyReleased(new KeyEvent(keyCode, scanCode, modifiers));
+            return GuiEventListener.super.keyReleased(new KeyEvent(keyCode, scanCode, modifiers, false));
         }
 
         @Override
@@ -2623,7 +2625,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
                 this.materialIcon.render(graphics, areaX, areaY, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT, UIBase.getUITheme().getUIIconColor(1.0F));
             } else if (this.icon != null) {
                 UIBase.getUITheme().setUITextureShaderColor(graphics, 1.0F);
-                RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, this.icon, areaX, areaY, 0.0F, 0.0F, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT);
+                RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, this.icon, areaX, areaY, 0.0F, 0.0F, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT, ICON_WIDTH_HEIGHT);
                 RenderingUtils.resetShaderColor(graphics);
             }
         }
@@ -2847,7 +2849,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if ((button == InputConstants.MOUSE_BUTTON_LEFT) && this.isHovered() && this.isActive() && !this.parent.isSubMenuHovered() && !this.tooltipIconHovered) {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue() && this.enableClickSound) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.clickAction.onClick(this.parent, this);
                 return true;
@@ -3292,7 +3294,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
             this.applySkinIfNeeded();
             this.updateSearchBoxBounds();
             this.renderIcon(graphics);
-            this.searchBox.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.searchBox, mouseX, mouseY);
         }
 
         @Override
@@ -3380,7 +3382,7 @@ public class ContextMenu implements Renderable, GuiEventListener, NarratableEntr
         
         public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
             if (!this.isVisible()) return false;
-            return this.searchBox.keyReleased(new KeyEvent(keyCode, scanCode, modifiers));
+            return this.searchBox.keyReleased(new KeyEvent(keyCode, scanCode, modifiers, false));
         }
 
         @Override

@@ -275,10 +275,10 @@ class TextureManagerEntryTest {
             this.textures.put(identifier, texture);
         }
 
+        /** Like {@code TextureManager#release} with an {@code ExternalTextureProvider}, which leaves closing the texture to its owner. */
         private void release(Identifier identifier) {
             this.releaseCalls.incrementAndGet();
-            FakeTexture texture = this.textures.remove(identifier);
-            if (texture != null) texture.close();
+            this.textures.remove(identifier);
         }
 
     }

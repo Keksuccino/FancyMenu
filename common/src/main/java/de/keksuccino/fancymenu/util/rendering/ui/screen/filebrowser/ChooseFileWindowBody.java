@@ -40,10 +40,10 @@ public class ChooseFileWindowBody extends AbstractFileBrowserWindowBody {
             }
         }) {
             @Override
-            protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+            protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                 AbstractFileScrollAreaEntry e = ChooseFileWindowBody.this.getSelectedEntry();
                 this.active = (e != null) && !e.resourceUnfriendlyFileName && (e.file.isFile());
-                super.extractContents(graphics, mouseX, mouseY, partial);
+                super.extractContents(graphics);
             }
         };
     }
@@ -59,13 +59,13 @@ public class ChooseFileWindowBody extends AbstractFileBrowserWindowBody {
             }
         }) {
             @Override
-            protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+            protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                 AbstractFileScrollAreaEntry selected = ChooseFileWindowBody.this.getSelectedEntry();
                 this.active = (ChooseFileWindowBody.this.previewApplyCallback != null)
                         && (selected != null)
                         && !selected.resourceUnfriendlyFileName
                         && selected.file.isFile();
-                super.extractContents(graphics, mouseX, mouseY, partial);
+                super.extractContents(graphics);
             }
         };
     }

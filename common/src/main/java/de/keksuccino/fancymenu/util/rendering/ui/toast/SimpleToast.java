@@ -5,9 +5,9 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -62,9 +62,9 @@ public class SimpleToast implements Toast {
 
         Identifier customBack = this.getCustomBackground();
         if (customBack == null) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
+            graphics.blitSprite(GuiPipeline.TEXTURED, BACKGROUND_SPRITE, 0, 0, this.width(), this.height());
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, customBack, 0, 0, 0.0F, 0.0F, this.width(), this.height(), this.width(), this.height());
+            graphics.blit(GuiPipeline.TEXTURED, customBack, 0, 0, 0.0F, 0.0F, this.width(), this.height(), this.width(), this.height());
         }
 
         this.icon.extractRenderState(graphics, 6, 6);
@@ -161,7 +161,7 @@ public class SimpleToast implements Toast {
         public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y) {
             Identifier icon = this.getIcon();
             if (icon != null) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0.0F, 0.0F, 20, 20, 20, 20);
+                graphics.blit(GuiPipeline.TEXTURED, icon, x, y, 0.0F, 0.0F, 20, 20, 20, 20);
             }
         }
 

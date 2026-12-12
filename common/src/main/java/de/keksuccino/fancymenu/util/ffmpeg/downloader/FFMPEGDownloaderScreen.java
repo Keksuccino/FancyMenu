@@ -85,24 +85,24 @@ public class FFMPEGDownloaderScreen extends Screen {
         boolean cancelled = snapshot.getStage() == FFMPEGDownloadSnapshot.Stage.CANCELLED;
         boolean cached = snapshot.isSatisfiedByCache();
 
-        this.actionButton.visible = !active && !success;
+        this.actionButton.setVisible(!active && !success);
         this.actionButton.active = !active;
         this.actionButton.setMessage(Component.translatable((failed || cancelled) ? "fancymenu.ffmpeg.downloader.retry" : "fancymenu.ffmpeg.downloader.start"));
 
-        this.cancelButton.visible = active;
+        this.cancelButton.setVisible(active);
         this.cancelButton.active = active;
 
-        this.closeButton.visible = !active;
+        this.closeButton.setVisible(!active);
         this.closeButton.active = !active;
 
-        this.openFolderButton.visible = !active;
+        this.openFolderButton.setVisible(!active);
         this.openFolderButton.active = cached || success || (FFMPEGDownloader.getCachedInstallation() != null) || FFMPEGDownloader.getDownloadDirectory().isDirectory();
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         FFMPEGDownloadSnapshot snapshot = FFMPEGDownloader.getSnapshot();
         double cx = this.width / 2.0D;

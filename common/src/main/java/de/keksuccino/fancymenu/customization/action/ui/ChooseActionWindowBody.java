@@ -200,7 +200,7 @@ public class ChooseActionWindowBody extends PiPWindowBody implements InitialWidg
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     private void restoreWindowAfterValueEdit() {

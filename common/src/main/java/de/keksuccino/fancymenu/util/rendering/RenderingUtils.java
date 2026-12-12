@@ -2,7 +2,6 @@ package de.keksuccino.fancymenu.util.rendering;
 
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -12,10 +11,10 @@ import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtra
 import de.keksuccino.konkrete.rendering.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.apache.logging.log4j.LogManager;
@@ -294,7 +293,7 @@ public class RenderingUtils {
      */
     public static void blitMirroredScaled(@NotNull GuiGraphicsExtractor graphics, Identifier atlasLocation, int x, int y, int u, int v, int spriteWidth, int spriteHeight, int renderWidth, int renderHeight, int textureWidth, int textureHeight, int color) {
         // Starting the source region at its right edge and using a negative source width flips U coordinates.
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+        graphics.blit(GuiPipeline.TEXTURED,
                 atlasLocation,
                 x, y,
                 (float)(u + spriteWidth), (float)v,
@@ -319,7 +318,7 @@ public class RenderingUtils {
      * @param texHeight The full height (in pixels) of the texture.
      */
     public static void blitRepeat(@NotNull GuiGraphicsExtractor graphics, @NotNull Identifier location, int x, int y, int areaRenderWidth, int areaRenderHeight, int texWidth, int texHeight, int color) {
-        blitRepeat(graphics, RenderPipelines.GUI_TEXTURED, location, x, y, areaRenderWidth, areaRenderHeight, texWidth, texHeight, color);
+        blitRepeat(graphics, GuiPipeline.TEXTURED, location, x, y, areaRenderWidth, areaRenderHeight, texWidth, texHeight, color);
     }
 
     public static void blitRepeat(@NotNull GuiGraphicsExtractor graphics, @NotNull Identifier location, int x, int y, int areaRenderWidth, int areaRenderHeight, int texWidth, int texHeight) {
@@ -339,11 +338,11 @@ public class RenderingUtils {
      * @param texWidth The full width (in pixels) of the texture.
      * @param texHeight The full height (in pixels) of the texture.
      */
-    public static void blitRepeat(@NotNull GuiGraphicsExtractor graphics, @NotNull RenderPipeline renderType, @NotNull Identifier location, int x, int y, int areaRenderWidth, int areaRenderHeight, int texWidth, int texHeight, int color) {
+    public static void blitRepeat(@NotNull GuiGraphicsExtractor graphics, @NotNull GuiPipeline renderType, @NotNull Identifier location, int x, int y, int areaRenderWidth, int areaRenderHeight, int texWidth, int texHeight, int color) {
         graphics.blit(renderType, location, x, y, 0.0F, 0.0F, areaRenderWidth, areaRenderHeight, texWidth, texHeight, color);
     }
 
-    public static void blitRepeat(@NotNull GuiGraphicsExtractor graphics, @NotNull RenderPipeline renderType, @NotNull Identifier location, int x, int y, int areaRenderWidth, int areaRenderHeight, int texWidth, int texHeight) {
+    public static void blitRepeat(@NotNull GuiGraphicsExtractor graphics, @NotNull GuiPipeline renderType, @NotNull Identifier location, int x, int y, int areaRenderWidth, int areaRenderHeight, int texWidth, int texHeight) {
         blitRepeat(graphics, renderType, location, x, y, areaRenderWidth, areaRenderHeight, texWidth, texHeight, shaderColor);
     }
 
@@ -368,7 +367,7 @@ public class RenderingUtils {
                                              int textureWidth, int textureHeight,
                                              int borderTop, int borderRight, int borderBottom, int borderLeft, int color) {
 
-        blitNineSlicedTexture(graphics, RenderPipelines.GUI_TEXTURED, texture, x, y, width, height, textureWidth, textureHeight, borderTop, borderRight, borderBottom, borderLeft, color);
+        blitNineSlicedTexture(graphics, GuiPipeline.TEXTURED, texture, x, y, width, height, textureWidth, textureHeight, borderTop, borderRight, borderBottom, borderLeft, color);
 
     }
 
@@ -398,7 +397,7 @@ public class RenderingUtils {
      * @param borderLeft The size of the left border
      * @param color The color to tint the texture with
      */
-    public static void blitNineSlicedTexture(GuiGraphicsExtractor graphics, @NotNull RenderPipeline renderType, Identifier texture, int x, int y, int width, int height,
+    public static void blitNineSlicedTexture(GuiGraphicsExtractor graphics, @NotNull GuiPipeline renderType, Identifier texture, int x, int y, int width, int height,
                                              int textureWidth, int textureHeight,
                                              int borderTop, int borderRight, int borderBottom, int borderLeft, int color) {
 
@@ -427,7 +426,7 @@ public class RenderingUtils {
      *                A stretched texture always is nine pieces. A tiled one is one piece per repetition,
      *                which is a lot for a small texture on a big area.
      */
-    public static void blitNineSlicedTexture(GuiGraphicsExtractor graphics, @NotNull RenderPipeline renderType, Identifier texture, int x, int y, int width, int height,
+    public static void blitNineSlicedTexture(GuiGraphicsExtractor graphics, @NotNull GuiPipeline renderType, Identifier texture, int x, int y, int width, int height,
                                              int textureWidth, int textureHeight,
                                              int borderTop, int borderRight, int borderBottom, int borderLeft, int color, boolean stretch) {
 
@@ -575,36 +574,36 @@ public class RenderingUtils {
     }
 
     public static void fillF(@NotNull GuiGraphicsExtractor graphics, float minX, float minY, float maxX, float maxY, int color) {
-        submitColoredRectangle(graphics, RenderPipelines.GUI, TextureSetup.noTexture(), minX, minY, maxX, maxY, color, null);
+        submitColoredRectangle(graphics, GuiPipeline.DEFAULT, TextureSetup.noTexture(), minX, minY, maxX, maxY, color, null);
     }
 
     public static void blitF(@NotNull GuiGraphicsExtractor graphics, Identifier location, float x, float y, float f3, float f4, float width, float height, float width2, float height2, int color) {
-        blitF(graphics, RenderPipelines.GUI_TEXTURED, location, x, y, f3, f4, width, height, width2, height2, color);
+        blitF(graphics, GuiPipeline.TEXTURED, location, x, y, f3, f4, width, height, width2, height2, color);
     }
 
     public static void blitF(@NotNull GuiGraphicsExtractor graphics, Identifier location, float x, float y, float f3, float f4, float width, float height, float width2, float height2) {
-        blitF(graphics, RenderPipelines.GUI_TEXTURED, location, x, y, f3, f4, width, height, width2, height2, shaderColor);
+        blitF(graphics, GuiPipeline.TEXTURED, location, x, y, f3, f4, width, height, width2, height2, shaderColor);
     }
 
-    private static void submitColoredRectangle(@NotNull GuiGraphicsExtractor graphics, RenderPipeline pipeline, TextureSetup textureSetup, float minX, float minY, float maxX, float maxY, int color, @Nullable Integer endColor) {
+    private static void submitColoredRectangle(@NotNull GuiGraphicsExtractor graphics, GuiPipeline pipeline, TextureSetup textureSetup, float minX, float minY, float maxX, float maxY, int color, @Nullable Integer endColor) {
         ((IMixinGuiGraphicsExtractor)graphics).get_guiRenderState_FancyMenu().addGuiElement(
                 new FloatColoredRectangleRenderState(pipeline, textureSetup, new Matrix3x2f(graphics.pose()), minX, minY, maxX, maxY, color, endColor != null ? endColor : color, GuiScissorUtil.getActiveScissor(graphics))
         );
     }
 
-    public static void blitF(@NotNull GuiGraphicsExtractor graphics, RenderPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9, int color) {
+    public static void blitF(@NotNull GuiGraphicsExtractor graphics, GuiPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9, int color) {
         blitF(graphics, renderTypeFunc, location, $$2, $$3, $$4, $$5, $$6, $$7, $$6, $$7, $$8, $$9, color);
     }
 
-    public static void blitF(@NotNull GuiGraphicsExtractor graphics, RenderPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9) {
+    public static void blitF(@NotNull GuiGraphicsExtractor graphics, GuiPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9) {
         blitF(graphics, renderTypeFunc, location, $$2, $$3, $$4, $$5, $$6, $$7, $$6, $$7, $$8, $$9, shaderColor);
     }
 
-    public static void blitF(@NotNull GuiGraphicsExtractor graphics, RenderPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9, float $$10, float $$11) {
+    public static void blitF(@NotNull GuiGraphicsExtractor graphics, GuiPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9, float $$10, float $$11) {
         blitF(graphics, renderTypeFunc, location, $$2, $$3, $$4, $$5, $$6, $$7, $$8, $$9, $$10, $$11, shaderColor);
     }
 
-    public static void blitF(@NotNull GuiGraphicsExtractor graphics, RenderPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9, float $$10, float $$11, int color) {
+    public static void blitF(@NotNull GuiGraphicsExtractor graphics, GuiPipeline renderTypeFunc, Identifier location, float $$2, float $$3, float $$4, float $$5, float $$6, float $$7, float $$8, float $$9, float $$10, float $$11, int color) {
         innerBlit(
                 graphics,
                 renderTypeFunc,
@@ -621,12 +620,12 @@ public class RenderingUtils {
         );
     }
 
-    private static void innerBlit(@NotNull GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier texture, float minX, float maxX, float minY, float maxY, float minU, float maxU, float minV, float maxV, int color) {
-        AbstractTexture absTex = Minecraft.getInstance().getTextureManager().getTexture(texture);
-        submitBlit(graphics, pipeline, absTex.getTextureView(), absTex.getSampler(), minX, minY, maxX, maxY, minU, maxU, minV, maxV, color);
+    private static void innerBlit(@NotNull GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier texture, float minX, float maxX, float minY, float maxY, float minU, float maxU, float minV, float maxV, int color) {
+        TextureHandle textureHandle = Minecraft.getInstance().getTextureManager().getTexture(texture);
+        submitBlit(graphics, pipeline, textureHandle.textureView(), textureHandle.sampler(), minX, minY, maxX, maxY, minU, maxU, minV, maxV, color);
     }
 
-    static void submitBlit(@NotNull GuiGraphicsExtractor graphics, RenderPipeline pipeline, GpuTextureView textureView, GpuSampler gpuSampler, float minX, float minY, float maxX, float maxY, float minU, float maxU, float minV, float maxV, int color) {
+    static void submitBlit(@NotNull GuiGraphicsExtractor graphics, GuiPipeline pipeline, GpuTextureView textureView, GpuSampler gpuSampler, float minX, float minY, float maxX, float maxY, float minU, float maxU, float minV, float maxV, int color) {
         ((IMixinGuiGraphicsExtractor)graphics).get_guiRenderState_FancyMenu().addGuiElement(
                 new FloatBlitRenderState(
                         pipeline, TextureSetup.singleTexture(textureView, gpuSampler), new Matrix3x2f(graphics.pose()), minX, minY, maxX, maxY, minU, maxU, minV, maxV, color, GuiScissorUtil.getActiveScissor(graphics)

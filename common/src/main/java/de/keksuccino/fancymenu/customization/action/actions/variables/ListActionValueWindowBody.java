@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.customization.action.actions.variables;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.customization.variables.VariableHandler;
 import de.keksuccino.fancymenu.customization.variables.VariableType;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPCellWindowBody;
@@ -131,7 +132,7 @@ public abstract class ListActionValueWindowBody extends PiPCellWindowBody {
 
     @Override
     public void renderLateBody(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-        if (this.listNameSuggestions != null) this.listNameSuggestions.extractRenderState(graphics, mouseX, mouseY);
+        if (this.listNameSuggestions != null) GuiMouse.extractRenderState(graphics, this.listNameSuggestions, mouseX, mouseY);
     }
 
     @Override

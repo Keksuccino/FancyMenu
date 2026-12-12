@@ -16,7 +16,8 @@ public final class PauseScreenWidgetIdentifierResolver {
      *
      * <p>Player Reporting has its own identifier, also on Minecraft versions where it takes the LAN button's place outside of unpublished singleplayer worlds,
      * so layouts behave the same on every version. {@link de.keksuccino.fancymenu.customization.widget.identification.WidgetIdentifierMigration} upgrades layouts that still use the LAN identifier for it.
-     * The World Options button hosts LAN publishing and coexists with Player Reporting, so it needs its own identifier to stay locatable when the menu layout shifts.</p>
+     * The World Options button hosts LAN publishing and coexists with Player Reporting, so it needs its own identifier to stay locatable when the menu layout shifts.
+     * The Other Players button opens the same screen as Player Reporting and takes its place on Minecraft versions that have it, so it shares its identifier.</p>
      */
     @Nullable
     public static String resolve(@NotNull String translationKey, boolean hasSendFeedbackButton, boolean hasReportBugsButton) {
@@ -30,7 +31,7 @@ public final class PauseScreenWidgetIdentifierResolver {
             case "menu.options" -> "pause_options_button";
             case "options.worldOptions.button" -> "pause_world_options_button";
             case "menu.shareToLan" -> "pause_share_to_lan_button";
-            case "menu.playerReporting" -> "pause_player_reporting_button";
+            case "menu.playerReporting", "menu.other_players" -> "pause_player_reporting_button";
             case "menu.returnToMenu", "menu.disconnect" -> "pause_disconnect_button";
             case "menu.sendFeedback" -> "pause_send_feedback_button";
             case "menu.reportBugs" -> "pause_report_bugs_button";

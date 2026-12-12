@@ -10,6 +10,7 @@ import de.keksuccino.fancymenu.util.cycle.LocalizedEnumValueCycle;
 import de.keksuccino.fancymenu.util.file.FilenameComparator;
 import de.keksuccino.fancymenu.util.file.GameDirectoryUtils;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
@@ -281,7 +282,7 @@ public class AfmaCreatorScreen extends Screen {
         if (this.exportButton != null) this.exportButton.active = !jobRunning;
         if (this.cancelJobButton != null) {
             this.cancelJobButton.active = jobRunning;
-            this.cancelJobButton.visible = jobRunning;
+            this.cancelJobButton.setVisible(jobRunning);
         }
         if (this.clearIntroFramesButton != null) this.clearIntroFramesButton.active = !this.state.getIntroFramesInputText().isBlank() && !jobRunning;
 
@@ -588,20 +589,26 @@ public class AfmaCreatorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         this.repositionWidgets();
-        this.extractBackground(graphics, mouseX, mouseY, partialTick);
+        this.extractBackground(graphics);
         this.renderScrollableContent(graphics, mouseX, mouseY, partialTick);
         if (this.isContentScrollBarVisible()) {
             this.contentScrollBar.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
         for (AbstractWidget widget : this.fixedWidgets) {
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            widget.extractRenderState(graphics);
         }
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         graphics.fill(0, 0, this.width, this.height, UIBase.getUITheme().ui_interface_background_color.getColorInt());
         RenderingUtils.resetShaderColor(graphics);
         this.renderCreatorPanels(graphics, mouseX, mouseY, partialTick);
@@ -1167,7 +1174,7 @@ public class AfmaCreatorScreen extends Screen {
 
         graphics.enableScissor(scissorMinX, scissorMinY, scissorMaxX, scissorMaxY);
         for (AbstractWidget widget : this.scrollableWidgets) {
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            GuiMouse.extractRenderState(graphics, widget, mouseX, mouseY);
         }
         this.renderFieldLabels(graphics);
         this.renderDiagnostics(graphics);

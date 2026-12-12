@@ -2,8 +2,7 @@ package de.keksuccino.fancymenu.customization.background.backgrounds.video.nativ
 
 import de.keksuccino.fancymenu.util.SerializationHelper;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.fancymenu.FancyMenu;
 import de.keksuccino.fancymenu.customization.background.MenuBackground;
@@ -37,7 +36,7 @@ import de.keksuccino.fancymenu.util.watermedia.WatermediaUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -60,6 +59,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.client.gui.GuiPipeline;
 
 public class NativeVideoMenuBackground extends MenuBackground<NativeVideoMenuBackground> implements IVideoMenuBackground {
 
@@ -437,7 +437,7 @@ public class NativeVideoMenuBackground extends MenuBackground<NativeVideoMenuBac
         int x = (getScreenWidth() - baseSize[0]) / 2 + (int)parallaxOffset[0];
         int y = (getScreenHeight() - baseSize[1]) / 2 + (int)parallaxOffset[1];
 
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, resourceLocation, x, y, 0.0F, 0.0F, baseSize[0], baseSize[1], baseSize[0], baseSize[1]);
+        graphics.blit(GuiPipeline.TEXTURED, resourceLocation, x, y, 0.0F, 0.0F, baseSize[0], baseSize[1], baseSize[0], baseSize[1]);
     }
 
     protected boolean renderPausedThumbnailFallback_FancyMenu(@NotNull GuiGraphicsExtractor graphics, float[] parallaxOffset, float parallaxIntensityX, float parallaxIntensityY) {
@@ -476,9 +476,9 @@ public class NativeVideoMenuBackground extends MenuBackground<NativeVideoMenuBac
             int x = -((expandedWidth - getScreenWidth()) / 2) + (int)parallaxOffset[0];
             int y = -((expandedHeight - getScreenHeight()) / 2) + (int)parallaxOffset[1];
 
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, resourceLocation, x, y, 0.0F, 0.0F, expandedWidth, expandedHeight, expandedWidth, expandedHeight);
+            graphics.blit(GuiPipeline.TEXTURED, resourceLocation, x, y, 0.0F, 0.0F, expandedWidth, expandedHeight, expandedWidth, expandedHeight);
         } else {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, resourceLocation, 0, 0, 0.0F, 0.0F, getScreenWidth(), getScreenHeight(), getScreenWidth(), getScreenHeight());
+            graphics.blit(GuiPipeline.TEXTURED, resourceLocation, 0, 0, 0.0F, 0.0F, getScreenWidth(), getScreenHeight(), getScreenWidth(), getScreenHeight());
         }
     }
 
@@ -726,13 +726,18 @@ public class NativeVideoMenuBackground extends MenuBackground<NativeVideoMenuBac
         }
         NativeImage image = null;
         try {
-            AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(resourceLocation);
-            if (texture == null) return;
-            int textureId = texture.getTexture() instanceof GlTexture glTexture ? glTexture.glId() : 0;
+            TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(resourceLocation);
+            int textureId = texture.textureView().texture() instanceof FrameBufferAttachment attachment ? attachment.glId() : 0;
             if (textureId <= 0) return;
-            GlStateManager._bindTexture(textureId);
             image = new NativeImage(width, height, false);
-            GL11.nglGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, image.getPointer());
+            // Minecraft's OpenGL backend remembers which texture is bound, so the binding it expects gets restored after reading the frame
+            int previousTextureId = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
+            try {
+                GL11.nglGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, image.getPointer());
+            } finally {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTextureId);
+            }
             File thumbnailFile = getThumbnailFileForIdentifier_FancyMenu(identifier);
             FileUtils.createDirectory(thumbnailFile.getParentFile());
             NativeImage capturedImage = image;

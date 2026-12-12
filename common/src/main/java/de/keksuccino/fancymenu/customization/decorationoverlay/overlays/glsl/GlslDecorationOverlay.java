@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.customization.decorationoverlay.AbstractDecoratio
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.file.FileFilter;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.glsl.GlslShaderRuntime;
@@ -20,7 +21,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -218,7 +218,7 @@ public class GlslDecorationOverlay extends AbstractDecorationOverlay<GlslDecorat
 
         int width = getScreenWidth();
         int height = getScreenHeight();
-        float resolvedOpacity = Mth.clamp(Math.max(0.0F, this.opacityMultiplier.getFloat()), 0.0F, 1.0F);
+        float resolvedOpacity = MathUtils.clamp(Math.max(0.0F, this.opacityMultiplier.getFloat()), 0.0F, 1.0F);
 
         boolean rendered = this.shaderRuntime.render(
                 graphics,

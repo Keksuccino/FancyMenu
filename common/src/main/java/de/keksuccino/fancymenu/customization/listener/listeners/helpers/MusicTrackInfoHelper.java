@@ -6,7 +6,6 @@ import com.google.gson.reflect.TypeToken;
 import de.keksuccino.fancymenu.util.file.FileUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -84,7 +83,7 @@ public final class MusicTrackInfoHelper {
      */
     @Nullable
     public static String extractTrackIdentifier(@Nullable Sound sound) {
-        if (sound == null || sound == SoundManager.EMPTY_SOUND || sound == SoundManager.INTENTIONALLY_EMPTY_SOUND) {
+        if (sound == null) {
             return null;
         }
         Identifier path = sound.getPath();

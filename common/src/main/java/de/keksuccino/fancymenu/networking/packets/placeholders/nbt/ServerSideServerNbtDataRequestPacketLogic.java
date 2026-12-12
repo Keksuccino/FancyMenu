@@ -160,7 +160,7 @@ public class ServerSideServerNbtDataRequestPacketLogic {
             case "json" -> {
                 if (tag instanceof CompoundTag) {
                     Component component = NbtUtils.toPrettyComponent(tag);
-                    return ComponentParser.toJson(component, context.source().registryAccess());
+                    return ComponentParser.toJson(component, context.source().getServer().registryAccess());
                 }
                 return tag.toString();
             }

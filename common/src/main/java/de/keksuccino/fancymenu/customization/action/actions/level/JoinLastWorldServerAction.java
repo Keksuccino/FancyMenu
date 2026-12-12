@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.QueryProperties;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -87,7 +88,7 @@ public class JoinLastWorldServerAction extends Action {
                     l.save();
                 }
                 boolean isQuickPlay = false;
-                ConnectScreen.startConnecting(ScreenUtils.getScreen(), Minecraft.getInstance(), new ServerAddress(ip, port), d, isQuickPlay, null);
+                ConnectScreen.startConnecting(ScreenUtils.getScreen(), Minecraft.getInstance(), new ServerAddress(ip, port, QueryProperties.EMPTY), d, isQuickPlay, null);
             }
         }
     }

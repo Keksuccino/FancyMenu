@@ -16,7 +16,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
@@ -321,7 +320,7 @@ public class NumberPickerWindowBody<N extends Number> extends PiPWindowBody impl
             this.stopArrowHoldFromKeyboard();
             return true;
         }
-        return super.keyReleased(new KeyEvent(keyCode, scanCode, modifiers));
+        return super.keyReleased(new KeyEvent(keyCode, scanCode, modifiers, false));
     }
 
     @Override
@@ -484,14 +483,14 @@ public class NumberPickerWindowBody<N extends Number> extends PiPWindowBody impl
     private N resolveValueAfterStep(int direction) {
         if (this.inputMode == InputMode.CYCLE_INPUT && this.cycleValues != null && !this.cycleValues.isEmpty()) {
             int index = resolveCycleIndex(this.currentValue, this.cycleValues);
-            int nextIndex = Mth.clamp(index + direction, 0, this.cycleValues.size() - 1);
+            int nextIndex = MathUtils.clamp(index + direction, 0, this.cycleValues.size() - 1);
             return this.cycleValues.get(nextIndex);
         }
         double value = stepValue(this.currentValue.doubleValue(), direction, this.step, this.adapter.getRoundingDecimalPlaces());
         if (this.inputMode == InputMode.RANGE_INPUT && (this.minValue != null) && (this.maxValue != null)) {
             double min = Math.min(this.minValue.doubleValue(), this.maxValue.doubleValue());
             double max = Math.max(this.minValue.doubleValue(), this.maxValue.doubleValue());
-            value = Mth.clamp(value, min, max);
+            value = MathUtils.clamp(value, min, max);
         }
         return this.adapter.fromSliderValue(value);
     }

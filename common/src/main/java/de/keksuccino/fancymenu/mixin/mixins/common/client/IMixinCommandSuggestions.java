@@ -4,7 +4,8 @@ import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import net.minecraft.client.gui.components.CommandSuggestions;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,8 +22,8 @@ public interface IMixinCommandSuggestions {
     @Accessor("keepSuggestions") boolean getKeepSuggestionsFancyMenu();
 
     @Nullable
-    @Accessor("currentParse") ParseResults<ClientSuggestionProvider> getCurrentParseFancyMenu();
-    @Accessor("currentParse") void setCurrentParseFancyMenu(ParseResults<ClientSuggestionProvider> currentParse);
+    @Accessor("currentParse") SuggestionBox.Result getCurrentParseFancyMenu();
+    @Accessor("currentParse") void setCurrentParseFancyMenu(@Nullable SuggestionBox.Result currentParse);
 
     @Nullable
     @Accessor("pendingSuggestions") CompletableFuture<Suggestions> getPendingSuggestionsFancyMenu();
@@ -34,7 +35,7 @@ public interface IMixinCommandSuggestions {
     @Accessor("suggestions") CommandSuggestions.SuggestionsList getSuggestionsFancyMenu();
     @Accessor("suggestions") void setSuggestionsFancyMenu(CommandSuggestions.SuggestionsList suggestions);
 
-    @Invoker("updateUsageInfo") void invokeUpdateUsageInfoFancyMenu(ParseResults<ClientSuggestionProvider> currentParse, Suggestions suggestions);
+    @Invoker("updateUsageInfo") void invokeUpdateUsageInfoFancyMenu(ParseResults<? extends SuggestionContext> currentParse, Suggestions suggestions);
 
     @Invoker("sortSuggestions") List<Suggestion> invokeSortSuggestionsFancyMenu(Suggestions suggestions);
 

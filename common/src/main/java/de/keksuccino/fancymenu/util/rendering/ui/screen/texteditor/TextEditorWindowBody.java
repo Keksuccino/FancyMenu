@@ -4,9 +4,11 @@ import de.keksuccino.fancymenu.customization.aiexport.AiExportMenus;
 import de.keksuccino.fancymenu.customization.aiexport.exporters.TextAiExporter;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.input.InputConstants;
 import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
@@ -543,7 +545,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
             if (line.isInEditorArea()) {
                 this.lineNumberRenderQueue.add(() -> this.renderLineNumber(graphics, line));
             }
-            line.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, line, mouseX, mouseY);
         });
 
         graphics.disableScissor();
@@ -569,11 +571,11 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
         this.renderPlaceholderMenu(graphics, mouseX, mouseY, partial);
 
-        this.cancelButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.cancelButton, mouseX, mouseY);
 
         this.doneButton.active = this.isTextValid();
         this.doneButton.setUITooltip(this.textValidatorFeedbackUITooltip);
-        this.doneButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.doneButton, mouseX, mouseY);
 
         this.renderMultilineNotSupportedNotification(graphics, mouseX, mouseY, partial);
 
@@ -582,7 +584,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     protected void renderMultilineNotSupportedNotification(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
@@ -638,7 +640,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
         }
 
         if (this.placeholderButton != null) {
-            this.placeholderButton.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.placeholderButton, mouseX, mouseY);
         }
 
     }
@@ -898,8 +900,8 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
         // Pointer capture must keep extending the selection while the pointer is outside the editor.
         // Clamp only the selection endpoint; the original coordinates above still control auto-scroll speed.
-        double selectionMouseX = Mth.clamp(mouseX, this.borderLeft, this.getEditorAreaX() + this.getEditorAreaWidth());
-        double selectionMouseY = Mth.clamp(mouseY, this.headerHeight, this.height - this.footerHeight);
+        double selectionMouseX = MathUtils.clamp(mouseX, this.borderLeft, this.getEditorAreaX() + this.getEditorAreaWidth());
+        double selectionMouseY = MathUtils.clamp(mouseY, this.headerHeight, this.height - this.footerHeight);
 
         TextEditorLine first = this.startHighlightLine;
         // Resolve against the clipped vertical intervals instead of raw widget hit boxes. This keeps selection
@@ -1411,7 +1413,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
 
         int focusedLineIndex = this.getFocusedLineIndex();
         int focusedCursorPos = focusedLine.getCursorPosition();
-        int anchorCursorPos = Mth.clamp(this.keyboardHighlightAnchorCursorPos, 0, anchorLine.getValue().length());
+        int anchorCursorPos = MathUtils.clamp(this.keyboardHighlightAnchorCursorPos, 0, anchorLine.getValue().length());
         if ((focusedLineIndex == this.keyboardHighlightAnchorLineIndex) && (focusedCursorPos == anchorCursorPos)) {
             this.resetHighlighting();
             return;
@@ -2070,18 +2072,18 @@ public class TextEditorWindowBody extends PiPWindowBody {
     public boolean keyReleased(int i1, int i2, int i3) {
 
         if (this.isGoToLineOpen && (this.goToLineField != null) && this.goToLineField.isFocused()) {
-            return this.goToLineField.keyReleased(new KeyEvent(i1, i2, i3));
+            return this.goToLineField.keyReleased(new KeyEvent(i1, i2, i3, false));
         }
 
         if (this.placeholdersAllowed() && extendedPlaceholderMenu && (this.searchBar != null) && this.searchBar.isFocused()) {
-            return this.searchBar.keyReleased(new KeyEvent(i1, i2, i3));
+            return this.searchBar.keyReleased(new KeyEvent(i1, i2, i3, false));
         }
 
         for (TextEditorLine l : this.textFieldLines) {
-            l.keyReleased(new KeyEvent(i1, i2, i3));
+            l.keyReleased(new KeyEvent(i1, i2, i3, false));
         }
 
-        return super.keyReleased(new KeyEvent(i1, i2, i3));
+        return super.keyReleased(new KeyEvent(i1, i2, i3, false));
 
     }
 
@@ -2551,11 +2553,11 @@ public class TextEditorWindowBody extends PiPWindowBody {
                 this.clickAction.run();
             }) {
                 @Override
-                public boolean isHoveredOrFocused() {
+                public boolean isHighlighted() {
                     if (PlaceholderMenuEntry.this.parent.isMouseInteractingWithPlaceholderGrabbers()) {
                         return false;
                     }
-                    return super.isHoveredOrFocused();
+                    return super.isHighlighted();
                 }
                 @Override
                 public void onClick(MouseButtonEvent event, boolean isDoubleClick) {
@@ -2565,11 +2567,11 @@ public class TextEditorWindowBody extends PiPWindowBody {
                     super.onClick(event, isDoubleClick);
                 }
                 @Override
-                protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int p_93658_, int p_93659_, float p_93660_) {
+                protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                     if (PlaceholderMenuEntry.this.parent.isMouseInteractingWithPlaceholderGrabbers()) {
                         this.isHovered = false;
                     }
-                    super.extractContents(graphics, p_93658_, p_93659_, p_93660_);
+                    super.extractContents(graphics);
                 }
             };
         }
@@ -2616,7 +2618,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
                 }
             }
             //Render the button
-            this.buttonBase.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.buttonBase, mouseX, mouseY);
             //Render dot
             renderListingDot(graphics, this.x + 5, yCenter - 2, this.dotColor);
             //Render label
@@ -2632,7 +2634,7 @@ public class TextEditorWindowBody extends PiPWindowBody {
         }
 
         public boolean isHovered() {
-            return this.buttonBase.isHoveredOrFocused();
+            return this.buttonBase.isHighlighted();
         }
 
         public void setDescription(String... desc) {

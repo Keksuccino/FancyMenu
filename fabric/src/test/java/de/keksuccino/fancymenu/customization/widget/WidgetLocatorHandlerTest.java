@@ -32,7 +32,7 @@ class WidgetLocatorHandlerTest {
     void invisibleButtonIsSuccessfulNoOp() {
         AtomicInteger invocationCount = new AtomicInteger();
         Button button = Button.builder(Component.literal("Invisible"), ignored -> invocationCount.incrementAndGet()).build();
-        button.visible = false;
+        button.setVisible(false);
 
         boolean invoked = WidgetLocatorHandler.invokeWidgetOnClick(meta(button));
 
@@ -86,7 +86,7 @@ class WidgetLocatorHandlerTest {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         }
 
         @Override

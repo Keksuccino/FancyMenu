@@ -29,10 +29,10 @@ public class ChooseAnimationScreen extends Screen {
     protected void init() {}
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {}
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {}
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {}
+    public void extractBackground(@NotNull GuiGraphicsExtractor $$0) {}
 
     protected void setSelectedAnimation(@Nullable AnimationScrollEntry entry) {}
 

@@ -6,21 +6,29 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.fancymenu.util.resource.resources.texture.PngTexture;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Objects;
 
-public class PanoramaCubeMapTexture extends AbstractTexture {
+/**
+ * The cube map of a local panorama, which loads its six faces the first time its view gets used.<br>
+ * Gets registered in Minecraft's texture manager through {@link #createProvider()}, which never closes it,
+ * so its owner releases its location first and then closes it. Must only be used on the render thread.
+ */
+public class PanoramaCubeMapTexture implements TextureHandle, AutoCloseable {
     
     private static final Logger LOGGER = LogManager.getLogger();
     // Vanilla uses this specific order for cube map faces
@@ -30,6 +38,13 @@ public class PanoramaCubeMapTexture extends AbstractTexture {
     private final List<ResourceSupplier<ITexture>> textureSuppliers;
     @NotNull
     private final String name;
+    @Nullable
+    private GpuTexture texture;
+    @Nullable
+    private GpuTextureView textureView;
+    // Gets replaced by the sampler of the loaded cube map
+    @NotNull
+    private GpuSampler sampler = RenderSystem.getSamplerCache().getSampler(AddressMode.REPEAT, AddressMode.REPEAT, FilterMode.NEAREST, FilterMode.LINEAR, false);
     private volatile boolean loaded = false;
     private volatile boolean loadFailed = false;
     
@@ -42,6 +57,14 @@ public class PanoramaCubeMapTexture extends AbstractTexture {
         }
     }
     
+    /**
+     * The provider that registers this cube map in Minecraft's texture manager. Texture dumps skip it, like they skip the cube maps of Minecraft.
+     */
+    @NotNull
+    public ExternalTextureProvider createProvider() {
+        return new ExternalTextureProvider(this, (identifier, outputDirectory) -> {});
+    }
+
     public void loadTextures() {
         if (this.loaded || this.loadFailed) {
             return;
@@ -148,22 +171,27 @@ public class PanoramaCubeMapTexture extends AbstractTexture {
         }
     }
     
+    /**
+     * Loads the faces when they aren't loaded yet.
+     *
+     * @throws IllegalStateException If the cube map failed to load or got closed.
+     */
     @Override
     @NotNull
-    public GpuTextureView getTextureView() {
+    public GpuTextureView textureView() {
         if (!this.loaded && !this.loadFailed) {
             this.loadTextures();
         }
-        return super.getTextureView();
+        if (this.textureView == null) {
+            throw new IllegalStateException("Texture view does not exist, can't get it before something initializes it");
+        }
+        return this.textureView;
     }
-    
+
     @Override
     @NotNull
-    public GpuTexture getTexture() {
-        if (!this.loaded && !this.loadFailed) {
-            this.loadTextures();
-        }
-        return super.getTexture();
+    public GpuSampler sampler() {
+        return this.sampler;
     }
     
     public boolean isLoaded() {
@@ -172,6 +200,21 @@ public class PanoramaCubeMapTexture extends AbstractTexture {
     
     public boolean isLoadFailed() {
         return this.loadFailed;
+    }
+
+    /**
+     * Frees the GPU texture. Closing it again does nothing.
+     */
+    @Override
+    public void close() {
+        if (this.texture != null) {
+            this.texture.close();
+            this.texture = null;
+        }
+        if (this.textureView != null) {
+            this.textureView.close();
+            this.textureView = null;
+        }
     }
 
 }

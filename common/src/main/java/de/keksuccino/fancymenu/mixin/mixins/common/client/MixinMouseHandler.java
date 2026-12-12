@@ -20,6 +20,7 @@ import de.keksuccino.fancymenu.util.rendering.glsl.GlslRuntimeEventTracker;
 import de.keksuccino.fancymenu.util.rendering.ui.FancyMenuInputRouter;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.ScreenOverlayHandler;
+import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -227,6 +228,18 @@ public class MixinMouseHandler {
         }
         if (PiPWindowHandler.INSTANCE.onFilesDrop(files, mouseX, mouseY)) return;
         original.call(instance, files);
+    }
+
+    // Dev-only off-screen test client mode (see OffscreenTestClient and TESTING_GUIDELINES.md)
+
+    /**
+     * @reason Off-screen test clients never touch the real mouse cursor, so simulated keyboard input must not hide it.
+     * Vanilla still tracks the hidden state itself, so it keeps switching between keyboard and mouse input as usual.
+     */
+    @WrapOperation(method = "onInputTypeChanged", at = {@At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLMouse;SDL_HideCursor()Z", remap = false), @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLMouse;SDL_ShowCursor()Z", remap = false)})
+    private boolean wrap_setCursorVisibility_in_onInputTypeChanged_FancyMenu(Operation<Boolean> original) {
+        if (OffscreenTestClient.isEnabled()) return true;
+        return original.call();
     }
 
 }

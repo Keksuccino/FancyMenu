@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.tabs.GridLayoutTab;
 import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CreateWorldScreen.WorldTab.class)
 public class MixinCreateWorldScreen_WorldTab extends GridLayoutTab {
 
-    public MixinCreateWorldScreen_WorldTab(Component $$0) {
-        super($$0);
+    public MixinCreateWorldScreen_WorldTab() {
+        super();
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))

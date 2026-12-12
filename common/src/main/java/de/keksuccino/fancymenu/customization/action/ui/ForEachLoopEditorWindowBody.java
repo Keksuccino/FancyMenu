@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.customization.variables.VariableHandler;
 import de.keksuccino.fancymenu.customization.variables.VariableType;
 import de.keksuccino.fancymenu.util.Pair;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindow;
@@ -148,7 +149,7 @@ public class ForEachLoopEditorWindowBody extends PiPCellStringBuilderWindowBody 
             this.suggestListsAfterLayout = false;
             this.nameSuggestions.updateCommandInfo();
         }
-        this.nameSuggestions.extractRenderState(graphics, mouseX, mouseY);
+        GuiMouse.extractRenderState(graphics, this.nameSuggestions, mouseX, mouseY);
     }
 
     @Override

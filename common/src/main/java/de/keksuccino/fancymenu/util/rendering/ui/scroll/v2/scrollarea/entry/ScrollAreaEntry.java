@@ -4,19 +4,19 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.scroll.v2.scrollarea.ScrollArea;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.TooltipHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
-public abstract class ScrollAreaEntry extends UIBase implements Renderable {
+public abstract class ScrollAreaEntry extends UIBase implements MouseRenderable {
 
     /** Bigger than the anti-aliasing fringe of rounded shapes, so pushing a clip edge out by this keeps the fringe intact. */
     private static final float AREA_EDGE_CLIP_MARGIN = 4.0F;
@@ -122,7 +122,7 @@ public abstract class ScrollAreaEntry extends UIBase implements Renderable {
             if ((button == InputConstants.MOUSE_BUTTON_LEFT) && this.selectOnClick) {
                 this.setSelected(true);
             }
-            if ((button == InputConstants.MOUSE_BUTTON_LEFT) && this.playClickSound) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            if ((button == InputConstants.MOUSE_BUTTON_LEFT) && this.playClickSound) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
             this.onClick(this, mouseX, mouseY, button);
             return true;
         }

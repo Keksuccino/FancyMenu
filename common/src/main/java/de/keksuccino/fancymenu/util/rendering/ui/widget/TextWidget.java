@@ -55,7 +55,7 @@ public class TextWidget extends AbstractWidget implements UniqueWidget, Navigata
     }
 
     @Override
-    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics) {
         double drawX = this.getRenderX();
         double drawY = this.getRenderY();
         float currentScale = this.scale;

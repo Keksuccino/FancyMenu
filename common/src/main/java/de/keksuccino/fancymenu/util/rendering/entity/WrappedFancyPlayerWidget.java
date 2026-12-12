@@ -37,8 +37,8 @@ public class WrappedFancyPlayerWidget extends AbstractWidget implements Navigata
     }
 
     @Override
-    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-        wrapped.extractRenderState(graphics, mouseX, mouseY, partial);
+    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        wrapped.extractRenderState(graphics);
     }
 
     @Override

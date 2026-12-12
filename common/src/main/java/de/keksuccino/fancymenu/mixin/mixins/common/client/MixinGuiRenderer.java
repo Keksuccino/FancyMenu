@@ -1,5 +1,6 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -7,7 +8,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -25,6 +26,7 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -38,8 +40,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.function.Supplier;
 
 @Mixin(GuiRenderer.class)
@@ -51,6 +51,10 @@ public abstract class MixinGuiRenderer {
     @Unique private GuiRenderState.TraverseRange activeTraverseRange_FancyMenu = GuiRenderState.TraverseRange.ALL;
     // Other mods create their own GuiRenderers (e.g. for offscreen item atlases) with their own target sizes and scissor mapping, so FancyMenu's precise GUI scale must only touch the main one
     @Unique private boolean mainGuiRenderer_FancyMenu;
+    // Framebuffer box (x, y from the bottom, width, height) of the last scissor converted with FancyMenu's precise GUI scale
+    @Unique private final int[] preciseScissor_FancyMenu = new int[4];
+    // Set when the precise box of the scissor tryEnableScissor is converting is empty, so its draw gets skipped
+    @Unique private boolean preciseScissorEmpty_FancyMenu;
 
     @Shadow @Final private GuiRenderState renderState;
     @Shadow @Final private List<?> draws;
@@ -62,7 +66,7 @@ public abstract class MixinGuiRenderer {
     @Shadow private int firstDrawIndexAfterBlur;
 
     @Shadow
-    private void enableScissor(ScreenRectangle rectangle, RenderPass renderPass) {
+    private boolean tryEnableScissor(ScreenRectangle rectangle, RenderPass renderPass) {
         throw new AssertionError();
     }
 
@@ -194,41 +198,45 @@ public abstract class MixinGuiRenderer {
 
     /**
      * @reason Convert main GUI scissors with FancyMenu's precise GUI scale. The box is clamped to the window, because RenderPass#enableScissor throws for empty boxes and boxes outside its render area.
-     * Wrapping the RenderPass call instead of cancelling enableScissor keeps other mods' hooks in this method working, and every other GuiRenderer gets vanilla's values unchanged.
+     * Wrapping the RenderPass call instead of cancelling tryEnableScissor keeps other mods' hooks in this method working, and every other GuiRenderer gets vanilla's values unchanged.
+     * An empty precise box skips the call, and {@link #modify_tryEnableScissor_FancyMenu} then skips the draw, like vanilla does for empty boxes.
      */
-    @WrapOperation(method = "enableScissor", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;enableScissor(IIII)V"))
+    @WrapOperation(method = "tryEnableScissor", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;enableScissor(IIII)V"))
     private void wrap_enableScissor_FancyMenu(RenderPass renderPass, int x, int y, int width, int height, Operation<Void> original, @Local(argsOnly = true) ScreenRectangle screenRectangle) {
-        if (!this.mainGuiRenderer_FancyMenu) {
-            original.call(renderPass, x, y, width, height);
-            return;
-        }
-        Window w = Minecraft.getInstance().getWindow();
-        FancyWindow fancyWindow = ((FancyWindow)(Object)w);
-        double precise = fancyWindow.getPreciseGuiScale_FancyMenu();
+        double precise = this.getMainPreciseGuiScale_FancyMenu();
         if (precise <= 0) {
             original.call(renderPass, x, y, width, height);
             return;
         }
-        int windowWidth = w.getWidth();
-        int windowHeight = w.getHeight();
-        double left = Math.max(0.0, (double)screenRectangle.left() * precise);
-        double top = Math.max(0.0, (double)screenRectangle.top() * precise);
-        double right = Math.min((double)windowWidth, (double)screenRectangle.right() * precise);
-        double bottom = Math.min((double)windowHeight, (double)screenRectangle.bottom() * precise);
-        int scissorLeft = (int)left;
-        int scissorTop = (int)top;
-        int scissorRight = (int)right;
-        int scissorBottom = (int)bottom;
-        int scissorWidth = scissorRight - scissorLeft;
-        int scissorHeight = scissorBottom - scissorTop;
-        if (scissorWidth > 0 && scissorHeight > 0) {
-            original.call(renderPass, scissorLeft, windowHeight - scissorBottom, scissorWidth, scissorHeight);
-        } else if (windowWidth > 0 && windowHeight > 0) {
-            // The rectangle is empty after clamping, so clip to a single pixel instead of passing the rejected empty box
-            original.call(renderPass, 0, 0, 1, 1);
+        int[] box = this.preciseScissor_FancyMenu;
+        if (this.resolvePreciseScissor_FancyMenu(screenRectangle, precise)) {
+            original.call(renderPass, box[0], box[1], box[2], box[3]);
         } else {
-            renderPass.disableScissor();
+            this.preciseScissorEmpty_FancyMenu = true;
         }
+    }
+
+    /**
+     * @reason Vanilla decides with its integer GUI scale if a scissor box is empty and skips the draw of empty boxes. FancyMenu's precise GUI scale can be smaller than that
+     * (a layout can scale the GUI below 1), which leaves boxes in the right and bottom part of the GUI empty for vanilla, so these get converted with the precise scale here.
+     * Boxes that are only empty with the precise scale skip their draw too.
+     */
+    @ModifyReturnValue(method = "tryEnableScissor", at = @At("RETURN"))
+    private boolean modify_tryEnableScissor_FancyMenu(boolean enabled, @Local(argsOnly = true) ScreenRectangle screenRectangle, @Local(argsOnly = true) RenderPass renderPass) {
+        if (this.preciseScissorEmpty_FancyMenu) {
+            this.preciseScissorEmpty_FancyMenu = false;
+            return false;
+        }
+        if (enabled) {
+            return true;
+        }
+        double precise = this.getMainPreciseGuiScale_FancyMenu();
+        if ((precise <= 0) || !this.resolvePreciseScissor_FancyMenu(screenRectangle, precise)) {
+            return false;
+        }
+        int[] box = this.preciseScissor_FancyMenu;
+        renderPass.enableScissor(box[0], box[1], box[2], box[3]);
+        return true;
     }
 
     @Inject(method = "close", at = @At("TAIL"))
@@ -238,6 +246,44 @@ public abstract class MixinGuiRenderer {
             this.panoramaPictureInPictureRenderer_FancyMenu = null;
         }
         JsonModelGuiDraw.close();
+    }
+
+    /**
+     * Returns FancyMenu's precise GUI scale while this is the main GUI renderer, or 0 if scissors keep vanilla's integer GUI scale.
+     */
+    @Unique
+    private double getMainPreciseGuiScale_FancyMenu() {
+        if (!this.mainGuiRenderer_FancyMenu) {
+            return 0.0;
+        }
+        return ((FancyWindow)(Object)Minecraft.getInstance().getWindow()).getPreciseGuiScale_FancyMenu();
+    }
+
+    /**
+     * Converts the GUI rectangle with the precise GUI scale into {@link #preciseScissor_FancyMenu}, clamped to the window.
+     *
+     * @return False if the box is empty, which RenderPass#enableScissor would reject.
+     */
+    @Unique
+    private boolean resolvePreciseScissor_FancyMenu(ScreenRectangle screenRectangle, double precise) {
+        Window w = Minecraft.getInstance().getWindow();
+        int windowWidth = w.getWidth();
+        int windowHeight = w.getHeight();
+        int scissorLeft = (int)Math.max(0.0, (double)screenRectangle.left() * precise);
+        int scissorTop = (int)Math.max(0.0, (double)screenRectangle.top() * precise);
+        int scissorRight = (int)Math.min((double)windowWidth, (double)screenRectangle.right() * precise);
+        int scissorBottom = (int)Math.min((double)windowHeight, (double)screenRectangle.bottom() * precise);
+        int scissorWidth = scissorRight - scissorLeft;
+        int scissorHeight = scissorBottom - scissorTop;
+        if (scissorWidth <= 0 || scissorHeight <= 0) {
+            return false;
+        }
+        int[] box = this.preciseScissor_FancyMenu;
+        box[0] = scissorLeft;
+        box[1] = windowHeight - scissorBottom;
+        box[2] = scissorWidth;
+        box[3] = scissorHeight;
+        return true;
     }
 
     @Unique
@@ -266,13 +312,7 @@ public abstract class MixinGuiRenderer {
 
         try (RenderPass renderPass = RenderSystem.getDevice()
                 .createCommandEncoder()
-                .createRenderPass(
-                        label,
-                        mainRenderTarget.getColorTextureView(),
-                        Optional.empty(),
-                        mainRenderTarget.getDepthTextureView(),
-                        OptionalDouble.empty()
-                )) {
+                .createRenderPass(label, RenderPassLayouts.COLOR_ONLY, mainRenderTarget.getColorTextureView())) {
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 
@@ -290,15 +330,18 @@ public abstract class MixinGuiRenderer {
             return;
         }
 
-        TextureSetup textureSetup = draw.get_textureSetup_FancyMenu();
-        renderPass.setPipeline(RenderSystem.getCompiledPipeline(draw.get_pipeline_FancyMenu()));
-        renderPass.setVertexBuffer(0, executeInfo.vertexBuffer().slice());
         ScreenRectangle scissorArea = draw.get_scissorArea_FancyMenu();
         if (scissorArea != null) {
-            this.enableScissor(scissorArea, renderPass);
+            if (!this.tryEnableScissor(scissorArea, renderPass)) {
+                return;
+            }
         } else {
             renderPass.disableScissor();
         }
+
+        TextureSetup textureSetup = draw.get_textureSetup_FancyMenu();
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(draw.get_pipeline_FancyMenu(), renderPass.activeSubpass()));
+        renderPass.setVertexBuffer(0, executeInfo.vertexBuffer().slice());
 
         if (textureSetup.texure0() != null) {
             renderPass.setUniform("Sampler0", textureSetup.texure0(), textureSetup.sampler0());

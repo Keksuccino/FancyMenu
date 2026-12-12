@@ -1204,7 +1204,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
             this.depth = depth;
             this.collapseButton = !(element.element instanceof ElementContainer container) ? null : new UIIconButton(0.0F, 0.0F, GROUP_COLLAPSE_BUTTON_WIDTH, GROUP_BUTTON_HEIGHT, GROUP_COLLAPSE_ICON, button -> {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.layerWidget.editor.history.saveSnapshot();
                 container.setCollapsedInLayerList(!container.isCollapsedInLayerList());
@@ -1212,7 +1212,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
             });
             this.eyeButton = new UIIconButton(0.0F, 0.0F, LAYER_EYE_BUTTON_WIDTH, LAYER_EYE_BUTTON_HEIGHT, EYE_ICON, button -> {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.layerWidget.editor.history.saveSnapshot();
                 if (!this.element.isSelected()) {
@@ -1409,7 +1409,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
                 } else if ((this.collapseButton != null) && this.isCollapseButtonMouseOver(mouseX, mouseY)) {
                     this.collapseButton.mouseClicked(mouseX, mouseY, button);
                 } else {
-                    if (FancyMenu.getOptions().playUiClickSounds.getValue()) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    if (FancyMenu.getOptions().playUiClickSounds.getValue()) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
 
                     // Proper multi-selection with the platform GUI shortcut modifier
                     boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown();
@@ -1461,7 +1461,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
                     return;
                 }
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.layerWidget.editor.history.saveSnapshot();
                 boolean hideElements = false;
@@ -1477,7 +1477,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
             });
             this.collapseButton = new UIIconButton(0.0F, 0.0F, GROUP_COLLAPSE_BUTTON_WIDTH, GROUP_BUTTON_HEIGHT, GROUP_COLLAPSE_ICON, button -> {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.layerWidget.editor.history.saveSnapshot();
                 this.group.collapsed = !this.group.collapsed;
@@ -1686,7 +1686,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
                 } else {
                     List<AbstractEditorElement<?, ?>> elements = this.layerWidget.editor.getElementsInGroup(this.group);
                     if (!elements.isEmpty()) {
-                        if (FancyMenu.getOptions().playUiClickSounds.getValue()) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        if (FancyMenu.getOptions().playUiClickSounds.getValue()) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                         boolean shortcutModifierDown = InputUtils.isGuiShortcutModifierDown();
                         boolean allSelected = this.isGroupFullySelected();
                         if (!shortcutModifierDown) {
@@ -1718,7 +1718,7 @@ public class LayerLayoutEditorWidget extends AbstractLayoutEditorWidget {
             this.layerWidget = layerWidget;
             this.moveTopBottomButton = new UIIconButton(0.0F, 0.0F, VANILLA_MOVE_BUTTON_WIDTH, VANILLA_MOVE_BUTTON_HEIGHT, MOVE_TO_TOP_ICON, button -> {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.layerWidget.editor.history.saveSnapshot();
                 this.layerWidget.editor.layout.renderElementsBehindVanilla = !this.layerWidget.editor.layout.renderElementsBehindVanilla;

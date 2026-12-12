@@ -134,7 +134,7 @@ public class ChoosePanoramaScreen extends PiPWindowBody {
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor $$0) {
     }
 
     protected void setSelectedPanorama(@Nullable ChoosePanoramaScreen.PanoramaScrollEntry entry) {

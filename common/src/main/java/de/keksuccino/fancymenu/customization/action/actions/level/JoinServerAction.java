@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.*;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.QueryProperties;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -87,7 +88,7 @@ public class JoinServerAction extends Action {
                     if (current == null) current = new TitleScreen();
                     boolean isQuickPlay = false;
 
-                    ConnectScreen.startConnecting(current, Minecraft.getInstance(), new ServerAddress(ip, port), d, isQuickPlay, null);
+                    ConnectScreen.startConnecting(current, Minecraft.getInstance(), new ServerAddress(ip, port, QueryProperties.EMPTY), d, isQuickPlay, null);
 
                 } catch (Exception ex) {
                     LOGGER.error("[FANCYMENU] Failed to execute the 'Join Server' action!", ex);

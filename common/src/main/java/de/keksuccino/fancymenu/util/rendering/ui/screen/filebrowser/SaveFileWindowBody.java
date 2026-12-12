@@ -130,10 +130,10 @@ public class SaveFileWindowBody extends AbstractFileBrowserWindowBody {
             this.trySave();
         }) {
             @Override
-            protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+            protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                 AbstractFileScrollAreaEntry selected = getSelectedEntry();
                 this.active = canSave();
-                super.extractContents(graphics, mouseX, mouseY, partial);
+                super.extractContents(graphics);
             }
         };
     }
@@ -150,7 +150,7 @@ public class SaveFileWindowBody extends AbstractFileBrowserWindowBody {
 
     @Override
     protected boolean isWidgetHovered() {
-        if (this.fileNameEditBox.isHoveredOrFocused()) return false;
+        if (this.fileNameEditBox.isHighlighted()) return false;
         return super.isWidgetHovered();
     }
 

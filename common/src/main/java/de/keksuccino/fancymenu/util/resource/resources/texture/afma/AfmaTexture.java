@@ -11,10 +11,10 @@ import de.keksuccino.fancymenu.util.lifecycle.ClientShutdownHandler;
 import de.keksuccino.fancymenu.util.rendering.AspectRatio;
 import de.keksuccino.fancymenu.util.resource.PlayableResource;
 import de.keksuccino.fancymenu.util.resource.resources.texture.AnimatedTextureResetFrame;
+import de.keksuccino.fancymenu.util.resource.resources.texture.DynamicGpuTexture;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -85,7 +85,7 @@ public class AfmaTexture implements ITexture, PlayableResource {
     protected final String uniqueId = ScreenCustomization.generateUniqueIdentifier();
 
     @Nullable
-    protected volatile DynamicTexture streamingTexture = null;
+    protected volatile DynamicGpuTexture streamingTexture = null;
     @Nullable
     protected volatile Identifier streamingResourceLocation = null;
     @NotNull
@@ -644,7 +644,7 @@ public class AfmaTexture implements ITexture, PlayableResource {
                     this.resetFrame.cancelRestore();
                     this.applyPreparedFrame(first);
                     NativeImage canvas = Objects.requireNonNull(this.streamingTexture, "AFMA streaming texture was NULL after applying the first frame").getPixels();
-                    this.resetFrame.captureIfAbsent(Objects.requireNonNull(canvas, "AFMA streaming texture returned NULL pixels after applying the first frame"));
+                    this.resetFrame.captureIfAbsent(canvas);
                 }
                 this.playbackInitialized = true;
                 this.playbackIntro = first.intro;
@@ -724,45 +724,43 @@ public class AfmaTexture implements ITexture, PlayableResource {
     }
 
     @Nullable
-    protected DynamicTexture ensureStreamingTexture() {
+    protected DynamicGpuTexture ensureStreamingTexture() {
         if ((this.width <= 0) || (this.height <= 0)) {
             return null;
         }
-        DynamicTexture currentTexture = this.streamingTexture;
-        if ((currentTexture != null) && (currentTexture.getPixels() != null)
+        DynamicGpuTexture currentTexture = this.streamingTexture;
+        if ((currentTexture != null)
                 && (currentTexture.getPixels().getWidth() == this.width)
                 && (currentTexture.getPixels().getHeight() == this.height)) {
             return currentTexture;
         }
 
-        if (currentTexture != null) {
-            try {
-                currentTexture.close();
-            } catch (Exception ex) {
-                LOGGER.error("[FANCYMENU] Failed to close old AFMA DynamicTexture", ex);
-            }
-        }
+        // Releasing the location doesn't close the texture, so the old texture gets closed after its location is gone
         if (this.streamingResourceLocation != null) {
             Minecraft.getInstance().getTextureManager().release(this.streamingResourceLocation);
             this.streamingResourceLocation = null;
         }
+        if (currentTexture != null) {
+            try {
+                currentTexture.close();
+            } catch (Exception ex) {
+                LOGGER.error("[FANCYMENU] Failed to close old AFMA DynamicGpuTexture", ex);
+            }
+        }
 
         this.streamingResourceLocation = Identifier.fromNamespaceAndPath("fancymenu", "dynamic/afma_stream_" + this.uniqueId);
-        this.streamingTexture = new DynamicTexture(this.streamingResourceLocation::toString, new NativeImage(this.width, this.height, true));
-        Minecraft.getInstance().getTextureManager().register(this.streamingResourceLocation, this.streamingTexture);
+        this.streamingTexture = new DynamicGpuTexture(this.streamingResourceLocation::toString, new NativeImage(this.width, this.height, true));
+        Minecraft.getInstance().getTextureManager().registerProvider(this.streamingResourceLocation, this.streamingTexture.createProvider());
         return this.streamingTexture;
     }
 
     protected void applyPreparedFrame(@NotNull PreparedFrame preparedFrame) {
-        DynamicTexture currentTexture = this.ensureStreamingTexture();
+        DynamicGpuTexture currentTexture = this.ensureStreamingTexture();
         if (currentTexture == null) {
             throw new IllegalStateException("AFMA streaming texture was NULL");
         }
 
         NativeImage canvas = currentTexture.getPixels();
-        if (canvas == null) {
-            throw new IllegalStateException("AFMA streaming texture returned NULL pixels");
-        }
 
         AfmaFrameDescriptor descriptor = preparedFrame.descriptor;
         AfmaFrameOperationType type = Objects.requireNonNull(descriptor.getType(), "AFMA frame descriptor type was NULL");
@@ -935,7 +933,7 @@ public class AfmaTexture implements ITexture, PlayableResource {
         }
     }
 
-    protected void uploadDirtyRect(@NotNull DynamicTexture texture, @NotNull NativeImage canvas, @NotNull AfmaRect dirtyRect) {
+    protected void uploadDirtyRect(@NotNull DynamicGpuTexture texture, @NotNull NativeImage canvas, @NotNull AfmaRect dirtyRect) {
         if ((dirtyRect.width() <= 0) || (dirtyRect.height() <= 0)) {
             return;
         }
@@ -1477,7 +1475,7 @@ public class AfmaTexture implements ITexture, PlayableResource {
     }
 
     protected void scheduleStreamingTextureRelease() {
-        DynamicTexture activeTexture = this.streamingTexture;
+        DynamicGpuTexture activeTexture = this.streamingTexture;
         Identifier activeLocation = this.streamingResourceLocation;
         this.streamingTexture = null;
         this.streamingResourceLocation = null;
@@ -1490,14 +1488,14 @@ public class AfmaTexture implements ITexture, PlayableResource {
     }
 
     protected void releaseStreamingTextureNow() {
-        DynamicTexture activeTexture = this.streamingTexture;
+        DynamicGpuTexture activeTexture = this.streamingTexture;
         Identifier activeLocation = this.streamingResourceLocation;
         this.streamingTexture = null;
         this.streamingResourceLocation = null;
         this.releaseStreamingTexture(activeLocation, activeTexture);
     }
 
-    protected void releaseStreamingTexture(@Nullable Identifier resourceLocation, @Nullable DynamicTexture texture) {
+    protected void releaseStreamingTexture(@Nullable Identifier resourceLocation, @Nullable DynamicGpuTexture texture) {
         this.releaseDirtyUploadScratchBuffer();
         this.releaseBlockInterReferenceCanvas();
         if (resourceLocation != null) {
@@ -1507,7 +1505,7 @@ public class AfmaTexture implements ITexture, PlayableResource {
             try {
                 texture.close();
             } catch (Exception ex) {
-                LOGGER.error("[FANCYMENU] Failed to close streaming DynamicTexture of AFMA", ex);
+                LOGGER.error("[FANCYMENU] Failed to close streaming DynamicGpuTexture of AFMA", ex);
             }
         }
     }

@@ -15,10 +15,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(Gui.class)
 public class MixinFabricGameRenderer {
 
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void wrapRenderScreenFancyMenu(Screen instance, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void wrapRenderScreenFancyMenu(Screen instance, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
         RenderingUtils.executeAllPreRenderTasks(graphics, mouseX, mouseY, partial);
-        original.call(instance, graphics, mouseX, mouseY, partial);
+        original.call(instance, graphics);
         EventHandler.INSTANCE.postEvent(new AfterScreenRenderingEvent(instance, graphics, mouseX, mouseY, partial));
         ScreenOverlayHandler.INSTANCE.renderAll(graphics, mouseX, mouseY, partial);
         RenderingUtils.executeAllPostRenderTasks(graphics, mouseX, mouseY, partial);

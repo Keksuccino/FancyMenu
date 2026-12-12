@@ -29,7 +29,7 @@
     "fabric-api": ">=${fabric_short_version}",
     "konkrete": ">=${konkrete_version}",
     "melody": ">=${melody_version}",
-    "minecraft": ">=${minecraft_version} <${minecraft_version_upper_bound}",
+    "minecraft": ">=${minecraft_version}",
     "java": ">=${java_version}"
   },
   "suggests": {

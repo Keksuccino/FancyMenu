@@ -186,7 +186,7 @@ public class MessageDialogBody extends PiPWindowBody {
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     @Override

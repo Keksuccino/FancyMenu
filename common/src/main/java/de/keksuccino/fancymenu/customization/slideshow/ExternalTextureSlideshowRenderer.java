@@ -15,6 +15,7 @@ import de.keksuccino.fancymenu.util.properties.PropertyContainer;
 import de.keksuccino.fancymenu.util.properties.PropertiesParser;
 import de.keksuccino.fancymenu.util.properties.PropertyContainerSet;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -245,7 +246,7 @@ public class ExternalTextureSlideshowRenderer {
 			ITexture t = this.previous.get();
 			Identifier loc = (t != null) ? t.getResourceLocation() : null;
 			if (loc != null) {
-				graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, loc, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
+				graphics.blit(GuiPipeline.TEXTURED, loc, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
 			}
 			de.keksuccino.fancymenu.util.rendering.RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, 1.0F);
 			graphics.pose().popMatrix();
@@ -258,7 +259,7 @@ public class ExternalTextureSlideshowRenderer {
 			ITexture t = this.current.get();
 			Identifier loc = (t != null) ? t.getResourceLocation() : null;
 			if (loc != null) {
-				graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, loc, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
+				graphics.blit(GuiPipeline.TEXTURED, loc, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
 			}
 		}
 	}
@@ -269,7 +270,7 @@ public class ExternalTextureSlideshowRenderer {
 			ITexture t = this.overlayTexture.get();
 			Identifier loc = (t != null) ? t.getResourceLocation() : null;
 			if (loc != null) {
-				graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, loc, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
+				graphics.blit(GuiPipeline.TEXTURED, loc, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
 			}
 		}
 	}

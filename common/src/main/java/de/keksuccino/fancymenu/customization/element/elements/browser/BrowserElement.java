@@ -10,6 +10,7 @@ import de.keksuccino.fancymenu.util.rinku.BrowserHandler;
 import de.keksuccino.fancymenu.util.rinku.RinkuUtil;
 import de.keksuccino.fancymenu.util.rinku.WrappedRinkuBrowser;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.cursor.CursorHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.CustomizableScreen;
@@ -178,7 +179,7 @@ public class BrowserElement extends AbstractElement {
                     this.setLastTickUrl(finalUrl);
                 }
 
-                this.browser.extractRenderState(graphics, mouseX, mouseY, partial);
+                GuiMouse.extractRenderState(graphics, this.browser, mouseX, mouseY);
 
                 //Render warning when trying to click browser in editor
                 if (isEditor()) {

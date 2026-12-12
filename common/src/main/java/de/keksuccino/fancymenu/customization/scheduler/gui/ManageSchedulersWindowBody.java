@@ -8,6 +8,7 @@ import de.keksuccino.fancymenu.customization.scheduler.SchedulerHandler;
 import de.keksuccino.fancymenu.customization.scheduler.SchedulerInstance;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
 import de.keksuccino.fancymenu.util.input.InputConstants;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
@@ -487,7 +488,7 @@ public class ManageSchedulersWindowBody extends PiPCellWindowBody {
                 this.editBox.setY(this.getY() + TOP_DOWN_CELL_BORDER);
                 this.editBox.setWidth(Math.min(this.getWidth(), 200));
                 this.editBox.setHeight((int)(UIBase.getUITextHeightNormal() + 1));
-                this.editBox.extractRenderState(graphics, mouseX, mouseY, partial);
+                GuiMouse.extractRenderState(graphics, this.editBox, mouseX, mouseY);
 
                 if (MouseInput.isLeftMouseDown() && !this.editBox.isHovered()) {
                     this.exitEditMode(true);
@@ -562,7 +563,7 @@ public class ManageSchedulersWindowBody extends PiPCellWindowBody {
                 }
                 return this.editBox.keyPressed(keyCode, scanCode, modifiers);
             }
-            return super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers));
+            return super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
         }
 
         @Override

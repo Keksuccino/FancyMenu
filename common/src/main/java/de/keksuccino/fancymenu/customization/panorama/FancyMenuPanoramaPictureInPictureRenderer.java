@@ -6,13 +6,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector4f;
+import net.minecraft.client.gui.GuiPipeline;
 
 public class FancyMenuPanoramaPictureInPictureRenderer implements AutoCloseable {
 
@@ -20,10 +19,6 @@ public class FancyMenuPanoramaPictureInPictureRenderer implements AutoCloseable 
 	private GpuTexture texture;
 	@Nullable
 	private GpuTextureView textureView;
-	@Nullable
-	private GpuTexture depthTexture;
-	@Nullable
-	private GpuTextureView depthTextureView;
 
 	public FancyMenuPanoramaPictureInPictureRenderer() {
 	}
@@ -33,11 +28,11 @@ public class FancyMenuPanoramaPictureInPictureRenderer implements AutoCloseable 
 		int height = Math.max(1, (renderState.y1() - renderState.y0()) * guiScale);
 		boolean needsResize = this.texture == null || this.texture.getWidth(0) != width || this.texture.getHeight(0) != height;
 		this.prepareTextures(needsResize, width, height);
-		if ((this.textureView == null) || (this.depthTextureView == null)) {
+		if (this.textureView == null) {
 			return;
 		}
 
-        renderState.panoramaRenderer().renderToOutput_FancyMenu(renderState.pitch(), renderState.yaw(), width, height, this.textureView, this.depthTextureView);
+        renderState.panoramaRenderer().renderToOutput_FancyMenu(renderState.pitch(), renderState.yaw(), width, height, this.textureView);
 
 		this.blitTexture(renderState, guiRenderState);
 	}
@@ -49,7 +44,7 @@ public class FancyMenuPanoramaPictureInPictureRenderer implements AutoCloseable 
 
 		guiRenderState.addBlitToCurrentLayer(
 			new BlitRenderState(
-				RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+				GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,
 				TextureSetup.singleTexture(this.textureView, RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)),
 				renderState.pose(),
 				renderState.x0(),
@@ -75,26 +70,16 @@ public class FancyMenuPanoramaPictureInPictureRenderer implements AutoCloseable 
 				this.textureView.close();
 				this.textureView = null;
 			}
-			if (this.depthTexture != null) {
-				this.depthTexture.close();
-				this.depthTexture = null;
-			}
-			if (this.depthTextureView != null) {
-				this.depthTextureView.close();
-				this.depthTextureView = null;
-			}
 		}
 
 		GpuDevice device = RenderSystem.getDevice();
 		if (this.texture == null) {
 			this.texture = device.createTexture(() -> "UI fancymenu_panorama texture", 13, GpuFormat.RGBA8_UNORM, width, height, 1, 1);
 			this.textureView = device.createTextureView(this.texture);
-			GpuFormat depthFormat = Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTexture().getFormat();
-			this.depthTexture = device.createTexture(() -> "UI fancymenu_panorama depth texture", 9, depthFormat, width, height, 1, 1);
-			this.depthTextureView = device.createTextureView(this.depthTexture);
 		}
 
-		device.createCommandEncoder().clearColorAndDepthTextures(this.texture, new Vector4f(0.0F, 0.0F, 0.0F, 0.0F), this.depthTexture, RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE);
+		// The panorama only draws to a color target, so it needs no depth texture
+		device.createCommandEncoder().clearColorTexture(this.texture, new Vector4f(0.0F, 0.0F, 0.0F, 0.0F));
 	}
 
 	@Override
@@ -106,14 +91,6 @@ public class FancyMenuPanoramaPictureInPictureRenderer implements AutoCloseable 
 		if (this.textureView != null) {
 			this.textureView.close();
 			this.textureView = null;
-		}
-		if (this.depthTexture != null) {
-			this.depthTexture.close();
-			this.depthTexture = null;
-		}
-		if (this.depthTextureView != null) {
-			this.depthTextureView.close();
-			this.depthTextureView = null;
 		}
 	}
 

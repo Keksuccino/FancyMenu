@@ -8,8 +8,10 @@ import de.keksuccino.fancymenu.util.input.CharacterFilter;
 import de.keksuccino.fancymenu.util.input.InputConstants;
 import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.text.IndentedLineWrapper;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorWindowBody;
@@ -31,6 +33,7 @@ import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.screens.Screen;
@@ -575,7 +578,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
                 w.setX(widgetX);
                 w.setWidth(widgetWidth);
             }
-            if (!w.visible) {
+            if (!w.isVisible()) {
                 continue;
             }
             if (!(w instanceof RightSideSpacer)) {
@@ -621,7 +624,10 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
 
         this.updateSelectedCell();
         this.layoutRightSideWidgets(false);
@@ -637,7 +643,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
 
         this.scrollArea.extractRenderState(graphics, mouseX, mouseY, partial);
 
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        super.extractRenderState(graphics);
 
         this.performInitialWidgetFocusActionInRender();
 
@@ -653,7 +659,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
     }
 
     @Override
-    public final void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public final void extractBackground(GuiGraphicsExtractor graphics) {
         // do nothing
     }
 
@@ -812,8 +818,8 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
     
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
         if (InputUtils.isOnlyGuiShortcutModifierDown(modifiers) && (InputUtils.getShortcutKey(keycode, scancode) == SDLKeycode.SDLK_S)) {
-            if ((this.doneButton != null) && this.doneButton.visible && this.doneButton.active) {
-                this.doneButton.onPress(new KeyEvent(keycode, scancode, modifiers));
+            if ((this.doneButton != null) && this.doneButton.isVisible() && this.doneButton.active) {
+                this.doneButton.onPress(new KeyEvent(keycode, scancode, modifiers, false));
                 return true;
             }
         }
@@ -848,7 +854,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
                 return this.searchBar.keyPressed(keycode, scancode, modifiers);
             }
         }
-        return super.keyPressed(new KeyEvent(keycode, scancode, modifiers));
+        return super.keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
     }
 
     @Override
@@ -893,7 +899,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
         }
 
         if (focusedTarget != null) {
-            focusedTarget.keyPressed(new KeyEvent(keycode, scancode, modifiers));
+            focusedTarget.keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
         }
 
         return true;
@@ -968,7 +974,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
     protected boolean isSearchBarNavigatable() {
         return this.searchBarEnabled
                 && (this.searchBar != null)
-                && this.searchBar.visible
+                && this.searchBar.isVisible()
                 && this.searchBar.active;
     }
 
@@ -994,7 +1000,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
         if (selected == null) {
             GuiEventListener focused = this.getFocused();
             if (focused != null) {
-                focused.keyPressed(new KeyEvent(keycode, scancode, modifiers));
+                focused.keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
             }
             return true;
         }
@@ -1009,7 +1015,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
         }
 
         if (focusTargets.size() == 1) {
-            return focusTargets.get(0).keyPressed(new KeyEvent(keycode, scancode, modifiers));
+            return focusTargets.get(0).keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
         }
 
         return this.navigateHorizontalTargets(selected, focusTargets, moveRight);
@@ -1043,7 +1049,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
         }
 
         if (focusTargets.size() == 1) {
-            return focusTargets.get(0).keyPressed(new KeyEvent(keycode, scancode, modifiers));
+            return focusTargets.get(0).keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
         }
 
         GuiEventListener target = this.getAdjacentHorizontalTarget(cell, focusTargets, moveRight);
@@ -1146,7 +1152,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
             }
         }
         if (listener instanceof AbstractWidget widget) {
-            return widget.visible && widget.active;
+            return widget.isVisible() && widget.active;
         }
         return true;
     }
@@ -1644,7 +1650,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
 
     }
 
-    public abstract class RenderCell extends AbstractContainerEventHandler implements Renderable, NarratableEntry {
+    public abstract class RenderCell extends AbstractContainerEventHandler implements MouseRenderable, NarratableEntry {
 
         protected int x;
         protected int y;
@@ -1682,7 +1688,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
 
             for (GuiEventListener l : this.children) {
                 if (l instanceof Renderable r) {
-                    r.extractRenderState(graphics, mouseX, mouseY, partial);
+                    GuiMouse.extractRenderState(graphics, r, mouseX, mouseY);
                 }
             }
 
@@ -1848,7 +1854,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
         }
 
         @Override
-        public @NotNull NarrationPriority narrationPriority() {
+        public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
             return NarrationPriority.NONE;
         }
 
@@ -1929,7 +1935,7 @@ public abstract class CellScreen extends Screen implements InitialWidgetFocusScr
         }
 
         @Override
-        public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
+        public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         }
 
         @Override

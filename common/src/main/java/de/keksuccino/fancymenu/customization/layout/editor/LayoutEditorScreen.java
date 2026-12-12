@@ -58,6 +58,7 @@ import de.keksuccino.fancymenu.util.window.WindowHandler;
 import de.keksuccino.konkrete.rendering.GuiUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
@@ -65,7 +66,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
@@ -322,14 +322,17 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 	}
 
 	@Override
-	public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partial = graphics.partialTicks();
 
 		//Clear active element context menu if not open
 		if ((this.activeElementContextMenu != null) && !this.activeElementContextMenu.isOpen()) {
 			this.activeElementContextMenu = null;
 		}
 
-		this.extractBackground(graphics, mouseX, mouseY, partial);
+		this.extractBackground(graphics);
 
 		// Not part of extractBackground(): that runs twice per frame (the screen calls it before this method, then it runs here again),
 		// so its second run would cover a background pass of the first run, and passes that repeat in the same frame get skipped
@@ -405,7 +408,10 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 	}
 
 	@Override
-	public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partial = graphics.partialTicks();
 
 		graphics.fill(0, 0, this.width, this.height, UIBase.getUITheme().ui_interface_background_color.getColorInt());
 
@@ -470,12 +476,12 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 						int headerX = x0 + (this.width / 2) - (headerWidth / 2);
 						int headerY = (y0 / 2) - (headerHeight / 2);
 						graphics.enableScissor(x0, 0, x0 + this.width, y0);
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, headerX, headerY, 0.0F, 0.0F, headerWidth, headerHeight, headerWidth, headerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, headerX, headerY, 0.0F, 0.0F, headerWidth, headerHeight, headerWidth, headerHeight);
 						graphics.disableScissor();
 					} else if (this.layout.repeatScrollListHeaderTexture) {
 						RenderingUtils.blitRepeat(graphics, loc, x0, 0, this.width, y0, headerTexture.getWidth(), headerTexture.getHeight());
 					} else {
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, x0, 0, 0.0F, 0.0F, this.width, y0, this.width, y0);
+						graphics.blit(GuiPipeline.TEXTURED, loc, x0, 0, 0.0F, 0.0F, this.width, y0, this.width, y0);
 					}
 				}
 			}
@@ -492,22 +498,22 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 						int footerX = x0 + (this.width / 2) - (footerWidth / 2);
 						int footerY = y1 + (footerOriginalHeight / 2) - (footerHeight / 2);
 						graphics.enableScissor(x0, y1, x0 + this.width, y1 + footerOriginalHeight);
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, footerX, footerY, 0.0F, 0.0F, footerWidth, footerHeight, footerWidth, footerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, footerX, footerY, 0.0F, 0.0F, footerWidth, footerHeight, footerWidth, footerHeight);
 						graphics.disableScissor();
 					} else if (this.layout.repeatScrollListFooterTexture) {
 						int footerHeight = this.height - y1;
 						RenderingUtils.blitRepeat(graphics, loc, x0, y1, this.width, footerHeight, footerTexture.getWidth(), footerTexture.getHeight());
 					} else {
 						int footerHeight = this.height - y1;
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, x0, y1, 0.0F, 0.0F, this.width, footerHeight, this.width, footerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, x0, y1, 0.0F, 0.0F, this.width, footerHeight, this.width, footerHeight);
 					}
 				}
 			}
 
 			RenderingUtils.resetShaderColor(graphics);
 
-			graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.HEADER_SEPARATOR, 0, y0 - 2, 0.0F, 0.0F, this.width, 2, 32, 2);
-			graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.FOOTER_SEPARATOR, 0, y1, 0.0F, 0.0F, this.width, 2, 32, 2);
+			graphics.blit(GuiPipeline.TEXTURED, Screen.HEADER_SEPARATOR, 0, y0 - 2, 0.0F, 0.0F, this.width, 2, 32, 2);
+			graphics.blit(GuiPipeline.TEXTURED, Screen.FOOTER_SEPARATOR, 0, y1, 0.0F, 0.0F, this.width, 2, 32, 2);
 
 			RenderingUtils.resetShaderColor(graphics);
 
@@ -1561,11 +1567,11 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 
 		this.anchorPointOverlay.keyPressed(keycode, scancode, modifiers);
 
-		if (super.keyPressed(new KeyEvent(keycode, scancode, modifiers))) return true;
+		if (super.keyPressed(new KeyEvent(keycode, scancode, modifiers, false))) return true;
 
 		for (AbstractEditorElement<?, ?> e : this.getAllElements()) {
 			if (e.element.layerHiddenInEditor) continue;
-			if (e.keyPressed(new KeyEvent(keycode, scancode, modifiers))) return true;
+			if (e.keyPressed(new KeyEvent(keycode, scancode, modifiers, false))) return true;
 		}
 
 		int shortcutKey = InputUtils.getShortcutKey(keycode, scancode);
@@ -1650,7 +1656,7 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 			return true;
 		}
 
-		return super.keyPressed(new KeyEvent(keycode, scancode, modifiers));
+		return super.keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
 
 	}
 
@@ -1664,10 +1670,10 @@ public class LayoutEditorScreen extends Screen implements ElementFactory {
 		this.anchorPointOverlay.keyReleased(keycode, scancode, modifiers);
 
 		for (AbstractEditorElement<?, ?> e : this.getAllElements()) {
-			if (e.keyReleased(new KeyEvent(keycode, scancode, modifiers))) return true;
+			if (e.keyReleased(new KeyEvent(keycode, scancode, modifiers, false))) return true;
 		}
 
-		return super.keyReleased(new KeyEvent(keycode, scancode, modifiers));
+		return super.keyReleased(new KeyEvent(keycode, scancode, modifiers, false));
 
 	}
 

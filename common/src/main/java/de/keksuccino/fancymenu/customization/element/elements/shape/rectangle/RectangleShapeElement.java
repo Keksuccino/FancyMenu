@@ -3,13 +3,13 @@ package de.keksuccino.fancymenu.customization.element.elements.shape.rectangle;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
 import de.keksuccino.fancymenu.customization.element.elements.shape.ShapeBlurRadius;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 public class RectangleShapeElement extends AbstractElement {
@@ -42,7 +42,7 @@ public class RectangleShapeElement extends AbstractElement {
 
         int baseAlpha = colorResolved.getColor().getAlpha();
         float combinedAlpha = (baseAlpha / 255.0F) * this.opacity;
-        int alpha = Mth.clamp((int) (combinedAlpha * 255.0F), 0, 255);
+        int alpha = MathUtils.clamp((int) (combinedAlpha * 255.0F), 0, 255);
         int c = ARGB.color(alpha, colorResolved.getColor().getRed(), colorResolved.getColor().getGreen(), colorResolved.getColor().getBlue());
 
         if (this.blurEnabled.tryGetNonNull()) {

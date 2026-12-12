@@ -3,7 +3,7 @@ package de.keksuccino.fancymenu.util.rendering.text.markdown;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownMarkerShape;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
@@ -41,8 +41,8 @@ final class MarkdownPixelArt {
         int cell = getMarkerCell(shape);
         if ((cell < 0) || ((color >>> 24) == 0)) return;
         float size = MARKER_SIZE * pixelSize;
-        if (shadow) RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x + pixelSize, y + pixelSize, cell * CELL_SIZE, 0, size, size, MARKER_SIZE, MARKER_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, shadowColor(color));
-        RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, cell * CELL_SIZE, 0, size, size, MARKER_SIZE, MARKER_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, color);
+        if (shadow) RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x + pixelSize, y + pixelSize, cell * CELL_SIZE, 0, size, size, MARKER_SIZE, MARKER_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, shadowColor(color));
+        RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x, y, cell * CELL_SIZE, 0, size, size, MARKER_SIZE, MARKER_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, color);
     }
 
     /**
@@ -54,11 +54,11 @@ final class MarkdownPixelArt {
         float size = CALLOUT_ICON_SIZE * pixelSize;
         float u = type * CELL_SIZE;
         if (shadow) {
-            RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x + pixelSize, y + pixelSize, u, CELL_SIZE, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, shadowColor(color));
-            RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x + pixelSize, y + pixelSize, u, CELL_SIZE * 2, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, shadowColor(detailColor));
+            RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x + pixelSize, y + pixelSize, u, CELL_SIZE, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, shadowColor(color));
+            RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x + pixelSize, y + pixelSize, u, CELL_SIZE * 2, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, shadowColor(detailColor));
         }
-        RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, u, CELL_SIZE, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, color);
-        RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, u, CELL_SIZE * 2, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, detailColor);
+        RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x, y, u, CELL_SIZE, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, color);
+        RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x, y, u, CELL_SIZE * 2, size, size, CALLOUT_ICON_SIZE, CALLOUT_ICON_SIZE, TEXTURE_WIDTH, TEXTURE_HEIGHT, detailColor);
     }
 
     /**
@@ -102,7 +102,7 @@ final class MarkdownPixelArt {
      */
     static void pattern(@NotNull GuiGraphicsExtractor graphics, @NotNull Pattern pattern, float x, float y, float length, int phase, float pixelSize, int color) {
         if ((length <= 0.0F) || ((color >>> 24) == 0)) return;
-        RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, phase, pattern.row, length * pixelSize, pixelSize, length, 1.0F, TEXTURE_WIDTH, TEXTURE_HEIGHT, color);
+        RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, TEXTURE, x, y, phase, pattern.row, length * pixelSize, pixelSize, length, 1.0F, TEXTURE_WIDTH, TEXTURE_HEIGHT, color);
     }
 
     /**

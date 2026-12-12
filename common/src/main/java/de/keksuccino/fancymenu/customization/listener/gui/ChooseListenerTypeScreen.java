@@ -168,7 +168,7 @@ public class ChooseListenerTypeScreen extends PiPWindowBody implements InitialWi
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     protected void updateListenersList() {
@@ -366,7 +366,7 @@ public class ChooseListenerTypeScreen extends PiPWindowBody implements InitialWi
         }
 
         @Override
-        public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+        public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
         }
 
         private void populateDescription() {

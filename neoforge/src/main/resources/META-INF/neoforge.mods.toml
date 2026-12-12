@@ -92,6 +92,6 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="minecraft"
 type="required"
-versionRange="[${minecraft_version},${minecraft_version_upper_bound})"
+versionRange="[${minecraft_version},)"
 ordering="NONE"
 side="BOTH"

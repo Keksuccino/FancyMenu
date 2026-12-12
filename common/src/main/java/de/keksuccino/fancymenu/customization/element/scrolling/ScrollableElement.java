@@ -176,13 +176,13 @@ public interface ScrollableElement {
      */
     default int getPointerX() {
         Minecraft minecraft = Minecraft.getInstance();
-        return (int) Math.floor(minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth());
+        return (int) Math.floor(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()));
     }
 
     /** The Y counterpart of {@link #getPointerX()}. */
     default int getPointerY() {
         Minecraft minecraft = Minecraft.getInstance();
-        return (int) Math.floor(minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight());
+        return (int) Math.floor(minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
     }
 
     /**

@@ -50,7 +50,7 @@ import java.util.function.Consumer;
 public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueWidget {
 
 	@Shadow protected float alpha;
-	@Shadow public boolean visible;
+	@Shadow protected boolean visible;
 	@Shadow public boolean active;
 	@Shadow protected boolean isHovered;
 	@Shadow protected int height;
@@ -149,15 +149,19 @@ public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueW
     private GuiGraphicsExtractor cached_graphics_FancyMenu;
 	
 	@Inject(method = "extractRenderState", at = @At(value = "HEAD"), cancellable = true)
-	private void before_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
+	private void before_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
+
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 
         this.cached_graphics_FancyMenu = graphics;
 
 		if (!this.widgetInitializedFancyMenu) this.initWidgetFancyMenu();
 		this.widgetInitializedFancyMenu = true;
 
+		boolean hoveredLastFrame = this.isHovered;
 		//Manually update isHovered before AbstractWidget, to correctly notify hover listeners
-		this.isHovered = graphics.containsPointInScissor(mouseX, mouseY) && this.isMouseOverFancyMenu_FancyMenu(mouseX, mouseY);
+		this.isHovered = graphics.containsPointInScissor(mouseX, mouseY) && Minecraft.getInstance().getLastInputType().isMouse() && this.isMouseOverFancyMenu_FancyMenu(mouseX, mouseY);
 
 		if ((this.customWidthFancyMenu != null) && (this.customWidthFancyMenu > 0)) {
 			if (this.cachedOriginalWidthFancyMenu == null) this.cachedOriginalWidthFancyMenu = this.width;
@@ -177,7 +181,7 @@ public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueW
 
 		this.tickHoverStateListenersFancyMenu(this.isHovered);
 		this.tickFocusStateListenersFancyMenu(this.isFocused());
-		this.tickHoverOrFocusStateListenersFancyMenu(this.isHoveredOrFocused());
+		this.tickHoverOrFocusStateListenersFancyMenu(this.isHighlighted());
 
 		if (this.hiddenFancyMenu) return;
 
@@ -193,15 +197,20 @@ public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueW
 			e.printStackTrace();
 		}
 
+		// Vanilla calls onStopHovering() when its new hover state ends the one of the last frame, so it has to see the state of the last frame here
+		if (!info.isCancelled()) this.isHovered = hoveredLastFrame;
+
 	}
 	
-	@Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/AbstractWidget;extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", shift = At.Shift.BEFORE))
-	private void before_extractWidgetRenderState_in_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
-		this.isHovered = graphics.containsPointInScissor(mouseX, mouseY) && this.isMouseOverFancyMenu_FancyMenu(mouseX, mouseY);
+	@Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/AbstractWidget;extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", shift = At.Shift.BEFORE))
+	private void before_extractWidgetRenderState_in_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		this.isHovered = graphics.containsPointInScissor(mouseX, mouseY) && Minecraft.getInstance().getLastInputType().isMouse() && this.isMouseOverFancyMenu_FancyMenu(mouseX, mouseY);
 	}
 
 	@Inject(method = "extractRenderState", at = @At(value = "RETURN"))
-	private void after_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
+	private void after_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
 
 		if (this.hiddenFancyMenu) return;
 
@@ -225,7 +234,7 @@ public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueW
 	private void onGetMessageFancyMenu(CallbackInfoReturnable<Component> info) {
 		AbstractWidget w = this.getWidgetFancyMenu();
 		Component result = info.getReturnValue();
-		boolean hovered = w.isHoveredOrFocused() && w.visible && w.active;
+		boolean hovered = w.isHighlighted() && w.isVisible() && w.active;
 		boolean applyGlobalLabel = this.isGlobalLabelCustomizationTarget_FancyMenu();
 		if (hovered && (this.hoverLabelFancyMenu != null)) {
 			result = this.hoverLabelFancyMenu;
@@ -344,7 +353,7 @@ public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueW
 			return;
 		}
 		if (this.hitbox_FancyMenu.isTransformed()) {
-			info.setReturnValue(this.isMouseOverFancyMenu_FancyMenu($$0, $$1));
+			info.setReturnValue(this.isMouseOverFancyMenu_FancyMenu($$0, $$1) && Minecraft.getInstance().getLastInputType().isMouse());
 		}
 	}
 
@@ -396,7 +405,7 @@ public abstract class MixinAbstractWidget implements CustomizableWidget, UniqueW
 
 	@Shadow public abstract boolean isFocused();
 
-	@Shadow public abstract boolean isHoveredOrFocused();
+	@Shadow public abstract boolean isHighlighted();
 
 	@Shadow public abstract int getX();
 

@@ -8,15 +8,16 @@ import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownStyle;
 import de.keksuccino.fancymenu.util.rendering.text.markdown.style.MarkdownStyleOption;
 import de.keksuccino.fancymenu.util.rendering.ui.FocuslessContainerEventHandler;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.theme.UITheme;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.NavigatableWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.resources.language.I18n;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -31,7 +32,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
-public class MarkdownRenderer implements Renderable, FocuslessContainerEventHandler, NarratableEntry, NavigatableWidget {
+public class MarkdownRenderer implements MouseRenderable, FocuslessContainerEventHandler, NarratableEntry, NavigatableWidget {
 
     /**
      * The text of the renderer never gets longer than this, see {@link #setText(String)}. The renderer limits its text itself and shows its own
@@ -971,7 +972,7 @@ public class MarkdownRenderer implements Renderable, FocuslessContainerEventHand
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 

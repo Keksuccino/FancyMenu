@@ -38,7 +38,7 @@ class BrowserWidgetSlotTest {
         assertEquals(0, creations.get());
         assertFalse(slot.isAttached());
         assertFalse(children.get(1).mouseClicked(new net.minecraft.client.input.MouseButtonEvent(1, 2, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false));
-        assertFalse(children.get(1).keyPressed(new net.minecraft.client.input.KeyEvent(65, 0, 0)));
+        assertFalse(children.get(1).keyPressed(new net.minecraft.client.input.KeyEvent(65, 0, 0, false)));
 
         ready.set(true);
         assertSame(browser, slot.resolve());
@@ -48,7 +48,7 @@ class BrowserWidgetSlotTest {
         assertEquals(List.of(browser), cleanup);
         assertTrue(slot.isAttached());
         assertTrue(children.get(1).mouseClicked(new net.minecraft.client.input.MouseButtonEvent(1, 2, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false));
-        assertTrue(children.get(1).keyPressed(new net.minecraft.client.input.KeyEvent(65, 0, 0)));
+        assertTrue(children.get(1).keyPressed(new net.minecraft.client.input.KeyEvent(65, 0, 0, false)));
         assertEquals(1, browser.clicks);
         assertEquals(1, browser.keys);
 

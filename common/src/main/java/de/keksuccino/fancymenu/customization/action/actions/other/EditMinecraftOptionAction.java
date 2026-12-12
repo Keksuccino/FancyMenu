@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.util.minecraftoptions.MinecraftOptions;
 import de.keksuccino.fancymenu.util.minecraftoptions.MinecraftOption;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindow;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowHandler;
@@ -196,7 +197,7 @@ public class EditMinecraftOptionAction extends Action {
 
         @Override
         public void renderLateBody(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-            this.optionNameSuggestions.extractRenderState(graphics, mouseX, mouseY);
+            GuiMouse.extractRenderState(graphics, this.optionNameSuggestions, mouseX, mouseY);
         }
 
         @Override

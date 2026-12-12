@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.mixin.mixins.common.client;
 import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.customization.listener.listeners.helpers.FluidContactInfo;
 import de.keksuccino.fancymenu.mixin.interfaces.LocalPlayerDrowningTracker;
+import de.keksuccino.fancymenu.util.MathUtils;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -257,7 +258,7 @@ public class MixinLocalPlayer implements LocalPlayerDrowningTracker {
         int ticksRequiredToFreeze = self.getTicksRequiredToFreeze();
         if (trackFreezing) {
             boolean isFreezing = ticksFrozen > 0;
-            float freezingIntensity = ticksRequiredToFreeze > 0 ? Mth.clamp((float)ticksFrozen / (float)ticksRequiredToFreeze, 0.0F, 1.0F) : 0.0F;
+            float freezingIntensity = ticksRequiredToFreeze > 0 ? MathUtils.clamp((float)ticksFrozen / (float)ticksRequiredToFreeze, 0.0F, 1.0F) : 0.0F;
             if (!this.freezingStateInitialized_FancyMenu) {
                 this.freezingStateInitialized_FancyMenu = true;
                 this.lastFreezingState_FancyMenu = isFreezing;

@@ -1,10 +1,9 @@
 package de.keksuccino.fancymenu.util.rendering;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 
 import javax.annotation.Nullable;
@@ -22,8 +21,8 @@ public interface GuiRenderPhaseAction extends GuiElementRenderState {
     }
 
     @Override
-    default RenderPipeline pipeline() {
-        return RenderPipelines.GUI;
+    default GuiPipeline pipeline() {
+        return GuiPipeline.DEFAULT;
     }
 
     @Override

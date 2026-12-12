@@ -13,7 +13,9 @@ import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import de.keksuccino.fancymenu.util.Pair;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.properties.PropertyHolder;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.overlay.CollisionAreaBounds;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.FancyMenuUiComponent;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
@@ -25,6 +27,7 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -52,7 +55,7 @@ import java.util.*;
  * react to clicks without ever taking them away from widgets. {@link #isMouseOver} must stay false: the vanilla click logic gives
  * a click only to the first child the mouse is over and then stops, so an overlay that claims the mouse would swallow every click.
  */
-public abstract class AbstractDecorationOverlay<O extends AbstractDecorationOverlay<?>> implements Renderable, ContainerEventHandler, NarratableEntry, PropertyHolder, ContextMenuBuilder<O>, FancyMenuUiComponent {
+public abstract class AbstractDecorationOverlay<O extends AbstractDecorationOverlay<?>> implements MouseRenderable, ContainerEventHandler, NarratableEntry, PropertyHolder, ContextMenuBuilder<O>, FancyMenuUiComponent {
 
     private final Map<String, Property<?>> propertyMap = new LinkedHashMap<>();
     private final List<ContextMenuBuilder.ContextMenuScreenOpenProcessor> contextMenuScreenOpenProcessorList = new ArrayList<>();
@@ -190,7 +193,7 @@ public abstract class AbstractDecorationOverlay<O extends AbstractDecorationOver
             case FRONT -> {
                 this.renderFrontPart(graphics, mouseX, mouseY, partial);
                 for (int i = 0; i < this.renderables.size(); i++) {
-                    this.renderables.get(i).extractRenderState(graphics, mouseX, mouseY, partial);
+                    GuiMouse.extractRenderState(graphics, this.renderables.get(i), mouseX, mouseY);
                 }
             }
         }
@@ -287,7 +290,7 @@ public abstract class AbstractDecorationOverlay<O extends AbstractDecorationOver
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 

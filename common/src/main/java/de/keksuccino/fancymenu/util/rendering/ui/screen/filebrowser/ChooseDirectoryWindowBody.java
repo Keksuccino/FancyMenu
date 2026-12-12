@@ -35,9 +35,9 @@ public class ChooseDirectoryWindowBody extends AbstractFileBrowserWindowBody {
             }
         }) {
             @Override
-            protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+            protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
                 this.active = ChooseDirectoryWindowBody.this.getSelectedDirectory() != null;
-                super.extractContents(graphics, mouseX, mouseY, partial);
+                super.extractContents(graphics);
             }
         };
     }

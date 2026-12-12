@@ -9,6 +9,7 @@ import de.keksuccino.fancymenu.util.resource.PlayableResource;
 import de.keksuccino.fancymenu.util.resource.RenderableResource;
 import de.keksuccino.fancymenu.util.resource.resources.audio.IAudio;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -47,7 +48,7 @@ public interface CustomizableWidget {
         RenderableResource customBackgroundHover = this.getCustomBackgroundHoverFancyMenu();
         RenderableResource customBackgroundInactive = this.getCustomBackgroundInactiveFancyMenu();
         if (widget.active) {
-            if (widget.isHoveredOrFocused()) {
+            if (widget.isHighlighted()) {
                 customBackground = customBackgroundHover;
                 if (customBackgroundNormal instanceof PlayableResource p) p.pause();
             } else {
@@ -77,7 +78,7 @@ public interface CustomizableWidget {
                             getNineSliceCustomBackgroundBorderTop_FancyMenu(), getNineSliceCustomBackgroundBorderRight_FancyMenu(),
                             getNineSliceCustomBackgroundBorderBottom_FancyMenu(), getNineSliceCustomBackgroundBorderLeft_FancyMenu());
                 } else {
-                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, location, x, y, 0.0F, 0.0F, width, height, width, height);
+                    graphics.blit(GuiPipeline.TEXTURED, location, x, y, 0.0F, 0.0F, width, height, width, height);
                 }
                 RenderingUtils.resetShaderColor(graphics);
             }

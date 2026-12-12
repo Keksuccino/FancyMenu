@@ -1,9 +1,10 @@
 package de.keksuccino.fancymenu.util.rendering;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import de.keksuccino.fancymenu.customization.panorama.LocalTexturePanoramaRenderer;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -193,7 +194,7 @@ class EarlyShaderSourceTest {
         @Override
         public String getShader(Identifier id, ShaderType type) {
             this.requestedShaders.add(id);
-            return this.resources.getResource(type.idConverter().idToFile(id)).map(found -> {
+            return this.resources.getResource(new FileToIdConverter("shaders", type.getExtension()).idToFile(id)).map(found -> {
                 try {
                     return found.readAllAsString();
                 } catch (Exception ex) {

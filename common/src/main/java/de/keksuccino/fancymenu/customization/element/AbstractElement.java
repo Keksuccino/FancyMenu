@@ -28,12 +28,13 @@ import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.RotatedRectangleHitbox;
 import de.keksuccino.fancymenu.util.rendering.text.ComponentParser;
 import de.keksuccino.fancymenu.util.rendering.text.TextFormattingUtils;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.NavigatableWidget;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
@@ -45,7 +46,7 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 
-public abstract class AbstractElement implements Renderable, GuiEventListener, NarratableEntry, NavigatableWidget, PropertyHolder {
+public abstract class AbstractElement implements MouseRenderable, GuiEventListener, NarratableEntry, NavigatableWidget, PropertyHolder {
 
 	private static final Logger LOGGER = LogManager.getLogger();
 
@@ -1277,7 +1278,7 @@ public abstract class AbstractElement implements Renderable, GuiEventListener, N
 	}
 
 	@Override
-	public @NotNull NarrationPriority narrationPriority() {
+	public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
 		return NarrationPriority.NONE;
 	}
 

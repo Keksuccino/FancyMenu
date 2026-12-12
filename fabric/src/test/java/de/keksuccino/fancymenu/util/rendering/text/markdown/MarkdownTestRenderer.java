@@ -193,7 +193,7 @@ public final class MarkdownTestRenderer extends MarkdownRenderer {
 
         @Override
         public int width(FormattedText text) {
-            String string = text.getString();
+            String string = text.getString(Integer.MAX_VALUE);
             if (this.recordMeasuredTexts) this.measuredFragmentTexts.add(string);
             return this.width(string);
         }

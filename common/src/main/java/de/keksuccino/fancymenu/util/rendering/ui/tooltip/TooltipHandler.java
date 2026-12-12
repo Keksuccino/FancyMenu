@@ -1,8 +1,8 @@
 package de.keksuccino.fancymenu.util.rendering.ui.tooltip;
 
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Renderable;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
-public class TooltipHandler implements Renderable {
+public class TooltipHandler implements MouseRenderable {
 
     public static final TooltipHandler INSTANCE = new TooltipHandler();
 
@@ -43,7 +43,7 @@ public class TooltipHandler implements Renderable {
         if (this.widgetTooltips.containsKey(widget)) {
             this.removeTooltip(this.widgetTooltips.get(widget));
         }
-        HandledTooltip t = this.addRenderTickTooltip(UITooltip, () -> widget.isHovered() && widget.visible);
+        HandledTooltip t = this.addRenderTickTooltip(UITooltip, () -> widget.isHovered() && widget.isVisible());
         t.widget = widget;
         this.widgetTooltips.put(widget, t);
         return t;

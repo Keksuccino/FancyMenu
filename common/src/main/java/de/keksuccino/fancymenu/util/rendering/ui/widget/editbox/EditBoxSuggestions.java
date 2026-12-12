@@ -10,6 +10,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinCommandSuggestions;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinSuggestionsList;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -18,9 +19,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -109,12 +110,12 @@ public class EditBoxSuggestions extends CommandSuggestions {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
         if (!this.input.isFocused()) {
             this.setSuggestions(null);
             this.input.setSuggestion(null);
         }
-        super.extractRenderState(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics);
     }
 
     @Override
@@ -128,7 +129,7 @@ public class EditBoxSuggestions extends CommandSuggestions {
 
         String editBoxValue = this.input.getValue();
 
-        if ((this.getCurrentParse() != null) && !this.getCurrentParse().getReader().getString().equals(editBoxValue)) {
+        if ((this.getCurrentParse() != null) && !this.getCurrentParse().parseResults().getReader().getString().equals(editBoxValue)) {
             this.setCurrentParse(null);
         }
 
@@ -149,18 +150,18 @@ public class EditBoxSuggestions extends CommandSuggestions {
         int editBoxCursorPos = this.input.getCursorPosition();
         if (treatAsCommand) {
             if (this.minecraft.player != null) {
-                var commands = this.minecraft.player.connection.getCommands();
+                SuggestionBox suggestionBox = this.minecraft.player.connection.commandSuggestions();
                 if (this.getCurrentParse() == null) {
-                    this.setCurrentParse(commands.parse(valueReader, this.minecraft.player.connection.getSuggestionsProvider()));
+                    this.setCurrentParse(suggestionBox.parse(valueReader, this.minecraft.player.connection.getSuggestionsProvider()));
                 }
                 int readerCursorPos = this.onlyShowIfCursorPastError ? valueReader.getCursor() : 1;
                 if ((editBoxCursorPos >= readerCursorPos) && ((this.getSuggestions() == null) || !this.isKeepSuggestions())) {
-                    ParseResults<ClientSuggestionProvider> currentParse = this.getCurrentParse();
-                    CompletableFuture<Suggestions> pendingSuggestions = commands.getCompletionSuggestions(currentParse, editBoxCursorPos);
+                    SuggestionBox.Result currentParse = this.getCurrentParse();
+                    CompletableFuture<Suggestions> pendingSuggestions = currentParse.computeSuggestions(editBoxCursorPos);
                     this.setPendingSuggestions(pendingSuggestions);
                     pendingSuggestions.thenAccept(suggestionResult -> {
                         if (this.getPendingSuggestions() == pendingSuggestions) {
-                            this.updateUsageInfo(currentParse, suggestionResult);
+                            this.updateUsageInfo(currentParse.parseResults(), suggestionResult);
                         }
                     });
                 }
@@ -171,9 +172,9 @@ public class EditBoxSuggestions extends CommandSuggestions {
             Collection<String> suggestionStringList = new ArrayList<>(this.customSuggestionsList);
             // Fields that only suggest their own values (like variable names) suggest nothing when they have none, not the server's chat suggestions
             if (suggestionStringList.isEmpty() && !this.onlyCustomSuggestions && (this.minecraft.player != null)) {
-                suggestionStringList = this.minecraft.player.connection.getSuggestionsProvider().getCustomTabSuggestions();
+                suggestionStringList = this.minecraft.player.connection.getSuggestionsProvider().customTabSuggestions();
             }
-            this.setPendingSuggestions(SharedSuggestionProvider.suggest(suggestionStringList, new SuggestionsBuilder(editBoxSubValue, lastWordIndex)));
+            this.setPendingSuggestions(SuggestionContext.suggest(suggestionStringList, new SuggestionsBuilder(editBoxSubValue, lastWordIndex)));
             //Always show suggestions without pressing TAB
             if (this.autoSuggestions && this.suggestionsAllowed() && this.minecraft.options.autoSuggestions().get()) {
                 this.showSuggestions(false);
@@ -196,7 +197,7 @@ public class EditBoxSuggestions extends CommandSuggestions {
                     totalSuggestionsWidth = Math.max(totalSuggestionsWidth, this.font.width(suggestion.getText()));
                 }
 
-                int listX = Mth.clamp(this.input.getScreenX(suggestions.getRange().getStart()), 0, this.input.getScreenX(0) + this.input.getInnerWidth() - totalSuggestionsWidth);
+                int listX = MathUtils.clamp(this.input.getScreenX(suggestions.getRange().getStart()), 0, this.input.getScreenX(0) + this.input.getInnerWidth() - totalSuggestionsWidth);
                 int listY = this.anchorToBottom ? this.screen.height - 12 : 72;
                 if (this.renderPosition != SuggestionsRenderPosition.VANILLA) {
                     int listHeight = Math.min(sortedSuggestions.size(), this.suggestionLineLimit) * LIST_LINE_HEIGHT;
@@ -216,7 +217,7 @@ public class EditBoxSuggestions extends CommandSuggestions {
     
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
         if (!this.input.isFocused()) return false;
-        if ((this.getSuggestions() != null) && this.getSuggestions().keyPressed(new net.minecraft.client.input.KeyEvent(keycode, scancode, modifiers))) {
+        if ((this.getSuggestions() != null) && this.getSuggestions().keyPressed(new net.minecraft.client.input.KeyEvent(keycode, scancode, modifiers, false))) {
             return true;
         } else if (keycode == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) {
             this.showSuggestions(true);
@@ -251,7 +252,7 @@ public class EditBoxSuggestions extends CommandSuggestions {
         return (list != null) && ((IMixinSuggestionsList) list).getRectFancyMenu().contains(Mth.floor(mouseX), Mth.floor(mouseY));
     }
 
-    protected void updateUsageInfo(ParseResults<ClientSuggestionProvider> currentParse, Suggestions suggestions) {
+    protected void updateUsageInfo(ParseResults<? extends SuggestionContext> currentParse, Suggestions suggestions) {
         this.getAccessor().invokeUpdateUsageInfoFancyMenu(currentParse, suggestions);
     }
 
@@ -352,11 +353,12 @@ public class EditBoxSuggestions extends CommandSuggestions {
         this.getAccessor().setPendingSuggestionsFancyMenu(pendingSuggestions);
     }
 
-    public ParseResults<ClientSuggestionProvider> getCurrentParse() {
+    @Nullable
+    public SuggestionBox.Result getCurrentParse() {
         return this.getAccessor().getCurrentParseFancyMenu();
     }
 
-    public void setCurrentParse(ParseResults<ClientSuggestionProvider> currentParse) {
+    public void setCurrentParse(@Nullable SuggestionBox.Result currentParse) {
         this.getAccessor().setCurrentParseFancyMenu(currentParse);
     }
 
@@ -426,7 +428,9 @@ public class EditBoxSuggestions extends CommandSuggestions {
         }
 
         @Override
-        public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
             Message message;
             int suggestionLineCount = Math.min(this.suggestionList.size(), EditBoxSuggestions.this.suggestionLineLimit);
             boolean bl = this.getOffset() > 0;
@@ -480,7 +484,7 @@ public class EditBoxSuggestions extends CommandSuggestions {
             Vec2 mouse = this.getLastMouse();
             if (!this.getRect().contains(Mth.floor(mouse.x), Mth.floor(mouse.y))) return false;
             int maxOffset = Math.max(this.suggestionList.size() - EditBoxSuggestions.this.suggestionLineLimit, 0);
-            this.getAccessor().setOffsetFancyMenu(Mth.clamp((int) (this.getOffset() - scroll), 0, maxOffset));
+            this.getAccessor().setOffsetFancyMenu(MathUtils.clamp((int) (this.getOffset() - scroll), 0, maxOffset));
             return true;
         }
 

@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.util.rendering.ui.FancyMenuInputRouter;
 import de.keksuccino.fancymenu.util.rendering.ui.FancyMenuPointerTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -21,9 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 @Mixin(AbstractContainerScreen.class)
-public class MixinAbstractContainerScreen extends Screen {
-
-    @Shadow @Nullable protected Slot hoveredSlot;
+public abstract class MixinAbstractContainerScreen extends Screen {
 
     @Unique private final FancyMenuPointerTracker pointerTracker_FancyMenu = new FancyMenuPointerTracker();
     @Unique private boolean itemHoverTrackingWasDormant_FancyMenu;
@@ -32,6 +31,8 @@ public class MixinAbstractContainerScreen extends Screen {
     private MixinAbstractContainerScreen() {
         super(Component.empty());
     }
+
+    @Shadow @Nullable protected abstract SlotWidget getHoveredSlot();
 
     /**
      * @reason Container screens need explicit routing for FancyMenu widgets so their interactions take precedence over slot handling.
@@ -85,12 +86,13 @@ public class MixinAbstractContainerScreen extends Screen {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void after_render_FancyMenu(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+    private void after_render_FancyMenu(GuiGraphicsExtractor guiGraphics, CallbackInfo info) {
         if (!Listeners.ON_ITEM_HOVERED_IN_INVENTORY.hasInstancesListening()) {
             this.itemHoverTrackingWasDormant_FancyMenu = true;
             return;
         }
-        Slot hoveredSlot = this.hoveredSlot;
+        SlotWidget hoveredSlotWidget = this.getHoveredSlot();
+        Slot hoveredSlot = (hoveredSlotWidget != null) ? hoveredSlotWidget.slot() : null;
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
             Listeners.ON_ITEM_HOVERED_IN_INVENTORY.clearCurrentItem();
             this.itemHoverTrackingWasDormant_FancyMenu = false;

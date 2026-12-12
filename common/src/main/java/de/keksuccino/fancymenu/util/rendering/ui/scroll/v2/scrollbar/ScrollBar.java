@@ -2,12 +2,13 @@ package de.keksuccino.fancymenu.util.rendering.ui.scroll.v2.scrollbar;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
@@ -19,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
-public class ScrollBar extends UIBase implements GuiEventListener, Renderable, NarratableEntry {
+public class ScrollBar extends UIBase implements GuiEventListener, MouseRenderable, NarratableEntry {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -334,7 +335,7 @@ public class ScrollBar extends UIBase implements GuiEventListener, Renderable, N
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 

@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.util.rendering.ui.screen;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
 import de.keksuccino.fancymenu.util.input.InputConstants;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindow;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowBody;
@@ -130,7 +131,7 @@ public class TextInputWindowBody extends PiPWindowBody implements InitialWidgetF
 
     @Override
     public void renderLateBody(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-        if (this.suggestions != null) this.suggestions.extractRenderState(graphics, mouseX, mouseY);
+        if (this.suggestions != null) GuiMouse.extractRenderState(graphics, this.suggestions, mouseX, mouseY);
     }
 
     @Override

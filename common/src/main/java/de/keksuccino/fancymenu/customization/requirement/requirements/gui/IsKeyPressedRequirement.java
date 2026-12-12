@@ -107,7 +107,7 @@ public class IsKeyPressedRequirement extends Requirement {
     public static com.mojang.blaze3d.platform.InputConstants.Key getKey(int keyCode) {
         com.mojang.blaze3d.platform.InputConstants.Key key = null;
         try {
-            key = InputConstants.getKey(new KeyEvent(keyCode, -1, 0));
+            key = InputConstants.getKey(new KeyEvent(keyCode, -1, 0, false));
         } catch (Exception ignore) {}
         return (key != null) ? key : InputConstants.UNKNOWN;
     }

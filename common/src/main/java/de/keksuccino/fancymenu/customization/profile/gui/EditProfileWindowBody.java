@@ -408,7 +408,7 @@ public class EditProfileWindowBody extends PiPCellWindowBody {
             this.typeButton.setX(x);
             this.typeButton.setY(y);
             int urlX = x + TYPE_BUTTON_WIDTH + GAP;
-            this.labelBox.visible = showLabel;
+            this.labelBox.setVisible(showLabel);
             if (showLabel) {
                 this.labelBox.setX(urlX + 1);
                 this.labelBox.setY(y + 1);

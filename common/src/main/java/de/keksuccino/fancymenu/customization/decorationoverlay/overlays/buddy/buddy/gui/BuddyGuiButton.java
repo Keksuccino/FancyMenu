@@ -1,10 +1,11 @@
 package de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.buddy.gui;
 
 import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.buddy.Buddy;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -14,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * Represents a button in the buddy GUI
  */
-public class BuddyGuiButton implements Renderable {
+public class BuddyGuiButton implements MouseRenderable {
 
     public static final Identifier DEFAULT_BUTTON_NORMAL = Identifier.fromNamespaceAndPath("fancymenu", "textures/buddy/gui/default_button_normal.png");
     public static final Identifier DEFAULT_BUTTON_HOVER = Identifier.fromNamespaceAndPath("fancymenu", "textures/buddy/gui/default_button_hover.png");
@@ -75,7 +76,7 @@ public class BuddyGuiButton implements Renderable {
 
         // Draw button background
         if (backgroundTexture != null) {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, backgroundTexture, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
+            graphics.blit(GuiPipeline.TEXTURED, backgroundTexture, this.x, this.y, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
         } else {
             graphics.fill(x, y, x + this.width, y + this.height, backgroundColor);
             graphics.outline(x, y, this.width, this.height, 0xFF000000);

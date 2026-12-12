@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.customization.requirement.Requirement;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementInstance;
 import de.keksuccino.fancymenu.platform.Services;
 import de.keksuccino.fancymenu.util.SerializationHelper;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorFormattingRule;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.editbox.EditBoxSuggestions;
@@ -206,7 +207,7 @@ public class IsEntityNearbyRequirement extends Requirement {
 
         @Override
         public void renderLateBody(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-            this.suggestions.extractRenderState(graphics, mouseX, mouseY);
+            GuiMouse.extractRenderState(graphics, this.suggestions, mouseX, mouseY);
         }
 
         @Override

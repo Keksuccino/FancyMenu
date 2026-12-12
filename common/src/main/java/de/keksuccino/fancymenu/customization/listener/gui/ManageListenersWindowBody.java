@@ -9,6 +9,7 @@ import de.keksuccino.fancymenu.customization.listener.ListenerHandler;
 import de.keksuccino.fancymenu.customization.listener.ListenerInstance;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
 import de.keksuccino.fancymenu.util.input.InputConstants;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
@@ -463,7 +464,7 @@ public class ManageListenersWindowBody extends PiPCellWindowBody {
                 this.editBox.setY(this.getY() + TOP_DOWN_CELL_BORDER);
                 this.editBox.setWidth(Math.min(this.getWidth(), 200));
                 this.editBox.setHeight((int)(UIBase.getUITextHeightNormal() + 1));
-                this.editBox.extractRenderState(graphics, mouseX, mouseY, partial);
+                GuiMouse.extractRenderState(graphics, this.editBox, mouseX, mouseY);
                 
                 // Check if user clicked outside or pressed enter
                 if (MouseInput.isLeftMouseDown() && !this.editBox.isHovered()) {
@@ -542,7 +543,7 @@ public class ManageListenersWindowBody extends PiPCellWindowBody {
                 }
                 return this.editBox.keyPressed(keyCode, scanCode, modifiers);
             }
-            return super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers));
+            return super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
         }
         
         @Override

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -201,8 +202,8 @@ public class ElementSpaceInputListener implements GuiEventListener, NarratableEn
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
-        return this.narratable.narrationPriority();
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
+        return this.narratable.narrationPriority(narrationTrigger);
     }
 
     @Override

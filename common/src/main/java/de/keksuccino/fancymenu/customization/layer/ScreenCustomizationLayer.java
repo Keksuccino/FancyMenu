@@ -42,10 +42,10 @@ import de.keksuccino.fancymenu.util.window.WindowHandler;
 import de.keksuccino.konkrete.math.MathUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
@@ -482,12 +482,12 @@ public class ScreenCustomizationLayer implements ElementFactory {
 						int headerX = list.getX() + (list.getWidth() / 2) - (headerWidth / 2);
 						int headerY = (list.getY() / 2) - (headerHeight / 2);
 						graphics.enableScissor(list.getX(), 0, list.getRight(), list.getY());
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, headerX, headerY, 0.0F, 0.0F, headerWidth, headerHeight, headerWidth, headerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, headerX, headerY, 0.0F, 0.0F, headerWidth, headerHeight, headerWidth, headerHeight);
 						graphics.disableScissor();
 					} else if (this.layoutBase.repeatScrollListHeaderTexture) {
 						RenderingUtils.blitRepeat(graphics, loc, list.getX(), 0, list.getWidth(), list.getY(), headerTexture.getWidth(), headerTexture.getHeight());
 					} else {
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, list.getX(), 0, 0.0F, 0.0F, list.getWidth(), list.getY(), list.getWidth(), list.getY());
+						graphics.blit(GuiPipeline.TEXTURED, loc, list.getX(), 0, 0.0F, 0.0F, list.getWidth(), list.getY(), list.getWidth(), list.getY());
 					}
 				}
 			}
@@ -505,7 +505,7 @@ public class ScreenCustomizationLayer implements ElementFactory {
 						int footerX = list.getX() + (list.getWidth() / 2) - (footerWidth / 2);
 						int footerY = list.getBottom() + (footerOriginalHeight / 2) - (footerHeight / 2);
 						graphics.enableScissor(list.getX(), list.getBottom(), list.getRight(), list.getBottom() + footerOriginalHeight);
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, footerX, footerY, 0.0F, 0.0F, footerWidth, footerHeight, footerWidth, footerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, footerX, footerY, 0.0F, 0.0F, footerWidth, footerHeight, footerWidth, footerHeight);
 						graphics.disableScissor();
 					} else if (this.layoutBase.repeatScrollListFooterTexture) {
 						int footerHeight = ScreenUtils.getScreenHeight() - list.getBottom();
@@ -514,7 +514,7 @@ public class ScreenCustomizationLayer implements ElementFactory {
 					} else {
 						int footerHeight = ScreenUtils.getScreenHeight() - list.getBottom();
 						if (footerHeight <= 0) footerHeight = 1;
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, list.getX(), list.getBottom(), 0.0F, 0.0F, list.getWidth(), footerHeight, list.getWidth(), footerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, list.getX(), list.getBottom(), 0.0F, 0.0F, list.getWidth(), footerHeight, list.getWidth(), footerHeight);
 					}
 				}
 			}
@@ -544,12 +544,12 @@ public class ScreenCustomizationLayer implements ElementFactory {
 						int headerX = (e.getHeaderWidth() / 2) - (headerWidth / 2);
 						int headerY = (e.getHeaderHeight() / 2) - (headerHeight / 2);
 						graphics.enableScissor(0, 0, e.getHeaderWidth(), e.getHeaderHeight());
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, headerX, headerY, 0.0F, 0.0F, headerWidth, headerHeight, headerWidth, headerHeight);
+						graphics.blit(GuiPipeline.TEXTURED, loc, headerX, headerY, 0.0F, 0.0F, headerWidth, headerHeight, headerWidth, headerHeight);
 						graphics.disableScissor();
 					} else if (this.layoutBase.repeatScrollListHeaderTexture) {
 						RenderingUtils.blitRepeat(graphics, loc, 0, 0, e.getHeaderWidth(), e.getHeaderHeight(), headerTexture.getWidth(), headerTexture.getHeight());
 					} else {
-						graphics.blit(RenderPipelines.GUI_TEXTURED, loc, 0, 0, 0.0F, 0.0F, e.getHeaderWidth(), e.getHeaderHeight(), e.getHeaderWidth(), e.getHeaderHeight());
+						graphics.blit(GuiPipeline.TEXTURED, loc, 0, 0, 0.0F, 0.0F, e.getHeaderWidth(), e.getHeaderHeight(), e.getHeaderWidth(), e.getHeaderHeight());
 					}
 					RenderingUtils.resetShaderColor(graphics);
 				}
@@ -637,7 +637,7 @@ public class ScreenCustomizationLayer implements ElementFactory {
 
 	public static void renderBackgroundOverlay(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
 		Identifier location = (Minecraft.getInstance().level == null) ? MENU_BACKGROUND : INWORLD_MENU_BACKGROUND;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, location, x, y, 0.0F, 0.0F, width, height, 32, 32);
+		graphics.blit(GuiPipeline.TEXTURED, location, x, y, 0.0F, 0.0F, width, height, 32, 32);
 	}
 
 	@Nullable

@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.b
 import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.buddy.Buddy;
 import de.keksuccino.konkrete.input.MouseInput;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 
 import net.minecraft.resources.Identifier;
 
@@ -32,7 +33,7 @@ public class FoodItem {
 
     public void render(GuiGraphicsExtractor graphics) {
         Identifier texture = buddy.getTextures().getFoodTexture();
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+        graphics.blit(GuiPipeline.TEXTURED, 
                 texture,
                 x - size/2, y - size/2,
                 0, 0,

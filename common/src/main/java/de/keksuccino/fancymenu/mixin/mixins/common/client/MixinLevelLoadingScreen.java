@@ -96,8 +96,8 @@ public abstract class MixinLevelLoadingScreen extends Screen {
         }
     }
 
-    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/LevelLoadingScreen;extractChunksForRendering(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIILnet/minecraft/server/level/progress/ChunkLoadStatusView;)V"))
-    private boolean wrap_renderChunks_in_render_FancyMenu(GuiGraphicsExtractor j1, int chunkstatus, int l1, int i2, int k1, ChunkLoadStatusView j2) {
+    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/LevelLoadingScreen;extractChunksForRendering(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIILnet/minecraft/server/level/progress/ChunkLoadStatusView;Z)V"))
+    private boolean wrap_renderChunks_in_render_FancyMenu(GuiGraphicsExtractor j1, int chunkstatus, int l1, int i2, int k1, ChunkLoadStatusView j2, boolean showCenter) {
         return !this.isCustomizableFancyMenu();
     }
 
@@ -114,7 +114,7 @@ public abstract class MixinLevelLoadingScreen extends Screen {
     @Unique
     private void renderChunkBox_FancyMenu(@NotNull GuiGraphicsExtractor graphics, int xCenter, int yCenter) {
         if ((this.loadTracker == null) || (this.loadTracker.statusView() == null)) return;
-        LevelLoadingScreen.extractChunksForRendering(graphics, xCenter, yCenter, 2, 0, this.loadTracker.statusView());
+        LevelLoadingScreen.extractChunksForRendering(graphics, xCenter, yCenter, 2, 0, this.loadTracker.statusView(), false);
     }
 
     @Unique

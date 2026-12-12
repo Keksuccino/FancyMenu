@@ -105,7 +105,7 @@ class CellScreenFocusTest {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         }
 
         @Override

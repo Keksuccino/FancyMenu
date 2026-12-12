@@ -467,7 +467,7 @@ public abstract class AnimatedImageTexture implements ITexture, PlayableResource
         this.textureCounter++;
         Identifier location = Identifier.fromNamespaceAndPath("fancymenu", "dynamic/" + this.formatId + "_" + this.uniqueId + "_" + this.textureCounter);
         texture = new AnimatedGpuTexture(location.toString(), textureWidth, textureHeight);
-        Minecraft.getInstance().getTextureManager().register(location, texture);
+        Minecraft.getInstance().getTextureManager().registerProvider(location, texture.createProvider());
         this.gpuTexture = texture;
         this.textureLocation = location;
     }
@@ -477,12 +477,9 @@ public abstract class AnimatedImageTexture implements ITexture, PlayableResource
         AnimatedGpuTexture texture = this.gpuTexture;
         this.textureLocation = null;
         this.gpuTexture = null;
-        // Releasing the texture manager entry also frees the GPU texture
-        if (location != null) {
-            Minecraft.getInstance().getTextureManager().release(location);
-        } else if (texture != null) {
-            texture.close();
-        }
+        // Releasing the texture manager entry doesn't free the GPU texture, so it gets closed after the entry is gone
+        if (location != null) Minecraft.getInstance().getTextureManager().release(location);
+        if (texture != null) texture.close();
     }
 
     /**

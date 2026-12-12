@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinPlainTextButton {
 
     @Inject(method = "extractContents", at = @At("HEAD"))
-    private void before_extractContents_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
+    private void before_extractContents_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         // Fix for some opacity glitches with the Copyright button in the Title screen
         RenderingUtils.setShaderColor(graphics, 1.0f, 1.0f, 1.0f, 1.0f);
     }

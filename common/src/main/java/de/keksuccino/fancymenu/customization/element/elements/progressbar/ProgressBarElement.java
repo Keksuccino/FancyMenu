@@ -11,10 +11,10 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.konkrete.math.MathUtils;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -158,7 +158,7 @@ public class ProgressBarElement extends AbstractElement {
                                     textureWidth, textureHeight,
                                     this.barNineSliceBorderTop.getInteger(), this.barNineSliceBorderRight.getInteger(), this.barNineSliceBorderBottom.getInteger(), this.barNineSliceBorderLeft.getInteger());
                         } else {
-                            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, loc, getAbsoluteX(), getAbsoluteY(), 0.0F, 0.0F, fullWidth, fullHeight, fullWidth, fullHeight);
+                            graphics.blit(GuiPipeline.TEXTURED, loc, getAbsoluteX(), getAbsoluteY(), 0.0F, 0.0F, fullWidth, fullHeight, fullWidth, fullHeight);
                         }
                         graphics.disableScissor();
                     }
@@ -197,7 +197,7 @@ public class ProgressBarElement extends AbstractElement {
                             this.backgroundNineSliceBorderTop.getInteger(), this.backgroundNineSliceBorderRight.getInteger(),
                             this.backgroundNineSliceBorderBottom.getInteger(), this.backgroundNineSliceBorderLeft.getInteger());
                 } else {
-                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, location, getAbsoluteX(), getAbsoluteY(), 0.0F, 0.0F, getAbsoluteWidth(), getAbsoluteHeight(), getAbsoluteWidth(), getAbsoluteHeight());
+                    graphics.blit(GuiPipeline.TEXTURED, location, getAbsoluteX(), getAbsoluteY(), 0.0F, 0.0F, getAbsoluteWidth(), getAbsoluteHeight(), getAbsoluteWidth(), getAbsoluteHeight());
                 }
             });
         } else {
@@ -297,9 +297,9 @@ public class ProgressBarElement extends AbstractElement {
      * and snaps to the target once the gap is negligible.
      */
     protected static float smoothProgress(float shownProgress, float targetProgress, float elapsedSeconds) {
-        float stepSeconds = Mth.clamp(elapsedSeconds, 0.0F, MAX_SMOOTHING_STEP_SECONDS);
+        float stepSeconds = de.keksuccino.fancymenu.util.MathUtils.clamp(elapsedSeconds, 0.0F, MAX_SMOOTHING_STEP_SECONDS);
         float remainingGapShare = (float) Math.exp(-SMOOTHING_RATE_PER_SECOND * stepSeconds);
-        float smoothedProgress = Mth.clamp(targetProgress + (shownProgress - targetProgress) * remainingGapShare, 0.0F, 1.0F);
+        float smoothedProgress = de.keksuccino.fancymenu.util.MathUtils.clamp(targetProgress + (shownProgress - targetProgress) * remainingGapShare, 0.0F, 1.0F);
         // If the difference is negligible, snap to target.
         if (Math.abs(smoothedProgress - targetProgress) < 0.001F) return targetProgress;
         return smoothedProgress;

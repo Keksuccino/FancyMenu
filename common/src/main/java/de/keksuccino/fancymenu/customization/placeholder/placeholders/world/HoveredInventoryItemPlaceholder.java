@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.customization.placeholder.DeserializedPlaceholder
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinAbstractContainerScreen;
 import de.keksuccino.fancymenu.platform.Services;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
@@ -23,7 +24,8 @@ public class HoveredInventoryItemPlaceholder extends AbstractWorldPlaceholder {
         Screen screen = ScreenUtils.getScreen();
         if (!(screen instanceof AbstractContainerScreen<?> containerScreen)) return "";
 
-        Slot hoveredSlot = ((IMixinAbstractContainerScreen) containerScreen).get_hoveredSlot_FancyMenu();
+        SlotWidget hoveredSlotWidget = ((IMixinAbstractContainerScreen) containerScreen).invoke_getHoveredSlot_FancyMenu();
+        Slot hoveredSlot = (hoveredSlotWidget != null) ? hoveredSlotWidget.slot() : null;
         if (hoveredSlot == null || !hoveredSlot.hasItem()) return "";
 
         Identifier itemKey = Services.PLATFORM.getItemKey(hoveredSlot.getItem().getItem());

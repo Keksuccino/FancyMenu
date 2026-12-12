@@ -2,9 +2,9 @@ package de.keksuccino.fancymenu.customization.decorationoverlay.overlays.browser
 
 import de.keksuccino.fancymenu.customization.overlay.ScreenOverlays;
 import de.keksuccino.fancymenu.util.VanillaEvents;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.ScreenOverlayHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -55,7 +55,7 @@ public final class BrowserOverlayInputConsumers {
         return false;
     }
 
-    private static final class Dispatcher implements Renderable, GuiEventListener {
+    private static final class Dispatcher implements MouseRenderable, GuiEventListener {
 
         private boolean focused = false;
 

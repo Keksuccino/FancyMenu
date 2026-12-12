@@ -7,6 +7,7 @@ import de.keksuccino.fancymenu.customization.variables.VariableHandler;
 import de.keksuccino.fancymenu.customization.variables.VariableLists;
 import de.keksuccino.fancymenu.customization.variables.VariableType;
 import de.keksuccino.fancymenu.util.cycle.CommonCycles;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorFormattingRule;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
@@ -243,7 +244,7 @@ public class ListContainsEntryRequirement extends Requirement {
 
         @Override
         public void renderLateBody(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-            this.listNameSuggestions.extractRenderState(graphics, mouseX, mouseY);
+            GuiMouse.extractRenderState(graphics, this.listNameSuggestions, mouseX, mouseY);
         }
 
         @Override

@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.customization.layout.editor;
 
 import de.keksuccino.fancymenu.util.input.InputUtils;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import de.keksuccino.fancymenu.FancyMenu;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.HideableElement;
@@ -16,15 +15,15 @@ import de.keksuccino.fancymenu.util.enums.LocalizedCycleEnum;
 import de.keksuccino.fancymenu.util.input.TextValidators;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.menubar.v2.MenuBar;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Style;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -36,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-public class AnchorPointOverlay implements Renderable, GuiEventListener {
+public class AnchorPointOverlay implements MouseRenderable, GuiEventListener {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -211,8 +210,8 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
     }
 
     @NotNull
-    private RenderPipeline getOverlayRenderPipeline() {
-        return this.invertOverlayColors() ? RenderPipelines.GUI_INVERT : RenderPipelines.GUI;
+    private GuiPipeline getOverlayRenderPipeline() {
+        return this.invertOverlayColors() ? GuiPipeline.INVERT : GuiPipeline.DEFAULT;
     }
 
     private void fillOverlay(@NotNull GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color) {
@@ -621,7 +620,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
 
         if (InputUtils.getShortcutKey(keycode, scancode) == SDLKeycode.SDLK_O) this.overlayVisibilityKeybindPressed = true;
 
-        return GuiEventListener.super.keyPressed(new KeyEvent(keycode, scancode, modifiers));
+        return GuiEventListener.super.keyPressed(new KeyEvent(keycode, scancode, modifiers, false));
 
     }
 
@@ -634,7 +633,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
 
         if (InputUtils.getShortcutKey(keycode, scancode) == SDLKeycode.SDLK_O) this.overlayVisibilityKeybindPressed = false;
 
-        return GuiEventListener.super.keyReleased(new KeyEvent(keycode, scancode, modifiers));
+        return GuiEventListener.super.keyReleased(new KeyEvent(keycode, scancode, modifiers, false));
 
     }
 
@@ -702,7 +701,7 @@ public class AnchorPointOverlay implements Renderable, GuiEventListener {
 
     }
 
-    public class AnchorPointArea implements Renderable, GuiEventListener {
+    public class AnchorPointArea implements MouseRenderable, GuiEventListener {
 
         public final ElementAnchorPoint anchorPoint;
         private int x;

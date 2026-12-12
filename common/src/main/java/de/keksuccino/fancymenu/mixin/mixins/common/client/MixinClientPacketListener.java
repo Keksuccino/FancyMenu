@@ -145,10 +145,10 @@ public class MixinClientPacketListener {
         }
 
         ClientLevel level = minecraft.level;
-        Entity potentialCollector = level != null ? level.getEntity(packet.getPlayerId()) : null;
+        Entity potentialCollector = level != null ? level.getEntity(packet.playerId()) : null;
         boolean isLocalCollector = potentialCollector == localPlayer;
         if (!isLocalCollector && potentialCollector == null) {
-            isLocalCollector = packet.getPlayerId() == localPlayer.getId();
+            isLocalCollector = packet.playerId() == localPlayer.getId();
         }
 
         String itemKey = null;

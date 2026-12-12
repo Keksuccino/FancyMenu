@@ -1,10 +1,10 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ImageButton;
@@ -28,8 +28,8 @@ public abstract class MixinImageButton extends Button {
 		super(0, 0, 0, 0, Component.empty(), button -> {}, DEFAULT_NARRATION);
 	}
 
-	@WrapWithCondition(method = "extractContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-	private boolean wrapRenderTextureFancyMenu(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
+	@WrapWithCondition(method = "extractContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+	private boolean wrapRenderTextureFancyMenu(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
 
 		ImageButton button = (ImageButton)((Object)this);
 		CustomizableWidget customizable = ((CustomizableWidget)(Object)this);
@@ -38,7 +38,7 @@ public abstract class MixinImageButton extends Button {
 		boolean renderVanilla = customizable.renderCustomBackgroundFancyMenu(button, graphics, button.getX(), button.getY(), button.getWidth(), button.getHeight());
 
 		//Render custom labels if present, the same way other Vanilla buttons render theirs, so all label customizations apply to them too
-		Component label = button.isHoveredOrFocused() ? customizable.getHoverLabelFancyMenu() : customizable.getCustomLabelFancyMenu();
+		Component label = button.isHighlighted() ? customizable.getHoverLabelFancyMenu() : customizable.getCustomLabelFancyMenu();
 		if (!renderVanilla && label != null) {
 			Component renderedLabel = this.active ? this.getMessage() : AbstractWidget.WithInactiveMessage.defaultInactiveMessage(label);
 			this.extractScrollingStringOverContents(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE), renderedLabel, 2);
@@ -56,7 +56,7 @@ public abstract class MixinImageButton extends Button {
 	}
 
 	@Inject(method = "extractContents", at = @At("RETURN"))
-	private void afterRenderWidgetFancyMenu(GuiGraphicsExtractor graphics, int $$1, int $$2, float $$3, CallbackInfo ci) {
+	private void afterRenderWidgetFancyMenu(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		//Reset shader color after alpha handling
 		RenderingUtils.setShaderColor(graphics, cachedShaderColor_FancyMenu);
 		cachedShaderColor_FancyMenu = -1;

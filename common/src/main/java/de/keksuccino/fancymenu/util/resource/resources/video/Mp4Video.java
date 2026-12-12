@@ -67,6 +67,7 @@ public class Mp4Video implements IVideo {
     protected final Identifier frameLocation = Identifier.fromNamespaceAndPath("fancymenu", "watermedia_video_frame_" + this.uniqueId.toLowerCase().replace("-", ""));
     @Nullable
     protected volatile WatermediaFrameTexture frameTexture;
+    protected boolean frameTextureRegistered = false;
     protected volatile boolean ready = false;
     protected volatile boolean loadingCompleted = false;
     protected volatile boolean loadingFailed = false;
@@ -358,9 +359,11 @@ public class Mp4Video implements IVideo {
     }
 
     protected boolean ensureFrameTextureRegistered(@NotNull WatermediaFrameTexture frameTexture) {
-        var textureManager = Minecraft.getInstance().getTextureManager();
-        // TextureManager#getTexture treats an unknown dynamic ID as a file-backed texture and logs a false missing-resource warning. Re-registering the same instance is explicitly identity-safe.
-        textureManager.register(this.frameLocation, frameTexture);
+        // TextureManager#getTexture treats an unknown dynamic ID as a file-backed texture and logs a false missing-resource warning.
+        // The frame texture stays the same object for the whole life of the video and only swaps what is inside, so it gets registered once.
+        if (this.frameTextureRegistered) return true;
+        Minecraft.getInstance().getTextureManager().registerProvider(this.frameLocation, frameTexture.createProvider());
+        this.frameTextureRegistered = true;
         return true;
     }
 
@@ -722,9 +725,13 @@ public class Mp4Video implements IVideo {
             }
         }
         this.clearFrameTextureId();
+        WatermediaFrameTexture cachedFrameTexture = this.frameTexture;
+        this.frameTexture = null;
         try {
             Minecraft.getInstance().getTextureManager().release(this.frameLocation);
         } catch (Exception ignored) {}
+        // The texture manager never closes the frame texture, so it gets closed after its location is gone
+        if (cachedFrameTexture != null) cachedFrameTexture.close();
         File temp = this.generatedTempFile;
         if ((temp != null) && temp.isFile()) {
             temp.delete();

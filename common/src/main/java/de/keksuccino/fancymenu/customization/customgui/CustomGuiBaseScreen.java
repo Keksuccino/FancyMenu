@@ -9,6 +9,7 @@ import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinScreen;
 import de.keksuccino.fancymenu.customization.placeholder.PlaceholderParser;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.scrollnormalizer.ScrollScreenNormalizer;
 import de.keksuccino.konkrete.rendering.GuiUtils;
@@ -83,9 +84,9 @@ public class CustomGuiBaseScreen extends Screen {
 	}
 
     @Override
-	public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+	public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
-		super.extractRenderState(graphics, mouseX, mouseY, partial);
+		super.extractRenderState(graphics);
 
 		String title = PlaceholderParser.replacePlaceholders(this.getTitleString());
 		Component titleComp = LocalizationUtils.isLocalizationKey(title) ? Component.translatable(title) : Component.literal(title);
@@ -94,7 +95,10 @@ public class CustomGuiBaseScreen extends Screen {
 	}
 
 	@Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
         boolean popup = this.gui.popupMode && (this.parentScreen != null);
         boolean popupOverlay = popup && this.gui.popupModeBackgroundOverlay;
         boolean renderWorldBackground = this.gui.worldBackground;
@@ -103,7 +107,7 @@ public class CustomGuiBaseScreen extends Screen {
             this.renderPopupMenuBackgroundScreen(graphics, mouseX, mouseY, partial);
         } else {
             if ((Minecraft.getInstance().level == null) || !renderWorldBackground) {
-                this.extractPanorama(graphics, partial);
+                this.extractPanorama(graphics);
             }
         }
         try {
@@ -126,7 +130,7 @@ public class CustomGuiBaseScreen extends Screen {
         try {
             this.withPopupMenuBackgroundScreen(this.parentScreen, () -> {
                 // FancyMenu's render events get fired in renderWithTooltip, so they should fire here automatically
-                this.parentScreen.extractRenderStateWithTooltipAndSubtitles(graphics, -500, -500, partial);
+                GuiMouse.extractWithMouse(graphics, -500, -500, () -> this.parentScreen.extractRenderStateWithTooltipAndSubtitles(graphics));
             });
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to render popup menu background screen of Custom GUI!", ex);

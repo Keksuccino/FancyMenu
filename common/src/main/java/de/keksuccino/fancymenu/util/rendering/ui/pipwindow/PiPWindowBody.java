@@ -96,16 +96,19 @@ public abstract class PiPWindowBody extends Screen implements PipableScreen {
     }
 
     @Override
-    public final void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public final void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
         this.renderMouseX = mouseX;
         this.renderMouseY = mouseY;
         this.renderBody(graphics, mouseX, mouseY, partial);
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        super.extractRenderState(graphics);
         this.renderLateBody(graphics, mouseX, mouseY, partial);
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
         // PiP screens should render no background
     }
 
@@ -120,7 +123,7 @@ public abstract class PiPWindowBody extends Screen implements PipableScreen {
             this.onWindowClosedExternally();
             return true;
         }
-        return super.keyPressed(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, modifiers));
+        return super.keyPressed(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, modifiers, false));
     }
 
     @Override

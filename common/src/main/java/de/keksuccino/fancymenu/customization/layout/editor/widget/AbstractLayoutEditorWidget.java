@@ -10,6 +10,7 @@ import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.SmoothLineRenderer;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.cursor.CursorHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.menubar.v2.MenuBar;
@@ -19,11 +20,11 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -43,7 +44,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 @SuppressWarnings("unused")
-public abstract class AbstractLayoutEditorWidget extends AbstractContainerEventHandler implements Renderable, NarratableEntry {
+public abstract class AbstractLayoutEditorWidget extends AbstractContainerEventHandler implements MouseRenderable, NarratableEntry {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -826,7 +827,7 @@ public abstract class AbstractLayoutEditorWidget extends AbstractContainerEventH
     }
     
     public boolean keyPressed(int keycode, int scancode, int modifiers) {
-        KeyEvent event = new KeyEvent(keycode, scancode, modifiers);
+        KeyEvent event = new KeyEvent(keycode, scancode, modifiers, false);
         for (GuiEventListener child : this.children()) {
             if (child.keyPressed(event)) return true;
         }
@@ -839,7 +840,7 @@ public abstract class AbstractLayoutEditorWidget extends AbstractContainerEventH
     }
     
     public boolean keyReleased(int keycode, int scancode, int modifiers) {
-        KeyEvent event = new KeyEvent(keycode, scancode, modifiers);
+        KeyEvent event = new KeyEvent(keycode, scancode, modifiers, false);
         for (GuiEventListener child : this.children()) {
             if (child.keyReleased(event)) return true;
         }
@@ -951,7 +952,7 @@ public abstract class AbstractLayoutEditorWidget extends AbstractContainerEventH
         for (TitleBarButton button : this.titleBarButtons) {
             if (button.isMouseOver(localMouseX, localMouseY)) {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                 }
                 button.clickAction.accept(button);
                 return true;
@@ -1002,7 +1003,7 @@ public abstract class AbstractLayoutEditorWidget extends AbstractContainerEventH
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 

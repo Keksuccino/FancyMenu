@@ -13,11 +13,11 @@ import de.keksuccino.fancymenu.util.rendering.AspectRatio;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.resource.PlayableResource;
 import de.keksuccino.fancymenu.util.resource.resources.texture.AnimatedTextureResetFrame;
+import de.keksuccino.fancymenu.util.resource.resources.texture.DynamicGpuTexture;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.fancymenu.util.threading.FancyMenuThreads;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -95,7 +95,7 @@ public class FmaTexture implements ITexture, PlayableResource {
 
     // Single persistent texture that receives frame uploads.
     @Nullable
-    protected volatile DynamicTexture streamingTexture = null;
+    protected volatile DynamicGpuTexture streamingTexture = null;
     @Nullable
     protected volatile Identifier streamingResourceLocation = null;
     @NotNull
@@ -729,48 +729,47 @@ public class FmaTexture implements ITexture, PlayableResource {
             if ((frame.index == 0) && (frame.intro || (this.introFrameCount <= 0))) {
                 this.resetFrame.captureIfAbsent(frame.nativeImage);
             }
-            DynamicTexture currentTexture = this.streamingTexture;
+            DynamicGpuTexture currentTexture = this.streamingTexture;
 
             if ((currentTexture == null) || !this.canUploadFrameToTexture(currentTexture, frame.nativeImage)) {
                 this.replaceStreamingTexture(frame);
                 return;
             }
 
-            RenderSystem.getDevice().createCommandEncoder().writeToTexture(currentTexture.getTexture(), frame.nativeImage);
+            frame.nativeImage.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), currentTexture.getTexture());
         } catch (Exception ex) {
             this.markLoadingFailed();
-            LOGGER.error("[FANCYMENU] Failed to upload streamed FMA frame into DynamicTexture", ex);
+            LOGGER.error("[FANCYMENU] Failed to upload streamed FMA frame into DynamicGpuTexture", ex);
         } finally {
             frame.close();
         }
     }
 
-    protected boolean canUploadFrameToTexture(@NotNull DynamicTexture texture, @NotNull NativeImage frameImage) {
+    protected boolean canUploadFrameToTexture(@NotNull DynamicGpuTexture texture, @NotNull NativeImage frameImage) {
         NativeImage texturePixels = texture.getPixels();
-        return (texturePixels != null)
-                && (texturePixels.getWidth() == frameImage.getWidth())
+        return (texturePixels.getWidth() == frameImage.getWidth())
                 && (texturePixels.getHeight() == frameImage.getHeight());
     }
 
     protected void replaceStreamingTexture(@NotNull DecodedFrame frame) {
         NativeImage frameImage = Objects.requireNonNull(frame.nativeImage, "FMA frame NativeImage was NULL");
-        DynamicTexture previousTexture = this.streamingTexture;
+        DynamicGpuTexture previousTexture = this.streamingTexture;
         Identifier resourceLocation = this.streamingResourceLocation;
-        boolean hadResourceLocation = resourceLocation != null;
         if (resourceLocation == null) {
             resourceLocation = Identifier.fromNamespaceAndPath("fancymenu", "dynamic/fma_stream_" + this.uniqueId);
             this.streamingResourceLocation = resourceLocation;
         } else {
             Minecraft.getInstance().getTextureManager().release(resourceLocation);
         }
-        if ((previousTexture != null) && !hadResourceLocation) {
+        // Releasing the location doesn't close the texture, so the replaced texture gets closed after its location is gone
+        if (previousTexture != null) {
             previousTexture.close();
         }
 
         Identifier textureLocation = resourceLocation;
-        this.streamingTexture = new DynamicTexture(textureLocation::toString, frameImage);
+        this.streamingTexture = new DynamicGpuTexture(textureLocation::toString, frameImage);
         frame.nativeImage = null;
-        Minecraft.getInstance().getTextureManager().register(textureLocation, this.streamingTexture);
+        Minecraft.getInstance().getTextureManager().registerProvider(textureLocation, this.streamingTexture.createProvider());
     }
 
     @Nullable
@@ -980,14 +979,14 @@ public class FmaTexture implements ITexture, PlayableResource {
     }
 
     protected void releaseStreamingTextureNow() {
-        DynamicTexture activeTexture = this.streamingTexture;
+        DynamicGpuTexture activeTexture = this.streamingTexture;
         Identifier activeLocation = this.streamingResourceLocation;
         this.streamingTexture = null;
         this.streamingResourceLocation = null;
         this.releaseStreamingTexture(activeLocation, activeTexture);
     }
 
-    protected void releaseStreamingTexture(@Nullable Identifier resourceLocation, @Nullable DynamicTexture texture) {
+    protected void releaseStreamingTexture(@Nullable Identifier resourceLocation, @Nullable DynamicGpuTexture texture) {
         if (resourceLocation != null) {
             Minecraft.getInstance().getTextureManager().release(resourceLocation);
         }
@@ -995,7 +994,7 @@ public class FmaTexture implements ITexture, PlayableResource {
             try {
                 texture.close();
             } catch (Exception ex) {
-                LOGGER.error("[FANCYMENU] Failed to close streaming DynamicTexture of FMA", ex);
+                LOGGER.error("[FANCYMENU] Failed to close streaming DynamicGpuTexture of FMA", ex);
             }
         }
     }

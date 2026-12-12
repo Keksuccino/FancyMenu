@@ -37,7 +37,7 @@ public abstract class MixinSoundManager implements WorldSoundListenerController 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void after_init_FancyMenu(Options options, CallbackInfo info) {
         if (this.worldSoundEventBridge_FancyMenu == null) {
-            this.worldSoundEventBridge_FancyMenu = (sound, accessor, range) -> {
+            this.worldSoundEventBridge_FancyMenu = (sound, accessor, range, soundEngineLoaded) -> {
                 if (Listeners.ON_WORLD_SOUND_TRIGGERED.hasInstancesListening()) {
                     this.worldSoundEventBridgeDispatchDepth_FancyMenu++;
                     try {

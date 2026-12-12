@@ -1,17 +1,21 @@
 package de.keksuccino.fancymenu.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import de.keksuccino.fancymenu.networking.PacketHandler;
 import de.keksuccino.fancymenu.networking.packets.commands.variable.command.VariableCommandPacket;
 import de.keksuccino.fancymenu.util.CommandUtils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.*;
+import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 
 public class VariableCommand {
 
@@ -20,27 +24,21 @@ public class VariableCommand {
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("fmvariable")
                 .then(Commands.literal("get")
-                        .then(Commands.argument("variable_name", StringArgumentType.string())
-                                .suggests((context, builder) -> {
-                                    return CommandUtils.getStringSuggestions(builder, getVariableNameSuggestions(context.getSource().getPlayerOrException()));
-                                })
+                        .then(Commands.argument("variable_name", StringArgument.string())
+                                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, getVariableNameSuggestions(context.getSource().entity()))))
                                 .executes((stack) -> {
-                                    return getVariable(stack.getSource(), StringArgumentType.getString(stack, "variable_name"));
+                                    return getVariable(stack.getSource(), StringArgument.getString(stack, "variable_name"));
                                 })
                         )
                 )
                 .then(Commands.literal("set")
-                        .then(Commands.argument("variable_name", StringArgumentType.string())
-                                .suggests((context, builder) -> {
-                                    return CommandUtils.getStringSuggestions(builder, getVariableNameSuggestions(context.getSource().getPlayerOrException()));
-                                })
-                                .then(Commands.argument("send_chat_feedback", BoolArgumentType.bool())
-                                        .then(Commands.argument("set_to_value", StringArgumentType.greedyString())
-                                                .suggests((context, builder) -> {
-                                                    return CommandUtils.getStringSuggestions(builder, "<set_to_value>");
-                                                })
+                        .then(Commands.argument("variable_name", StringArgument.string())
+                                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, getVariableNameSuggestions(context.getSource().entity()))))
+                                .then(Commands.argument("send_chat_feedback", BooleanArgument.bool())
+                                        .then(Commands.argument("set_to_value", StringArgument.greedyString())
+                                                .suggests(SuggestLiteralString.suggestLiteral("<set_to_value>"))
                                                 .executes((stack) -> {
-                                                    return setVariable(stack.getSource(), StringArgumentType.getString(stack, "variable_name"), StringArgumentType.getString(stack, "set_to_value"), BoolArgumentType.getBool(stack, "send_chat_feedback"));
+                                                    return setVariable(stack.getSource(), StringArgument.getString(stack, "variable_name"), StringArgument.getString(stack, "set_to_value"), BooleanArgument.getBool(stack, "send_chat_feedback"));
                                                 })
                                         )
                                 )
@@ -49,8 +47,11 @@ public class VariableCommand {
         );
     }
 
-    private static String[] getVariableNameSuggestions(ServerPlayer sender) {
-        List<String> l = new ArrayList<>(Objects.requireNonNullElse(CACHED_VARIABLE_SUGGESTIONS.get(sender.getUUID().toString()), new ArrayList<>()));
+    /**
+     * The suggestions for the player that asked the server for them through a suggestion request, see {@link SuggestionProviders#serverOnly}.
+     */
+    private static String[] getVariableNameSuggestions(@Nullable Entity sender) {
+        List<String> l = (sender instanceof ServerPlayer player) ? new ArrayList<>(Objects.requireNonNullElse(CACHED_VARIABLE_SUGGESTIONS.get(player.getUUID().toString()), new ArrayList<>())) : new ArrayList<>();
         if (l.isEmpty()) {
             l.add("<no_variables_found>");
         }

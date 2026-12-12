@@ -1,8 +1,8 @@
 package de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2;
 
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.Tickable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.jetbrains.annotations.NotNull;
@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class ContextMenuHandler extends AbstractContainerEventHandler implements Renderable, Tickable {
+public class ContextMenuHandler extends AbstractContainerEventHandler implements MouseRenderable, Tickable {
 
     public static final ContextMenuHandler INSTANCE = new ContextMenuHandler();
 

@@ -2,6 +2,7 @@ package de.keksuccino.fancymenu.customization.requirement.ui;
 
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementInstance;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.customization.requirement.Requirement;
@@ -29,7 +30,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.*;
@@ -178,7 +178,7 @@ public class BuildRequirementWindowBody extends PiPWindowBody implements Initial
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     @Override
@@ -608,7 +608,7 @@ public class BuildRequirementWindowBody extends PiPWindowBody implements Initial
         int target = Math.max(0, entryCenter - (visibleHeight / 2));
         int maxScroll = Math.max(1, totalHeight - visibleHeight);
         float scroll = Math.min(1.0F, (float)target / (float)maxScroll);
-        this.requirementsListScrollArea.verticalScrollBar.setScroll(Mth.clamp(scroll, 0.0F, 1.0F));
+        this.requirementsListScrollArea.verticalScrollBar.setScroll(MathUtils.clamp(scroll, 0.0F, 1.0F));
         this.requirementsListScrollArea.updateEntries(null);
     }
 

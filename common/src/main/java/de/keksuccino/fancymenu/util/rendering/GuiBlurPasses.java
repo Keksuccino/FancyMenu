@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.util.rendering;
 
 import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -12,12 +13,14 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -41,6 +44,7 @@ final class GuiBlurPasses {
 
     private static final long IDLE_RELEASE_NANOS = TimeUnit.SECONDS.toNanos(10L);
     private static final GpuFormat LEVEL_FORMAT = GpuFormat.RGBA16_FLOAT;
+    private static final RenderPassLayout LEVEL_LAYOUT = RenderPassLayout.simple("FancyMenu GUI blur level", LEVEL_FORMAT);
     private static final String PASS_INFO_UNIFORM = "BlurPassInfo";
     private static final String COMPOSITE_INFO_UNIFORM = "BlurCompositeInfo";
     private static final String IN_SAMPLER = "InSampler";
@@ -62,10 +66,14 @@ final class GuiBlurPasses {
             .withUniform(BLUR_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform(COMPOSITE_INFO_UNIFORM, UniformType.UNIFORM_BUFFER)
             .build();
+    // Every pass draws one triangle that covers the whole attachment, like vanilla's post-processing passes.
+    private static final RenderPipeline.Snippet FULLSCREEN_PIPELINE_SNIPPET = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withVertexShader("core/screentriangle")
+            .buildSnippet();
     // Level passes replace the texels of one half-float attachment.
-    private static final RenderPipeline.Snippet LEVEL_PIPELINE_SNIPPET = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), LEVEL_FORMAT, ColorTargetState.WRITE_ALL))
-            .withVertexShader("core/screenquad")
+    private static final RenderPipeline.Snippet LEVEL_PIPELINE_SNIPPET = RenderPipeline.builder(FULLSCREEN_PIPELINE_SNIPPET)
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
             .withBindGroupLayout(PASS_BIND_GROUP_LAYOUT)
             .buildSnippet();
     private static final RenderPipeline DOWNSAMPLE_PIPELINE = RenderPipeline.builder(LEVEL_PIPELINE_SNIPPET)
@@ -78,11 +86,10 @@ final class GuiBlurPasses {
             .withShaderDefine("FANCYMENU_BLUR_MAX_TAPS", GuiBlurKernel.MAX_TAPS)
             .build();
     // The composite outputs premultiplied color and keeps the main target's alpha untouched.
-    private static final RenderPipeline COMPOSITE_PIPELINE = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+    private static final RenderPipeline COMPOSITE_PIPELINE = RenderPipeline.builder(FULLSCREEN_PIPELINE_SNIPPET)
             .withLocation(Identifier.withDefaultNamespace("pipeline/fancymenu_blur_composite"))
-            .withVertexShader("core/screenquad")
             .withFragmentShader("post/fancymenu_blur_composite")
-            .withColorTargetState(new ColorTargetState(Optional.of(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
+            .withColorTargetState(new ColorTargetState(Optional.of(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)), ColorTargetState.WRITE_COLOR))
             .withBindGroupLayout(COMPOSITE_BIND_GROUP_LAYOUT)
             .build();
 
@@ -141,8 +148,9 @@ final class GuiBlurPasses {
 
         writeCompositeInfo(plan, sampleBlur, mainTarget.width, mainTarget.height, shape);
         GuiBlurPlan.Region region = plan.composite();
-        try (RenderPass renderPass = encoder.createRenderPass(COMPOSITE_LABEL, mainView, Optional.empty(), null, OptionalDouble.empty(), toRenderArea(region))) {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(COMPOSITE_PIPELINE));
+        // The main target has the same color-only layout as the GUI's own render passes.
+        try (RenderPass renderPass = encoder.createRenderPass(COMPOSITE_LABEL, RenderPassLayouts.COLOR_ONLY, mainView, Optional.empty(), null, OptionalDouble.empty(), toRenderArea(region))) {
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(COMPOSITE_PIPELINE, renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform(COMPOSITE_INFO_UNIFORM, compositeInfoBuffer);
             renderPass.setUniform(BLUR_SAMPLER, blurView, sampler);
@@ -175,8 +183,8 @@ final class GuiBlurPasses {
             return;
         }
         // The render area keeps tile-based GPUs from loading and storing the whole attachment for a small region.
-        try (RenderPass renderPass = encoder.createRenderPass(label, output, Optional.empty(), null, OptionalDouble.empty(), toRenderArea(region))) {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+        try (RenderPass renderPass = encoder.createRenderPass(label, LEVEL_LAYOUT, output, Optional.empty(), null, OptionalDouble.empty(), toRenderArea(region))) {
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform(PASS_INFO_UNIFORM, passInfo);
             renderPass.setUniform(IN_SAMPLER, input, sampler);

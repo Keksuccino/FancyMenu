@@ -222,7 +222,7 @@ public abstract class ConvertVariableWindowBody<T> extends PiPWindowBody impleme
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     private void rebuildPreview(float width) {

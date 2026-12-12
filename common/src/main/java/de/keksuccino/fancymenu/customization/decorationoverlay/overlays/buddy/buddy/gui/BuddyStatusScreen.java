@@ -6,11 +6,12 @@ import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.bu
 import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.buddy.items.PlayBall;
 import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.buddy.leveling.BuddyAchievement;
 import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.buddy.leveling.LevelingManager;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.konkrete.input.MouseInput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.resources.language.I18n;
@@ -26,7 +27,7 @@ import java.util.Map;
 /**
  * A screen that displays and allows management of the buddy's leveling stats.
  */
-public class BuddyStatusScreen implements Renderable {
+public class BuddyStatusScreen implements MouseRenderable {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -279,8 +280,8 @@ public class BuddyStatusScreen implements Renderable {
         // Render background
         int borderXDiff = 35;
         int borderYDiff = 27;
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, textures.getStatusBackgroundTexture(), this.guiX, this.guiY, 0.0F, 0.0F, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, textures.getStatusBorderTexture(), this.guiX - borderXDiff, this.guiY - borderYDiff, 0.0F, 0.0F, SCREEN_BORDER_WIDTH, SCREEN_BORDER_HEIGHT, SCREEN_BORDER_WIDTH, SCREEN_BORDER_HEIGHT);
+        graphics.blit(GuiPipeline.TEXTURED, textures.getStatusBackgroundTexture(), this.guiX, this.guiY, 0.0F, 0.0F, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
+        graphics.blit(GuiPipeline.TEXTURED, textures.getStatusBorderTexture(), this.guiX - borderXDiff, this.guiY - borderYDiff, 0.0F, 0.0F, SCREEN_BORDER_WIDTH, SCREEN_BORDER_HEIGHT, SCREEN_BORDER_WIDTH, SCREEN_BORDER_HEIGHT);
 
         // Render tabs
         renderTabs(graphics, mouseX, mouseY, partial);
@@ -329,7 +330,7 @@ public class BuddyStatusScreen implements Renderable {
             Identifier buttonTexture = isSelected ? textures.getTabButtonSelectedTexture() : textures.getTabButtonTexture();
             
             // Render button background
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, buttonTexture, tabX, tabY, 0.0F, 0.0F, tabWidth, tabHeight, tabWidth, tabHeight);
+            graphics.blit(GuiPipeline.TEXTURED, buttonTexture, tabX, tabY, 0.0F, 0.0F, tabWidth, tabHeight, tabWidth, tabHeight);
 
             // Draw tab text
             int textColor = isSelected ? TEXT_COLOR_WHITE : TEXT_COLOR_MUTED;
@@ -381,7 +382,7 @@ public class BuddyStatusScreen implements Renderable {
         int xpBarY = contentStartY + 140;
         int xpIconX = xpBarX - STATUS_ICON_GAP - STATUS_ICON_SIZE;
         int xpIconY = xpBarY + (STATUS_BAR_HEIGHT - STATUS_ICON_SIZE) / 2;
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, textures.getStatusIconExperienceTexture(), xpIconX, xpIconY, 0.0F, 0.0F, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE);
+        graphics.blit(GuiPipeline.TEXTURED, textures.getStatusIconExperienceTexture(), xpIconX, xpIconY, 0.0F, 0.0F, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE);
         renderTexturedBar(graphics, xpBarX, xpBarY, levelingManager.getLevelProgressPercentage() / 100f, 0.3f, 0.85f, 0.45f, textures.getStatusBarBackgroundTexture(), textures.getStatusBarTexture());
 
         // Fill based on progress to next level
@@ -396,7 +397,7 @@ public class BuddyStatusScreen implements Renderable {
         // Removed attribute points, titles and buttons
 
         if (tooltip != null) {
-            graphics.tooltip(font, List.of(ClientTooltipComponent.create(tooltip.getVisualOrderText())), mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null, false);
+            graphics.tooltip(font, List.of(ClientTooltipComponent.create(tooltip.getVisualOrderText())), mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null, 0);
         }
     }
 
@@ -762,7 +763,7 @@ public class BuddyStatusScreen implements Renderable {
                     break;
             }
 
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, iconTexture, startX, iconY, 0.0F, 0.0F, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE);
+            graphics.blit(GuiPipeline.TEXTURED, iconTexture, startX, iconY, 0.0F, 0.0F, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE, STATUS_ICON_SIZE);
             renderTexturedBar(graphics, barX, barY, fillAmount, tintR, tintG, tintB, textures.getStatusBarBackgroundTexture(), textures.getStatusBarTexture());
 
             if (tooltip == null && isMouseOver(mouseX, mouseY, barX, barY, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT)) {
@@ -775,11 +776,11 @@ public class BuddyStatusScreen implements Renderable {
 
     private static void renderTexturedBar(GuiGraphicsExtractor graphics, int barX, int barY, float fillAmount, float tintR, float tintG, float tintB, Identifier backgroundTexture, Identifier barTexture) {
         float clampedFill = Math.max(0f, Math.min(1f, fillAmount));
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, backgroundTexture, barX, barY, 0.0F, 0.0F, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT);
+        graphics.blit(GuiPipeline.TEXTURED, backgroundTexture, barX, barY, 0.0F, 0.0F, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT);
         int fillWidth = (int)(STATUS_BAR_WIDTH * clampedFill);
         if (fillWidth > 0) {
             de.keksuccino.fancymenu.util.rendering.RenderingUtils.setShaderColor(graphics, tintR, tintG, tintB, 1.0F);
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, barTexture, barX, barY, 0.0F, 0.0F, fillWidth, STATUS_BAR_HEIGHT, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT);
+            graphics.blit(GuiPipeline.TEXTURED, barTexture, barX, barY, 0.0F, 0.0F, fillWidth, STATUS_BAR_HEIGHT, STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT);
             de.keksuccino.fancymenu.util.rendering.RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, 1.0F);
         }
     }

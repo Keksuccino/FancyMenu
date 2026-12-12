@@ -1,16 +1,16 @@
 package de.keksuccino.fancymenu.customization.element.editor;
 
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.function.Supplier;
 
-public class EditorElementBorderDisplay implements Renderable {
+public class EditorElementBorderDisplay implements MouseRenderable {
 
     private static final int LINE_BACKGROUND_HORIZONTAL_PADDING_FANCYMENU = 2;
     private static final int LINE_BACKGROUND_VERTICAL_PADDING_FANCYMENU = 1;

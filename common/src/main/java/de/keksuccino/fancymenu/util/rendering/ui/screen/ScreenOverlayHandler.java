@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import de.keksuccino.fancymenu.util.VanillaEvents;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.Tickable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +26,7 @@ import java.util.function.Supplier;
 public class ScreenOverlayHandler {
 
     public static final ScreenOverlayHandler INSTANCE = new ScreenOverlayHandler(ScreenUtils::getScreen);
-    private static final Renderable PLACEHOLDER_OVERLAY = (graphics, mouseX, mouseY, partial) -> {};
+    private static final Renderable PLACEHOLDER_OVERLAY = graphics -> {};
 
     private final Map<Long, Renderable> overlays = new LinkedHashMap<>();
     private final Map<Long, OverlayVisibilityController> visibilityControllers = new LinkedHashMap<>();
@@ -153,7 +154,7 @@ public class ScreenOverlayHandler {
             if (!isOverlayVisible(entry.getKey(), renderable, screen)) {
                 continue;
             }
-            renderable.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, renderable, mouseX, mouseY);
         }
     }
 

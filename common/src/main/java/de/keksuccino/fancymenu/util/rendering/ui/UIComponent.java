@@ -1,19 +1,20 @@
 package de.keksuccino.fancymenu.util.rendering.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.keksuccino.fancymenu.util.MouseUtil;
 import de.keksuccino.fancymenu.util.VanillaEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class UIComponent extends UIBase implements FocuslessContainerEventHandler, Renderable, NarratableEntry {
+public abstract class UIComponent extends UIBase implements FocuslessContainerEventHandler, MouseRenderable, NarratableEntry {
 
     public float posZ = 0f;
     protected boolean hovered = false;
@@ -80,7 +81,7 @@ public abstract class UIComponent extends UIBase implements FocuslessContainerEv
      * you do anything mouse-pos-related. They corrected to work in this custom-scaled and -translated render environment.
      */
     public double getRealMouseX() {
-        return (this.mc.mouseHandler.xpos() - (this.getTranslatedX() * this.getComponentScale())) / this.getComponentScale();
+        return (MouseUtil.getMouseX() - (this.getTranslatedX() * this.getComponentScale())) / this.getComponentScale();
     }
 
     /**
@@ -88,21 +89,21 @@ public abstract class UIComponent extends UIBase implements FocuslessContainerEv
      * you do anything mouse-pos-related. They corrected to work in this custom-scaled and -translated render environment.
      */
     public double getRealMouseY() {
-        return (this.mc.mouseHandler.ypos() - (this.getTranslatedY() * this.getComponentScale())) / this.getComponentScale();
+        return (MouseUtil.getMouseY() - (this.getTranslatedY() * this.getComponentScale())) / this.getComponentScale();
     }
 
     /**
      * The mouse position after the {@link UIComponent} got translated on render.
      */
     public double getTranslatedMouseX() {
-        return this.mc.mouseHandler.xpos() / this.getComponentScale();
+        return MouseUtil.getMouseX() / this.getComponentScale();
     }
 
     /**
      * The mouse position after the {@link UIComponent} got translated on render.
      */
     public double getTranslatedMouseY() {
-        return this.mc.mouseHandler.ypos() / this.getComponentScale();
+        return MouseUtil.getMouseY() / this.getComponentScale();
     }
 
     protected float getScreenWidth() {
@@ -295,7 +296,7 @@ public abstract class UIComponent extends UIBase implements FocuslessContainerEv
     }
 
     @Override
-    public @NotNull NarrationPriority narrationPriority() {
+    public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 

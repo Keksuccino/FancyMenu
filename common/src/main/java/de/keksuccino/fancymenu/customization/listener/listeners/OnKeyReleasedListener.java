@@ -28,7 +28,7 @@ public class OnKeyReleasedListener extends AbstractListener {
         if (!this.hasInstancesListening()) {
             return;
         }
-        this.lastKeyName = InputConstants.getKey(new KeyEvent(keycode, scancode, modifiers)).getDisplayName().getString();
+        this.lastKeyName = InputConstants.getKey(new KeyEvent(keycode, scancode, modifiers, false)).getDisplayName().getString();
         this.lastKeycode = keycode;
         this.lastScancode = scancode;
         this.lastModifiers = modifiers;

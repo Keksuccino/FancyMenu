@@ -266,7 +266,10 @@ public class KeyframeManagerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
 
 
         if (this.isShowingSmoothingInput) {
@@ -328,7 +331,7 @@ public class KeyframeManagerScreen extends Screen {
         this.renderer.renderOffsetModeCrosshair(graphics, this.width, this.height, this.isOffsetMode);
         this.renderer.renderNotifications(graphics, this.width, this.isRecording, this.activeNotifications);
 
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        super.extractRenderState(graphics);
 
     }
 
@@ -396,7 +399,7 @@ public class KeyframeManagerScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     @Override

@@ -1,33 +1,31 @@
 package de.keksuccino.fancymenu.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import de.keksuccino.fancymenu.networking.PacketHandler;
 import de.keksuccino.fancymenu.networking.packets.commands.opengui.OpenGuiCommandPacket;
-import de.keksuccino.fancymenu.util.CommandUtils;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 
 public class OpenGuiScreenCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        d.register(Commands.literal("openguiscreen").then(Commands.argument("screen_identifier", StringArgumentType.string())
+        d.register(Commands.literal("openguiscreen").then(Commands.argument("screen_identifier", StringArgument.string())
                 .executes((stack) -> {
-                    return openGui(stack.getSource(), StringArgumentType.getString(stack, "screen_identifier"), null);
+                    return openGui(stack.getSource(), StringArgument.getString(stack, "screen_identifier"), null);
                 })
-                .suggests((context, provider) -> {
-                    return CommandUtils.getStringSuggestions(provider, "<screen_identifier>");
-                })
+                .suggests(SuggestLiteralString.suggestLiteral("<screen_identifier>"))
                 .then(Commands.argument("target_players", EntityArgument.players())
-                        .requires(stack -> stack.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .executes(stack -> {
-                            return openGui(stack.getSource(), StringArgumentType.getString(stack, "screen_identifier"), EntityArgument.getPlayers(stack, "target_players"));
+                            return openGui(stack.getSource(), StringArgument.getString(stack, "screen_identifier"), EntityArgument.getPlayers(stack, "target_players"));
                         }))
         ));
     }

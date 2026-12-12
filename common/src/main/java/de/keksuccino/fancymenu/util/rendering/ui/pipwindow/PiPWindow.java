@@ -5,9 +5,11 @@ import de.keksuccino.fancymenu.util.ScreenUtils;
 
 import de.keksuccino.fancymenu.FancyMenu;
 import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.SmoothLineRenderer;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
@@ -18,7 +20,7 @@ import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,7 +28,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -40,7 +41,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
-public class PiPWindow extends AbstractContainerEventHandler implements Renderable {
+public class PiPWindow extends AbstractContainerEventHandler implements MouseRenderable {
 
     public static final int DEFAULT_TITLE_BAR_HEIGHT = 21;
     public static final int DEFAULT_BORDER_THICKNESS = 1;
@@ -316,7 +317,7 @@ public class PiPWindow extends AbstractContainerEventHandler implements Renderab
         this.screenRendering = true;
         try {
             RenderingUtils.setVanillaMenuBlurringBlocked(true);
-            this.screen.extractRenderState(graphics, localMouseX, localMouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.screen, localMouseX, localMouseY);
             RenderingUtils.setVanillaMenuBlurringBlocked(false);
         } finally {
             this.screenRendering = false;
@@ -373,7 +374,7 @@ public class PiPWindow extends AbstractContainerEventHandler implements Renderab
             if (this.materialIcon != null) {
                 this.materialIcon.render(graphics, iconX, iconY, iconSize, iconSize, this.titleBarIconTintEnabled ? theme.getUIIconColor(1.0F) : -1);
             } else if (this.icon != null) {
-                RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, this.icon, iconX, iconY, 0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
+                RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, this.icon, iconX, iconY, 0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
             }
             if (renderedIcon) {
                 textStartX = iconX + iconSize + iconPadding;
@@ -643,7 +644,7 @@ public class PiPWindow extends AbstractContainerEventHandler implements Renderab
             materialIcon.render(graphics, iconX, iconY, safeIconSize, safeIconSize, UIBase.getUITheme().getUIIconColor(1.0F));
         } else {
             UIBase.getUITheme().setUITextureShaderColor(graphics, 1.0F);
-            RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, resourceIcon, iconX, iconY, 0.0F, 0.0F, safeIconSize, safeIconSize, safeIconSize, safeIconSize);
+            RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, resourceIcon, iconX, iconY, 0.0F, 0.0F, safeIconSize, safeIconSize, safeIconSize, safeIconSize);
             RenderingUtils.resetShaderColor(graphics);
         }
     }
@@ -1504,7 +1505,7 @@ public class PiPWindow extends AbstractContainerEventHandler implements Renderab
         if (!this.visible || isInputLocked()) {
             return false;
         }
-        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers, false);
         if (super.keyPressed(event)) {
             return true;
         }
@@ -1520,7 +1521,7 @@ public class PiPWindow extends AbstractContainerEventHandler implements Renderab
         if (!this.visible || isInputLocked()) {
             return false;
         }
-        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers, false);
         if (super.keyReleased(event)) {
             return true;
         }

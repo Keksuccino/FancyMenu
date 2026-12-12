@@ -4,7 +4,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -15,17 +15,15 @@ import com.mojang.blaze3d.vertex.MeshData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 public class FlexibleCubeMap implements AutoCloseable {
 
@@ -46,7 +44,7 @@ public class FlexibleCubeMap implements AutoCloseable {
 		}
 	}
 
-	public void render(float rotXInDegrees, float rotYInDegrees, float fov, int width, int height, GpuTextureView colorTexture, GpuTextureView depthTexture) {
+	public void render(float rotXInDegrees, float rotYInDegrees, float fov, int width, int height, GpuTextureView colorTexture) {
 		RenderSystem.backupProjectionMatrix();
 		try {
 			this.projection.setupPerspective(0.05F, 10.0F, fov, width, height);
@@ -67,16 +65,17 @@ public class FlexibleCubeMap implements AutoCloseable {
 				modelViewStack.popMatrix();
 			}
 
+			// Minecraft's panorama pipeline only draws to a color target, like its own cube map does
 			try (RenderPass renderPass = RenderSystem.getDevice()
 				.createCommandEncoder()
-				.createRenderPass(() -> "FancyMenu Cubemap", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
-				renderPass.setPipeline(RenderSystem.getCompiledPipeline(renderPipeline));
+				.createRenderPass(() -> "FancyMenu Cubemap", RenderPassLayouts.COLOR_ONLY, colorTexture)) {
+				renderPass.setPipeline(RenderSystem.getCompiledPipeline(renderPipeline, renderPass.activeSubpass()));
 				RenderSystem.bindDefaultUniforms(renderPass);
 				renderPass.setVertexBuffer(0, this.vertexBuffer.slice());
 				renderPass.setIndexBuffer(indexBuffer, indices.type());
 				renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-				AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(this.location);
-				renderPass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
+				TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(this.location);
+				renderPass.setUniform("Sampler0", texture.textureView(), texture.sampler());
 				renderPass.drawIndexed(36, 1, 0, 0, 0);
 			}
 		} finally {

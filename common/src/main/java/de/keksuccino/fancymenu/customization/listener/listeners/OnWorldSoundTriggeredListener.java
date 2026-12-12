@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -109,16 +108,15 @@ public class OnWorldSoundTriggeredListener extends AbstractListener {
 
     @Nullable
     private String resolveSoundIdentifier(@NotNull SoundInstance sound) {
+        // Sound engine listeners only get sounds that got resolved to a real sound, so getSound() never throws here
         Sound resolvedSound = sound.getSound();
-        if ((resolvedSound != null) && (resolvedSound != SoundManager.EMPTY_SOUND) && (resolvedSound != SoundManager.INTENTIONALLY_EMPTY_SOUND)) {
-            Identifier path = resolvedSound.getPath();
-            if (path != null) {
-                return path.toString();
-            }
-            Identifier directLocation = resolvedSound.getLocation();
-            if (directLocation != null) {
-                return directLocation.toString();
-            }
+        Identifier path = resolvedSound.getPath();
+        if (path != null) {
+            return path.toString();
+        }
+        Identifier directLocation = resolvedSound.getLocation();
+        if (directLocation != null) {
+            return directLocation.toString();
         }
         Identifier fallback = sound.getIdentifier();
         return (fallback != null) ? fallback.toString() : null;

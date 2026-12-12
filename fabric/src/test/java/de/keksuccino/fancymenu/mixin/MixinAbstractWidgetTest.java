@@ -33,7 +33,7 @@ class MixinAbstractWidgetTest {
 
         widget.active = false;
         assertFalse(clickHook(widget, 60, 30, InputConstants.MOUSE_BUTTON_LEFT).isCancelled());
-        widget.visible = false;
+        widget.setShown(false);
         assertFalse(clickHook(widget, 60, 30, InputConstants.MOUSE_BUTTON_LEFT).isCancelled());
     }
 
@@ -82,6 +82,10 @@ class MixinAbstractWidgetTest {
             this.height = 20;
         }
 
+        private void setShown(boolean shown) {
+            this.visible = shown;
+        }
+
         private void resize(int width, int height) {
             this.width = width;
             this.height = height;
@@ -98,7 +102,7 @@ class MixinAbstractWidgetTest {
         }
 
         @Override
-        public boolean isHoveredOrFocused() {
+        public boolean isHighlighted() {
             return this.isHovered || this.focused;
         }
 

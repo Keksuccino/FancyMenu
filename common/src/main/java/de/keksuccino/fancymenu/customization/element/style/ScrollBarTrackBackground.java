@@ -7,7 +7,7 @@ import de.keksuccino.fancymenu.util.rendering.ui.scroll.v2.scrollbar.ScrollBar;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
@@ -63,7 +63,7 @@ public final class ScrollBarTrackBackground {
         if ((width <= 0) || (height <= 0)) return;
         int borderX = Math.max(0, this.nineSliceBorderX.getInteger());
         int borderY = Math.max(0, this.nineSliceBorderY.getInteger());
-        RenderingUtils.blitNineSlicedTexture(graphics, RenderPipelines.GUI_TEXTURED, location, x, y, width, height, Math.max(1, texture.getWidth()), Math.max(1, texture.getHeight()), borderY, borderX, borderY, borderX, RenderingUtils.multiplyAlphaInColor(-1, opacity), true);
+        RenderingUtils.blitNineSlicedTexture(graphics, GuiPipeline.TEXTURED, location, x, y, width, height, Math.max(1, texture.getWidth()), Math.max(1, texture.getHeight()), borderY, borderX, borderY, borderX, RenderingUtils.multiplyAlphaInColor(-1, opacity), true);
     }
 
 }

@@ -92,7 +92,7 @@ public final class IndentedLineWrapper {
         MutableComponent start = Component.empty();
         MutableComponent end = Component.empty();
         int[] position = new int[] { 0 };
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             int from = position[0];
             int to = from + text.length();
             if (to <= index) {

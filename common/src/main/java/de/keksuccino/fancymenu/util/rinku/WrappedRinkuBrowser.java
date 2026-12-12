@@ -11,9 +11,9 @@ import de.keksuccino.fancymenu.util.threading.FancyMenuExecutors;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
@@ -155,7 +155,7 @@ public class WrappedRinkuBrowser extends AbstractWidget implements Closeable, Na
     }
 
     @Override
-    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
         if (this.closed) {
             return;
@@ -172,7 +172,7 @@ public class WrappedRinkuBrowser extends AbstractWidget implements Closeable, Na
 
             RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, this.opacity);
             try {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, frameLocation, this.getX(), this.getY(), 0.0F, 0.0F, this.getWidth(), this.getHeight(), this.getWidth(), this.getHeight());
+                graphics.blit(GuiPipeline.TEXTURED, frameLocation, this.getX(), this.getY(), 0.0F, 0.0F, this.getWidth(), this.getHeight(), this.getWidth(), this.getHeight());
             } finally {
                 RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, 1.0F);
             }

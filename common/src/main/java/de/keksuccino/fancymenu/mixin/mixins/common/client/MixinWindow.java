@@ -1,6 +1,8 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Window;
 import de.keksuccino.fancymenu.util.ScreenUtils;
 import de.keksuccino.fancymenu.util.input.InputUtils;
@@ -14,7 +16,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Window.class)
@@ -49,14 +50,19 @@ public abstract class MixinWindow implements FancyWindow {
 
     // Dev-only off-screen test client mode (see OffscreenTestClient and TESTING_GUIDELINES.md)
 
-    /** @reason Creates the game window hidden in the off-screen test client mode. */
-    @ModifyArg(method = "createWindow", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"), index = 3)
-    private long modify_createWindow_FancyMenu(long flags) {
-        return OffscreenTestClient.modifyWindowFlags(flags);
+    /**
+     * @reason Keeps the game window hidden in the off-screen test client mode.
+     * Minecraft creates the window hidden and shows it here once the game is set up. The rest of the method still runs,
+     * because it syncs the window state and reads the framebuffer size, which also work for hidden windows.
+     */
+    @WrapOperation(method = "show", at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_ShowWindow(J)Z", remap = false))
+    private boolean wrap_SDL_ShowWindow_FancyMenu(long window, Operation<Boolean> original) {
+        if (OffscreenTestClient.isEnabled()) return true;
+        return original.call(window);
     }
 
     /** @reason Keeps off-screen test clients windowed, because SDL shows fullscreen windows. */
-    // Targets all constructors, because the constructor without maximum window size only delegates to the other one
+    // Targets every constructor that reads the fullscreen option
     @ModifyExpressionValue(method = "<init>*", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/DisplayData;isFullscreen()Z"))
     private boolean modify_isFullscreen_FancyMenu(boolean fullscreen) {
         return fullscreen && !OffscreenTestClient.isEnabled();

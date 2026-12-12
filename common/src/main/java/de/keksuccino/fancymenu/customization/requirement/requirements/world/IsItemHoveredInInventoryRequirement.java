@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.customization.requirement.Requirement;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinAbstractContainerScreen;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorFormattingRule;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
@@ -41,7 +42,8 @@ public class IsItemHoveredInInventoryRequirement extends Requirement {
         try {
             Screen screen = ScreenUtils.getScreen();
             if (!(screen instanceof AbstractContainerScreen<?>)) return false;
-            Slot hoveredSlot = ((IMixinAbstractContainerScreen) screen).get_hoveredSlot_FancyMenu();
+            SlotWidget hoveredSlotWidget = ((IMixinAbstractContainerScreen) screen).invoke_getHoveredSlot_FancyMenu();
+            Slot hoveredSlot = (hoveredSlotWidget != null) ? hoveredSlotWidget.slot() : null;
             return (hoveredSlot != null) && hoveredSlot.hasItem();
         } catch (Exception ex) {
             LOGGER.error("[FANCYMENU] Failed to handle '" + this.getIdentifier() + "' loading requirement!", ex);

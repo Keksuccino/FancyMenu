@@ -23,7 +23,7 @@ public class MixinSDLEventHandler {
 
     /** @reason SDL ends every file drag with this event, both when the files got dropped and when the drag left the window. */
     @Inject(method = "handleDropCompleteEvent", at = @At("HEAD"))
-    private void before_handleDropCompleteEvent_FancyMenu(SDL_Event event, CallbackInfo info) {
+    private void before_handleDropCompleteEvent_FancyMenu(CallbackInfo info) {
         FileDragTracker.onDragEnd();
     }
 

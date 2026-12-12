@@ -7,7 +7,7 @@ import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -73,7 +73,7 @@ final class ProfileUiRendering {
     }
 
     private static void blitTexture(@NotNull GuiGraphicsExtractor graphics, @NotNull Identifier location, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, int textureWidth, int textureHeight, int color) {
-        RenderingUtils.blitF(graphics, RenderPipelines.GUI_TEXTURED, location, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, color);
+        RenderingUtils.blitF(graphics, GuiPipeline.TEXTURED, location, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, color);
     }
 
     /**

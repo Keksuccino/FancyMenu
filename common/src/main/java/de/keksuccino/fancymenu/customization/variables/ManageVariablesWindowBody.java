@@ -2,6 +2,7 @@ package de.keksuccino.fancymenu.customization.variables;
 
 import de.keksuccino.fancymenu.customization.aiexport.AiExportMenus;
 import de.keksuccino.fancymenu.customization.aiexport.exporters.VariablesAiExporter;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.VanillaEvents;
 import de.keksuccino.fancymenu.util.cycle.CommonCycles;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
@@ -33,7 +34,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -329,8 +329,8 @@ public class ManageVariablesWindowBody extends PiPWindowBody implements InitialW
         }
 
         if (onlyShortcutModifierDown && (shortcutKey == SDLKeycode.SDLK_S)) {
-            if ((this.doneButton != null) && this.doneButton.visible && this.doneButton.active) {
-                this.doneButton.onPress(new KeyEvent(keyCode, scanCode, modifiers));
+            if ((this.doneButton != null) && this.doneButton.isVisible() && this.doneButton.active) {
+                this.doneButton.onPress(new KeyEvent(keyCode, scanCode, modifiers, false));
                 return true;
             }
         }
@@ -533,7 +533,7 @@ public class ManageVariablesWindowBody extends PiPWindowBody implements InitialW
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     @Override
@@ -1020,8 +1020,8 @@ public class ManageVariablesWindowBody extends PiPWindowBody implements InitialW
     private void applySnapshot(@NotNull VariablesSnapshot snapshot) {
         VariableHandler.replaceVariables(snapshot.variables());
         this.updateVariablesList();
-        this.variableListScrollArea.verticalScrollBar.setScroll(Mth.clamp(snapshot.verticalScroll(), 0.0F, 1.0F));
-        this.variableListScrollArea.horizontalScrollBar.setScroll(Mth.clamp(snapshot.horizontalScroll(), 0.0F, 1.0F));
+        this.variableListScrollArea.verticalScrollBar.setScroll(MathUtils.clamp(snapshot.verticalScroll(), 0.0F, 1.0F));
+        this.variableListScrollArea.horizontalScrollBar.setScroll(MathUtils.clamp(snapshot.horizontalScroll(), 0.0F, 1.0F));
         this.variableListScrollArea.updateEntries(null);
         this.restoreSelection(snapshot.selectedVariableName());
         this.contextMenuTargetVariableName = snapshot.contextMenuTargetVariableName();

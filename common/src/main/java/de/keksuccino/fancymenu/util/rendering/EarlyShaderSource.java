@@ -1,8 +1,9 @@
 package de.keksuccino.fancymenu.util.rendering;
 
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -34,6 +35,7 @@ public final class EarlyShaderSource implements ShaderSource {
     private static final Logger LOGGER = LogManager.getLogger();
     private static final String FANCYMENU_NAMESPACE = "fancymenu";
     private static final String FANCYMENU_SHADER_PREFIX = "fancymenu_";
+    private static final String SHADER_DIRECTORY = "shaders";
     private static final String INCLUDE_DIRECTORY = "shaders/include/";
 
     private final ShaderSource vanillaSource;
@@ -55,7 +57,7 @@ public final class EarlyShaderSource implements ShaderSource {
     public @Nullable String getShader(@NotNull Identifier id, @NotNull ShaderType type) {
         // FancyMenu shaders skip the vanilla source, because it logs an error for every shader that is not part of the vanilla pack.
         if (!isFancyMenuShader(id)) return this.vanillaSource.getShader(id, type);
-        return this.read(type.idConverter().idToFile(id));
+        return this.read(new FileToIdConverter(SHADER_DIRECTORY, type.getExtension()).idToFile(id));
     }
 
     @Override

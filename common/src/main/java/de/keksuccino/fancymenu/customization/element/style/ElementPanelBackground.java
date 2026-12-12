@@ -6,7 +6,7 @@ import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import java.util.function.IntSupplier;
@@ -126,11 +126,11 @@ public final class ElementPanelBackground {
         int color = RenderingUtils.multiplyAlphaInColor(-1, opacity);
         if (nineSliced) {
             // A stretched texture is nine pieces for every size of the element, a tiled one is a piece per repetition
-            RenderingUtils.blitNineSlicedTexture(graphics, RenderPipelines.GUI_TEXTURED, location, area[0], area[1], area[2], area[3], textureWidth, textureHeight, borderY, borderX, borderY, borderX, color, !tiled);
+            RenderingUtils.blitNineSlicedTexture(graphics, GuiPipeline.TEXTURED, location, area[0], area[1], area[2], area[3], textureWidth, textureHeight, borderY, borderX, borderY, borderX, color, !tiled);
         } else if (tiled) {
-            RenderingUtils.blitRepeat(graphics, RenderPipelines.GUI_TEXTURED, location, area[0], area[1], area[2], area[3], textureWidth, textureHeight, color);
+            RenderingUtils.blitRepeat(graphics, GuiPipeline.TEXTURED, location, area[0], area[1], area[2], area[3], textureWidth, textureHeight, color);
         } else {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, location, area[0], area[1], 0.0F, 0.0F, area[2], area[3], textureWidth, textureHeight, textureWidth, textureHeight, color);
+            graphics.blit(GuiPipeline.TEXTURED, location, area[0], area[1], 0.0F, 0.0F, area[2], area[3], textureWidth, textureHeight, textureWidth, textureHeight, color);
         }
     }
 

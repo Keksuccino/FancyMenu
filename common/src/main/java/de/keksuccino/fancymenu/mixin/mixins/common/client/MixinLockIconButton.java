@@ -1,12 +1,11 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import com.llamalad7.mixinextras.injector.WrapWithCondition;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.LockIconButton;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -36,7 +35,7 @@ public abstract class MixinLockIconButton extends Button {
      * @reason Lock buttons never render their message, so with a FancyMenu label they render like a normal button and the label replaces the padlock.
      */
     @Inject(method = "extractContents", at = @At("HEAD"), cancellable = true)
-    private void before_extractContents_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
+    private void before_extractContents_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         if (this.getCustomLabelToRender_FancyMenu() == null) return;
         this.extractDefaultSprite(graphics);
         this.extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
@@ -47,8 +46,8 @@ public abstract class MixinLockIconButton extends Button {
      * @reason The padlock is part of the lock button's Vanilla sprite, so the button never renders the background FancyMenu customizes.
      * A custom background replaces that sprite, so FancyMenu renders its own padlock on top of it to keep showing if the difficulty is locked.
      */
-    @WrapWithCondition(method = "extractContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private boolean wrap_blitSprite_in_extractContents_FancyMenu(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
+    @WrapWithCondition(method = "extractContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private boolean wrap_blitSprite_in_extractContents_FancyMenu(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
         if (((CustomizableWidget)(Object)this).renderCustomBackgroundFancyMenu(this, graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight())) return true;
         this.renderPadlockIcon_FancyMenu(graphics);
         return false;
@@ -59,7 +58,7 @@ public abstract class MixinLockIconButton extends Button {
     private Component getCustomLabelToRender_FancyMenu() {
         CustomizableWidget widget = (CustomizableWidget)(Object)this;
         Component hoverLabel = widget.getHoverLabelFancyMenu();
-        if (hoverLabel != null && this.isHoveredOrFocused() && this.visible && this.active) return hoverLabel;
+        if (hoverLabel != null && this.isHighlighted() && this.visible && this.active) return hoverLabel;
         return widget.getCustomLabelFancyMenu();
     }
 
@@ -72,7 +71,7 @@ public abstract class MixinLockIconButton extends Button {
         int iconX = this.getX() + (this.getWidth() - size) / 2;
         int iconY = this.getY() + (this.getHeight() - size) / 2;
         Identifier icon = this.isLocked() ? LOCKED_ICON_TEXTURE_FANCYMENU : UNLOCKED_ICON_TEXTURE_FANCYMENU;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, icon, iconX, iconY, 0.0F, 0.0F, size, size, size, size, ARGB.white(this.alpha));
+        graphics.blit(GuiPipeline.TEXTURED, icon, iconX, iconY, 0.0F, 0.0F, size, size, size, size, ARGB.white(this.alpha));
     }
 
 }

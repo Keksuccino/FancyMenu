@@ -18,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
@@ -1120,7 +1121,7 @@ class ScrollAreaElementTest {
     private static final class TestWidget implements GuiEventListener, NarratableEntry {
 
         @Override
-        public @NotNull NarrationPriority narrationPriority() {
+        public @NotNull NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
             return NarrationPriority.NONE;
         }
 

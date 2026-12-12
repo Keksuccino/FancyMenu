@@ -75,18 +75,18 @@ public abstract class MixinDeathScreen extends Screen {
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void after_render_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+    private void after_render_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         if (!this.isCustomizableFancyMenu()) {
             return;
         }
         if (this.causeOfDeathTextFancyMenu != null) {
-            this.renderCauseOfDeathTooltipFancyMenu(graphics, mouseX, mouseY);
+            this.renderCauseOfDeathTooltipFancyMenu(graphics, graphics.mouseX(), graphics.mouseY());
         }
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void before_mouseClicked_FancyMenu(MouseButtonEvent event, boolean isDoubleClick, CallbackInfoReturnable<Boolean> info) {
-        if (!this.isCustomizableFancyMenu() || this.causeOfDeathTextFancyMenu == null || this.causeOfDeath == null) {
+        if (!event.isLeftMouse() || !this.isCustomizableFancyMenu() || this.causeOfDeathTextFancyMenu == null || this.causeOfDeath == null) {
             return;
         }
         if (!this.causeOfDeathTextFancyMenu.isTextHovered(event.x(), event.y())) {

@@ -46,10 +46,10 @@ public class ItemKeyScreen extends StringBuilderScreen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         if (this.itemKeySuggestions != null) {
-            this.itemKeySuggestions.extractRenderState(graphics, mouseX, mouseY);
+            this.itemKeySuggestions.extractRenderState(graphics);
         }
     }
 

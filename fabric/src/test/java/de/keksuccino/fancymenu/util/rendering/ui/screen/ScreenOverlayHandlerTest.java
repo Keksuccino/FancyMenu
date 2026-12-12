@@ -335,7 +335,7 @@ class ScreenOverlayHandlerTest {
         private int tickCount;
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
         }
 
         @Override

@@ -23,6 +23,7 @@ import de.keksuccino.fancymenu.util.rendering.AspectRatio;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.SmoothCircleRenderer;
 import de.keksuccino.fancymenu.util.rendering.SmoothRectangleRenderer;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
@@ -36,7 +37,7 @@ import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?>, N extends AbstractElement> implements Renderable, GuiEventListener, ContextMenuBuilder<E>, PropertyHolder {
+public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?>, N extends AbstractElement> implements MouseRenderable, GuiEventListener, ContextMenuBuilder<E>, PropertyHolder {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -936,7 +937,7 @@ public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?
             int texH = size[1];
             int texX = this.getX() + (this.getWidth() / 2) - (texW / 2);
             int texY = this.getY() + (this.getHeight() / 2) - (texH / 2);
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, DRAGGING_NOT_ALLOWED_TEXTURE, texX, texY, 0.0F, 0.0F, texW, texH, texW, texH);
+            graphics.blit(GuiPipeline.TEXTURED, DRAGGING_NOT_ALLOWED_TEXTURE, texX, texY, 0.0F, 0.0F, texW, texH, texW, texH);
         }
     }
 
@@ -949,7 +950,7 @@ public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?
             int texX = this.getX() + this.getWidth() - texW;
             int texY = this.getY();
             UIBase.setShaderColor(graphics, UIBase.getUITheme().warning_color);
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, DEPRECATED_WARNING_TEXTURE, texX, texY, 0.0F, 0.0F, texW, texH, texW, texH);
+            graphics.blit(GuiPipeline.TEXTURED, DEPRECATED_WARNING_TEXTURE, texX, texY, 0.0F, 0.0F, texW, texH, texW, texH);
             RenderingUtils.resetShaderColor(graphics);
         }
     }
@@ -2271,7 +2272,7 @@ public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?
         LEFT
     }
 
-    public class RotationGrabber implements Renderable {
+    public class RotationGrabber implements MouseRenderable {
 
         protected int size = RESIZE_INDICATOR_SIZE; // Size of the grabber
         protected boolean hovered = false;
@@ -2350,7 +2351,7 @@ public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?
 
     }
 
-    public class VerticalTiltGrabber implements Renderable {
+    public class VerticalTiltGrabber implements MouseRenderable {
 
         protected int size = RESIZE_INDICATOR_SIZE; // Size of the grabber
         protected boolean hovered = false;
@@ -2418,7 +2419,7 @@ public abstract class AbstractEditorElement<E extends AbstractEditorElement<?, ?
 
     }
 
-    public class HorizontalTiltGrabber implements Renderable {
+    public class HorizontalTiltGrabber implements MouseRenderable {
 
         protected int size = RESIZE_INDICATOR_SIZE; // Size of the grabber
         protected boolean hovered = false;

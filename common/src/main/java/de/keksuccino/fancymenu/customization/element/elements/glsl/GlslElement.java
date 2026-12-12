@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.customization.aiexport.AiExportRuntimeInfo;
 import de.keksuccino.fancymenu.customization.aiexport.AiExportWriter;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.file.FileFilter;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.glsl.GlslOwnedResourceLifecycle;
@@ -13,7 +14,6 @@ import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,7 +86,7 @@ public class GlslElement extends AbstractElement implements AiExportRuntimeInfo 
         int w = this.getAbsoluteWidth();
         int h = this.getAbsoluteHeight();
 
-        float resolvedOpacity = Mth.clamp(this.opacity * Math.max(0.0F, this.opacityMultiplier.getFloat()), 0.0F, 1.0F);
+        float resolvedOpacity = MathUtils.clamp(this.opacity * Math.max(0.0F, this.opacityMultiplier.getFloat()), 0.0F, 1.0F);
 
         boolean rendered = this.shaderRuntime.render(
                 graphics,

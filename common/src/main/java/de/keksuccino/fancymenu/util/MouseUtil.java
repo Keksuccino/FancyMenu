@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.util;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinMouseHandler;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.NotNull;
 
@@ -236,11 +237,11 @@ public class MouseUtil {
     }
 
     public static double getMouseX() {
-        return MC.mouseHandler.xpos();
+        return ((IMixinMouseHandler) MC.mouseHandler).get_xpos_FancyMenu();
     }
 
     public static double getMouseY() {
-        return MC.mouseHandler.ypos();
+        return ((IMixinMouseHandler) MC.mouseHandler).get_ypos_FancyMenu();
     }
 
     public enum MouseButton {

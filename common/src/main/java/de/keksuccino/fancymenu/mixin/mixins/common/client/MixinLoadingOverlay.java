@@ -19,6 +19,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,22 +28,24 @@ import java.util.Objects;
 @Mixin(LoadingOverlay.class)
 public abstract class MixinLoadingOverlay {
 
-    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void before_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
-        // Fire RenderPre event for current screen in loading overlay
-        if (ScreenUtils.getScreen() != null) {
-            RenderingUtils.executeAllPreRenderTasks(graphics, mouseX, mouseY, partial);
-            EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Pre(ScreenUtils.getScreen(), graphics, mouseX, mouseY, partial));
-        }
+    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void before_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
+        this.fireRenderScreenPre_FancyMenu(graphics);
     }
 
-    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", shift = At.Shift.AFTER))
-    private void after_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
-        // Fire RenderPost event for current screen in loading overlay
-        if (ScreenUtils.getScreen() != null) {
-            EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Post(ScreenUtils.getScreen(), graphics, mouseX, mouseY, partial));
-            RenderingUtils.executeAllPostRenderTasks(graphics, mouseX, mouseY, partial);
-        }
+    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", shift = At.Shift.AFTER))
+    private void after_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
+        this.fireRenderScreenPost_FancyMenu(graphics);
+    }
+
+    // While the overlay fades out, Vanilla extracts the screen in a lambda given to this call, so the render events get fired in there
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractWithoutMouse(Ljava/lang/Runnable;)V"))
+    private void wrap_extractWithoutMouse_in_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, Runnable extraction, Operation<Void> original) {
+        original.call(graphics, (Runnable) () -> {
+            this.fireRenderScreenPre_FancyMenu(graphics);
+            extraction.run();
+            this.fireRenderScreenPost_FancyMenu(graphics);
+        });
     }
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;init(II)V"))
@@ -69,6 +72,30 @@ public abstract class MixinLoadingOverlay {
         // Fire Post Screen Init events, because they normally don't get fired in the loading overlay
         EventHandler.INSTANCE.postEvent(new InitOrResizeScreenEvent.Post(Objects.requireNonNull(instance), InitOrResizeScreenEvent.InitializationPhase.INIT));
         EventHandler.INSTANCE.postEvent(new InitOrResizeScreenCompletedEvent(Objects.requireNonNull(instance), InitOrResizeScreenEvent.InitializationPhase.INIT));
+    }
+
+    @Unique
+    private void fireRenderScreenPre_FancyMenu(GuiGraphicsExtractor graphics) {
+        // Fire RenderPre event for current screen in loading overlay
+        if (ScreenUtils.getScreen() != null) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
+            float partial = graphics.partialTicks();
+            RenderingUtils.executeAllPreRenderTasks(graphics, mouseX, mouseY, partial);
+            EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Pre(ScreenUtils.getScreen(), graphics, mouseX, mouseY, partial));
+        }
+    }
+
+    @Unique
+    private void fireRenderScreenPost_FancyMenu(GuiGraphicsExtractor graphics) {
+        // Fire RenderPost event for current screen in loading overlay
+        if (ScreenUtils.getScreen() != null) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
+            float partial = graphics.partialTicks();
+            EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Post(ScreenUtils.getScreen(), graphics, mouseX, mouseY, partial));
+            RenderingUtils.executeAllPostRenderTasks(graphics, mouseX, mouseY, partial);
+        }
     }
 
 }

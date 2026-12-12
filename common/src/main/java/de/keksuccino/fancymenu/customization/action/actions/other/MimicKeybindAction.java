@@ -9,6 +9,7 @@ import de.keksuccino.fancymenu.util.LocalizationUtils;
 import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.cycle.CommonCycles;
 import de.keksuccino.fancymenu.util.input.KeyMappingUtils;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.message.MessageDialogStyle;
@@ -121,7 +122,7 @@ public class MimicKeybindAction extends Action {
         long window = WindowHandler.getWindowHandle();
         int keyCode = key.getValue();
         int scanCode = SDLKeyboard.SDL_GetKeyFromScancode(keyCode, (short) 0, false);
-        ((IMixinKeyboardHandler)handler).invoke_keyPress_FancyMenu(window, 1, new KeyEvent(keyCode, scanCode, 0));
+        ((IMixinKeyboardHandler)handler).invoke_keyPress_FancyMenu(window, 1, new KeyEvent(keyCode, scanCode, 0, false));
 
         if (keepPressed) {
             startHoldThread(keyMapping, key, keyCode, scanCode, true, holdDurationMs);
@@ -134,7 +135,7 @@ public class MimicKeybindAction extends Action {
     private void releaseKeyboardKey(@NotNull InputConstants.Key key, int keyCode, int scanCode) {
         Minecraft minecraft = Minecraft.getInstance();
         KeyboardHandler handler = minecraft.keyboardHandler;
-        ((IMixinKeyboardHandler)handler).invoke_keyPress_FancyMenu(WindowHandler.getWindowHandle(), 0, new KeyEvent(keyCode, scanCode, 0));
+        ((IMixinKeyboardHandler)handler).invoke_keyPress_FancyMenu(WindowHandler.getWindowHandle(), 0, new KeyEvent(keyCode, scanCode, 0, false));
         KeyMapping.set(key, false);
     }
 
@@ -332,7 +333,7 @@ public class MimicKeybindAction extends Action {
 
         @Override
         public void renderLateBody(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            this.suggestions.extractRenderState(graphics, mouseX, mouseY);
+            GuiMouse.extractRenderState(graphics, this.suggestions, mouseX, mouseY);
         }
 
         @Override

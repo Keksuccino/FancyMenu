@@ -11,6 +11,7 @@ import de.keksuccino.fancymenu.util.SerializationHelper;
 import de.keksuccino.fancymenu.util.enums.LocalizedCycleEnum;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.entity.FancyEntityRendererUtils;
 import de.keksuccino.fancymenu.util.rendering.entity.WrappedFancyPlayerWidget;
 import net.minecraft.client.Minecraft;
@@ -174,7 +175,7 @@ public class PlayerEntityElement extends AbstractElement {
 
                 this.updateEntityProperties();
 
-                this.widget.extractRenderState(graphics, mouseX, mouseY, partial);
+                GuiMouse.extractRenderState(graphics, this.widget, mouseX, mouseY);
 
             }
 

@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.customization.decorationoverlay.overlays.buddy.bu
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -59,7 +60,7 @@ public class Poop {
             float alpha = 1.0f - (cleaningAnimation / (float)CLEANING_DURATION);
             int color = (int)(alpha * 255) << 24 | 0xFFFFFF;
             DrawableColor.of(color).setAsShaderColor(graphics);
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+            graphics.blit(GuiPipeline.TEXTURED, 
                 texture,
                 x - size/2, y - size/2,
                 0, 0,
@@ -68,7 +69,7 @@ public class Poop {
             );
             RenderingUtils.resetShaderColor(graphics);
         } else {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, 
+            graphics.blit(GuiPipeline.TEXTURED, 
                 texture,
                 x - size/2, y - size/2,
                 0, 0,

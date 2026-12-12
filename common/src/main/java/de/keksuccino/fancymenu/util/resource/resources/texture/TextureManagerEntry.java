@@ -8,7 +8,6 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -18,8 +17,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Tracks one owned image as it moves from decoder output into a registered texture-manager entry. The lifecycle lock is
  * important: resource reload can close an image while a render call is trying to register it, and either ordering must
- * leave exactly one owner responsible for cleanup. Once registered, the texture manager is the sole owner and release is
- * dispatched to the client thread; closing both the DynamicTexture and its NativeImage separately would double-dispose it.
+ * leave exactly one owner responsible for cleanup. Once registered, the texture owns the image and this entry stays the
+ * owner of the texture: the texture manager never closes textures it got through an ExternalTextureProvider, so closing
+ * the entry releases the location and then closes the texture on the client thread, which also closes the image.
  */
 final class TextureManagerEntry<I extends AutoCloseable, T extends AutoCloseable> implements AutoCloseable {
 
@@ -51,8 +51,8 @@ final class TextureManagerEntry<I extends AutoCloseable, T extends AutoCloseable
     }
 
     @NotNull
-    static TextureManagerEntry<NativeImage, DynamicTexture> dynamicTexture() {
-        return new TextureManagerEntry<>((identifier, image) -> new DynamicTexture(identifier::toString, image), (identifier, texture) -> Minecraft.getInstance().getTextureManager().register(identifier, texture), identifier -> Minecraft.getInstance().getTextureManager().release(identifier), DynamicTexture::getPixels, TextureManagerReleaseDispatcher::dispatch);
+    static TextureManagerEntry<NativeImage, DynamicGpuTexture> dynamicTexture() {
+        return new TextureManagerEntry<>((identifier, image) -> new DynamicGpuTexture(identifier::toString, image), (identifier, texture) -> Minecraft.getInstance().getTextureManager().registerProvider(identifier, texture.createProvider()), identifier -> Minecraft.getInstance().getTextureManager().release(identifier), DynamicGpuTexture::getPixels, TextureManagerReleaseDispatcher::dispatch);
     }
 
     boolean adopt(@NotNull I image) {
@@ -150,11 +150,11 @@ final class TextureManagerEntry<I extends AutoCloseable, T extends AutoCloseable
         if (releaseRegisteredTexture && (identifier != null)) {
             try {
                 this.textureReleaser.accept(identifier);
-                return;
             } catch (Throwable throwable) {
                 LOGGER.error("[FANCYMENU] Failed to release dynamic texture-manager entry: {}", identifier, throwable);
             }
         }
+        // Releasing the location only removes it from the texture manager, the texture gets closed here
         CloseableUtils.closeQuietly(texture);
     }
 

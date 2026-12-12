@@ -4,22 +4,23 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.Optional;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinBufferBuilder;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 import org.lwjgl.system.MemoryUtil;
@@ -60,6 +61,7 @@ public final class SmoothImageRectangleRenderer {
             .withVertexBinding(0, SMOOTH_IMAGE_RECT_VERTEX_FORMAT_FANCYMENU)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build();
+    private static final GuiPipeline SMOOTH_IMAGE_RECT_GUI_PIPELINE_FANCYMENU = GuiPipeline.of(() -> SMOOTH_IMAGE_RECT_PIPELINE_FANCYMENU);
 
     private SmoothImageRectangleRenderer() {
     }
@@ -157,7 +159,7 @@ public final class SmoothImageRectangleRenderer {
         CornerRadii scaledRadii = area.cornerRadii.scaled(guiScale).clamped(Math.min(scaledWidth, scaledHeight) * 0.5F).flipVertical();
         RenderRotationUtil.Rotation2D rotation = GuiPoseTransformUtil.resolve(graphics).rotation();
         QuadBounds bounds = computeQuadBounds_FancyMenu(area, guiScale, scaledWidth, scaledHeight, rotation);
-        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(area.texture);
+        TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(area.texture);
         submitSmoothImageRect_FancyMenu(graphics, area, texture, bounds, guiScale, scaledWidth * 0.5F, scaledHeight * 0.5F, scaledRadii, rotation);
         RenderingUtils.resetShaderColor(graphics);
     }
@@ -202,7 +204,7 @@ public final class SmoothImageRectangleRenderer {
         );
     }
 
-    private static void submitSmoothImageRect_FancyMenu(@Nonnull GuiGraphicsExtractor graphics, @Nonnull RectArea area, @Nonnull AbstractTexture texture, @Nonnull QuadBounds bounds, float guiScale, float halfWidth, float halfHeight, @Nonnull CornerRadii cornerRadii, @Nonnull RenderRotationUtil.Rotation2D rotation) {
+    private static void submitSmoothImageRect_FancyMenu(@Nonnull GuiGraphicsExtractor graphics, @Nonnull RectArea area, @Nonnull TextureHandle texture, @Nonnull QuadBounds bounds, float guiScale, float halfWidth, float halfHeight, @Nonnull CornerRadii cornerRadii, @Nonnull RenderRotationUtil.Rotation2D rotation) {
         ((IMixinGuiGraphicsExtractor)graphics).get_guiRenderState_FancyMenu().addGuiElement(new SmoothImageRectRenderState(
                 new Matrix3x2f(IDENTITY_POSE_FANCYMENU),
                 texture,
@@ -243,7 +245,7 @@ public final class SmoothImageRectangleRenderer {
 
     private record SmoothImageRectRenderState(
             Matrix3x2f transform,
-            AbstractTexture texture,
+            TextureHandle texture,
             float minX,
             float minY,
             float maxX,
@@ -263,7 +265,7 @@ public final class SmoothImageRectangleRenderer {
 
         private SmoothImageRectRenderState(
                 Matrix3x2f transform,
-                AbstractTexture texture,
+                TextureHandle texture,
                 float minX,
                 float minY,
                 float maxX,
@@ -319,13 +321,13 @@ public final class SmoothImageRectangleRenderer {
         }
 
         @Override
-        public RenderPipeline pipeline() {
-            return SMOOTH_IMAGE_RECT_PIPELINE_FANCYMENU;
+        public GuiPipeline pipeline() {
+            return SMOOTH_IMAGE_RECT_GUI_PIPELINE_FANCYMENU;
         }
 
         @Override
         public TextureSetup textureSetup() {
-            return TextureSetup.singleTexture(this.texture.getTextureView(), GuiTextureSamplerUtil.clampToEdge(this.texture.getSampler()));
+            return TextureSetup.singleTexture(this.texture.textureView(), GuiTextureSamplerUtil.clampToEdge(this.texture.sampler()));
         }
 
         @Nullable

@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.customization.element.elements.dragger;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -94,7 +95,7 @@ public class DraggerElement extends AbstractElement {
     @Override
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 
-        this.widget.visible = this.shouldRender();
+        this.widget.setVisible(this.shouldRender());
 
         if (this.shouldRender()) {
 
@@ -107,7 +108,7 @@ public class DraggerElement extends AbstractElement {
             this.widget.setY(y);
             this.widget.setWidth(w);
             this.widget.setHeight(h);
-            this.widget.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.widget, mouseX, mouseY);
 
             if (isEditor()) {
                 graphics.fill(x, y, x + w, y + h, this.inEditorColor.getDrawable().getColorInt());

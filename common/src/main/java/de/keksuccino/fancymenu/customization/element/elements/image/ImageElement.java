@@ -3,6 +3,7 @@ package de.keksuccino.fancymenu.customization.element.elements.image;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.AspectRatio;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
@@ -14,7 +15,6 @@ import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.awt.Color;
@@ -141,7 +141,7 @@ public class ImageElement extends AbstractElement {
 
     private static int resolveTintColor(@NotNull DrawableColor tint, float opacity) {
         Color color = tint.getColor();
-        int alpha = Mth.clamp((int) (opacity * 255.0F), 0, 255);
+        int alpha = MathUtils.clamp((int) (opacity * 255.0F), 0, 255);
         return ARGB.color(alpha, color.getRed(), color.getGreen(), color.getBlue());
     }
 

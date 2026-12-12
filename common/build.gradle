@@ -10,12 +10,6 @@ base {
     archivesName = "${mod_id}"
 }
 
-repositories {
-    flatDir {
-        dirs 'libs'
-    }
-}
-
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
@@ -23,13 +17,13 @@ dependencies {
     implementation "org.ow2.asm:asm-tree:9.10.1"
 	annotationProcessor "org.ow2.asm:asm-util:9.10.1"
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}"))
-    compileOnly "net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7"
+    compileOnly "net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7"
     implementation "net.objecthunter:exp4j:0.4.8"
     compileOnly "maven.modrinth:watermedia:${watermedia_version}"
     compileOnly "maven.modrinth:melody:${melody_version}-${minecraft_version}-fabric"
     compileOnly "maven.modrinth:konkrete:${konkrete_version}-${minecraft_version}-fabric"
     compileOnly "maven.modrinth:rinku:${rinku_min_version}-${minecraft_version}-fabric"
-    compileOnly "flatdir:fer:${fer_version}"
+    compileOnly files("libs/fer-${fer_version}.jar")
 }
 
 loom {

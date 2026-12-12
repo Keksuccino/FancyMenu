@@ -11,6 +11,7 @@ import de.keksuccino.fancymenu.customization.variables.VariableHandler;
 import de.keksuccino.fancymenu.customization.variables.VariableType;
 import de.keksuccino.fancymenu.util.input.TextValidators;
 import de.keksuccino.fancymenu.util.properties.Property;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.TooltipHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
@@ -95,7 +96,7 @@ public class CheckboxElement extends AbstractElement implements ExecutableElemen
         if (this.checkbox.getHeight() <= 0) return;
         if (this.checkbox.getWidth() <= 0) return;
 
-        this.checkbox.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.checkbox, mouseX, mouseY);
         
     }
 
@@ -202,7 +203,7 @@ public class CheckboxElement extends AbstractElement implements ExecutableElemen
 
     protected void updateWidgetTooltip() {
         String tooltip = this.tooltip.get();
-        if ((tooltip != null) && (this.checkbox != null) && this.checkbox.isHovered() && this.checkbox.visible && this.shouldRender() && !isEditor()) {
+        if ((tooltip != null) && (this.checkbox != null) && this.checkbox.isHovered() && this.checkbox.isVisible() && this.shouldRender() && !isEditor()) {
             String converted = WidgetTooltipText.replacePlaceholdersAndFormattingCodes(tooltip.replace("%n%", "\n"));
             TooltipHandler.INSTANCE.addWidgetTooltip(this.checkbox, UITooltip.of(StringUtils.splitLines(converted, "\n")), false, true);
         }

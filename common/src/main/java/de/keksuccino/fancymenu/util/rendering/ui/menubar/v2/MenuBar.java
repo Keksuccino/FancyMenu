@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.util.ConsumingSupplier;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.PressState;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenuHandler;
@@ -21,14 +22,14 @@ import de.keksuccino.fancymenu.util.ScreenUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -42,7 +43,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
-public class MenuBar implements Renderable, GuiEventListener, NarratableEntry, NavigatableWidget {
+public class MenuBar implements MouseRenderable, GuiEventListener, NarratableEntry, NavigatableWidget {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -486,7 +487,7 @@ public class MenuBar implements Renderable, GuiEventListener, NarratableEntry, N
 
     @Override
     @NotNull
-    public NarrationPriority narrationPriority() {
+    public NarrationPriority narrationPriority(@NotNull NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 
@@ -639,7 +640,7 @@ public class MenuBar implements Renderable, GuiEventListener, NarratableEntry, N
         }
     }
 
-    public static abstract class MenuBarEntry implements Renderable, GuiEventListener {
+    public static abstract class MenuBarEntry implements MouseRenderable, GuiEventListener {
 
         protected final String identifier;
         @NotNull
@@ -844,7 +845,7 @@ public class MenuBar implements Renderable, GuiEventListener, NarratableEntry, N
                     int drawY = this.y + ((entryHeight - drawHeight) / 2);
                     if (iconColor != null) UIBase.setShaderColor(graphics, iconColor);
                     Identifier location = iconTexture.getResourceLocation();
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, (location != null) ? location : ITexture.MISSING_TEXTURE_LOCATION, drawX, drawY, 0.0F, 0.0F, drawWidth, drawHeight, textureWidth, textureHeight, textureWidth, textureHeight);
+                    graphics.blit(GuiPipeline.TEXTURED, (location != null) ? location : ITexture.MISSING_TEXTURE_LOCATION, drawX, drawY, 0.0F, 0.0F, drawWidth, drawHeight, textureWidth, textureHeight, textureWidth, textureHeight);
                 }
             } else {
                 UIBase.renderText(graphics, this.getLabel(), this.x + ENTRY_LABEL_SPACE_LEFT_RIGHT, this.y + ((float) PIXEL_SIZE / 2) - (UIBase.getUITextHeightNormal() / 2), this.getLabelColor());
@@ -997,7 +998,7 @@ public class MenuBar implements Renderable, GuiEventListener, NarratableEntry, N
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if ((button == InputConstants.MOUSE_BUTTON_LEFT) && (this.isActive() && this.isVisible() && this.isHovered())) {
                 if (FancyMenu.getOptions().playUiClickSounds.getValue()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 }
                 this.clickAction.onClick(this.parent, this);
                 return true;

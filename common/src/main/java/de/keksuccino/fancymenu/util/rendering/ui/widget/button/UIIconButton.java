@@ -2,22 +2,23 @@ package de.keksuccino.fancymenu.util.rendering.ui.widget.button;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.keksuccino.fancymenu.util.ConsumingSupplier;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcon;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.TooltipHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 @SuppressWarnings("unused")
-public class UIIconButton implements Renderable, GuiEventListener, NarratableEntry {
+public class UIIconButton implements MouseRenderable, GuiEventListener, NarratableEntry {
 
     private static final float DEFAULT_ICON_PADDING = 4.0F;
     private static final float INACTIVE_ICON_ALPHA = 0.35F;
@@ -218,7 +219,7 @@ public class UIIconButton implements Renderable, GuiEventListener, NarratableEnt
 
     @Override
     @Nonnull
-    public NarrationPriority narrationPriority() {
+    public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
         return NarrationPriority.NONE;
     }
 

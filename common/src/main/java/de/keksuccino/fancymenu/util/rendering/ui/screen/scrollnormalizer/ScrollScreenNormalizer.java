@@ -52,6 +52,7 @@ public class ScrollScreenNormalizer {
             accessor.getChildrenFancyMenu().remove(scroll);
             accessor.getNarratablesFancyMenu().remove(scroll);
             accessor.getRenderablesFancyMenu().remove(scroll);
+            accessor.getUpdatablesFancyMenu().remove(scroll);
         });
         extracted.forEach(widget -> {
             accessor.getChildrenFancyMenu().remove(widget);

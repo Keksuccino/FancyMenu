@@ -59,11 +59,15 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) sh offscreen_client.sh neoforge
 - `util/window/OffscreenTestClient` reads the environment variable. The mode only works in a development environment.
 - `MixinRenderSystem` makes SDL run the game as macOS background app, so it gets no Dock icon and can't get activated.
 - `MixinGui` does not open the Welcome window, and `WebUtils#openWebLink` does not open links.
-- `MixinWindow` creates the game window with the `SDL_WINDOW_HIDDEN` flag, and keeps it windowed, because SDL shows fullscreen windows.
-- On NeoForge, `MixinEarlyWindowHandoff` (neoforge module) keeps the game window hidden. NeoForge shows it in
+- Minecraft creates its window hidden and shows it in `Window#show()` once the game is set up. `MixinWindow` skips the `SDL_ShowWindow`
+  call there, and keeps the window windowed, because SDL shows fullscreen windows.
+- On NeoForge, `MixinEarlyWindowHandoff` (neoforge module) keeps the game window hidden too. NeoForge shows it earlier, in
   `EarlyWindowHandoff#completeWindowHandoff`, after the early loading window handed over to Minecraft (also when there is no early loading window).
+  `Window#show()` still runs on NeoForge afterwards, so both hooks are needed.
 - `MixinInputConstants` skips the game's mouse grab and release. SDL would move the real cursor even for the hidden window,
   for example when a test enters or leaves a world.
+- `MixinMouseHandler` skips hiding and showing the cursor when the last input type switches between keyboard and mouse
+  (`MouseHandler#onInputTypeChanged`), so simulated key presses don't hide the real cursor. The game still tracks that state as usual.
 
 ### Testing with an early loading window
 
@@ -73,11 +77,11 @@ FancyMenu's resize hooks, run NeoForge with the early loading window of Drippy L
 can't be hidden, so never use it for tests.
 
 ```bash
-cp ../drippy-26.3.0/earlywindow/build/libs/drippyloadingscreen-earlywindow-1.0.0.jar run_client_test/mods/
+cp ../drippy-26.4.0/earlywindow/build/libs/drippyloadingscreen-earlywindow-1.0.0.jar run_client_test/mods/
 FANCYMENU_TEST_EARLY_WINDOW=drippy_early_window FANCYMENU_TEST_RUN_DIR=run_client_test JAVA_HOME=$(/usr/libexec/java_home -v 25) sh offscreen_client.sh neoforge
 ```
 
-- Build the jar in the `drippy-26.3.0` workspace with `sh gradlew :earlywindow:shadowJar` and put it into the `mods` folder of a separate
+- Build the jar in the `drippy-26.4.0` workspace with `sh gradlew :earlywindow:shadowJar` and put it into the `mods` folder of a separate
   game instance. It's an early loading window only, so the instance doesn't get the Drippy mod.
 - With `FANCYMENU_TEST_EARLY_WINDOW` set, the script sets `earlyWindowControl = true` and `earlyWindowProvider` to its value in
   `<game directory>/config/fml.toml` for the run, instead of turning the early loading window off.
@@ -94,6 +98,9 @@ FANCYMENU_TEST_EARLY_WINDOW=drippy_early_window FANCYMENU_TEST_RUN_DIR=run_clien
   `#handleAccumulatedMovement` check it). It reads `Window#isFocused()`, which starts as `true` and only changes through focus events
   of the window, so simulated moves and drags work as they are. If a test sees them ignored, check `isWindowActive()` first.
   Mouse buttons and scrolling don't depend on it.
+- Widgets are only hovered while the last input type is the mouse (`Minecraft#getLastInputType()`). A simulated Tab press in a screen
+  switches it to a keyboard type, and so do arrow, Space and Enter presses while the screen doesn't capture text input (`Screen#isInputCaptured()`).
+  A simulated click or scroll switches it back, and so does moving the pointer more than 7 GUI pixels away from where it was when the keyboard took over.
 - The game still keeps track of the mouse being grabbed or released, only the real cursor stays untouched.
   Never call window or cursor functions of SDL from test code (showing, raising or focusing the window, moving the cursor).
 - There is no window to close, so test code has to call `Minecraft#stop()` when it's done. If a run hangs, stop its Gradle process.
@@ -217,9 +224,9 @@ for each showcase, following what worked before:
   - `MouseHandler#onButton(handle, new MouseButtonInfo(button, 0), 1 or 0)`, with SDL button numbers: 1 is left, 3 is right.
     Release the button one tick after pressing it.
   - `KeyboardHandler#charTyped(handle, new CharacterEvent(codepoint))` for typing. Select all is
-    `keyPress(handle, 1, new KeyEvent(InputConstants.KEY_A, 'a', InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER))`, then the same with action 0.
+    `keyPress(handle, 1, new KeyEvent(InputConstants.KEY_A, 'a', InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER, false))`, then the same with action 0.
   - File drag and drop: `FileDragTracker.onDragBegin()`, then `onDragPosition(x, y)` every tick, then `onDragEnd()` and
-    `MouseHandler#onDrop(handle, paths)`. Don't move the mouse while dragging, because SDL doesn't either.
+    `MouseHandler#onDrop(paths)`. Don't move the mouse while dragging, because SDL doesn't either.
 - Resolve click targets from the widget objects when the move starts, never from hardcoded positions. Reflection is fine in temporary code:
   - Menu bar entries (`MenuBar#getEntry`) have `x`, `y`, `height` and `getWidth()` in the space of `MenuBar.getRenderScale()`.
   - Context menu entries (`ContextMenu#getEntry`) have `x`, `y` and `width` in the space of `UIBase.calculateFixedRenderScale(menu.getScale())`.

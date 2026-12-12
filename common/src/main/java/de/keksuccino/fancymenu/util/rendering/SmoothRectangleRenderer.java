@@ -4,16 +4,17 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.Optional;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinBufferBuilder;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -55,6 +56,7 @@ public final class SmoothRectangleRenderer {
             .withVertexBinding(0, SMOOTH_RECT_VERTEX_FORMAT_FANCYMENU)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build();
+    private static final GuiPipeline SMOOTH_RECT_GUI_PIPELINE_FANCYMENU = GuiPipeline.of(() -> SMOOTH_RECT_PIPELINE_FANCYMENU);
 
     private SmoothRectangleRenderer() {
     }
@@ -533,8 +535,8 @@ public final class SmoothRectangleRenderer {
         }
 
         @Override
-        public RenderPipeline pipeline() {
-            return SMOOTH_RECT_PIPELINE_FANCYMENU;
+        public GuiPipeline pipeline() {
+            return SMOOTH_RECT_GUI_PIPELINE_FANCYMENU;
         }
 
         @Override

@@ -7,6 +7,8 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.rendering.GuiRenderPhaseAction;
 import de.keksuccino.fancymenu.util.rendering.GuiScissorUtil;
@@ -16,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -25,6 +28,8 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * Draws JSON models as a part of the GUI: where they are in the order of what the GUI draws, cut like everything around them,
@@ -46,6 +51,9 @@ public final class JsonModelGuiDraw {
     private static ProjectionMatrixBuffer projectionBuffer;
     @Nullable
     private static GpuBuffer lightBuffer;
+    /** What the model that draws right now gets cut to, or {@code null} if it doesn't get cut. Only set while a draw of {@link #submit} runs. */
+    @Nullable
+    private static RenderPass.RenderArea activeRenderArea;
 
     private JsonModelGuiDraw() {
     }
@@ -91,6 +99,18 @@ public final class JsonModelGuiDraw {
     }
 
     /**
+     * Opens the render pass the model that draws right now draws in, on the main render target and cut to what the GUI is cut to.<br>
+     * Only call it from a draw of {@link #submit}. Render types don't cut what they draw, so the area of the pass is what cuts the model.
+     */
+    @NotNull
+    static RenderPass createRenderPass() {
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        GpuTextureView colorTexture = target.getColorTextureView();
+        RenderPass.RenderArea renderArea = (activeRenderArea != null) ? activeRenderArea : new RenderPass.RenderArea(colorTexture);
+        return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "FancyMenu JSON model", RenderPassLayouts.COLOR_DEPTH, colorTexture, Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty(), renderArea);
+    }
+
+    /**
      * Frees what drawing models needs of the graphics card. It gets made again when the next model gets drawn.
      */
     public static void close() {
@@ -119,12 +139,12 @@ public final class JsonModelGuiDraw {
         modelView.identity();
         // What is in the depth of the screen by now has nothing to do with the model, like the world behind a screen. The GUI itself draws without it.
         RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(target.getDepthTexture(), 0.0);
-        // Render types take the scissor they draw with from here when they get prepared
-        if (scissor != null) RenderSystem.enableScissorForRenderTypeDraws(TARGET_SCISSOR[0], TARGET_SCISSOR[1], TARGET_SCISSOR[2], TARGET_SCISSOR[3]);
+        // The render pass of the model takes the area it draws in from here, see createRenderPass()
+        activeRenderArea = (scissor != null) ? new RenderPass.RenderArea(TARGET_SCISSOR[0], TARGET_SCISSOR[1], TARGET_SCISSOR[2], TARGET_SCISSOR[3]) : null;
         try {
             draw.run();
         } finally {
-            if (scissor != null) RenderSystem.disableScissorForRenderTypeDraws();
+            activeRenderArea = null;
             modelView.popMatrix();
             // The GUI goes on drawing with the projection and lights it had
             if (previousProjection != null) RenderSystem.setProjectionMatrix(previousProjection, previousProjectionType);

@@ -1,8 +1,8 @@
 package de.keksuccino.fancymenu.util.rendering.glsl;
 
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.pipeline.SpvModule;
 import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
-import com.mojang.renderpearl.backend.api.SpvModule;
 import org.lwjgl.util.shaderc.Shaderc;
 import org.lwjgl.util.spvc.Spvc;
 import org.lwjgl.system.MemoryUtil;
@@ -242,7 +242,7 @@ class GlslShaderSourceCompilationTest {
                 ByteBuffer bytes = Shaderc.shaderc_result_get_bytes(result);
                 ByteBuffer copy = MemoryUtil.memAlloc(bytes.remaining());
                 MemoryUtil.memCopy(bytes, copy);
-                return new SPIRVModule(copy, type);
+                return new SPIRVModule(name, copy, type, "main");
             } finally {
                 Shaderc.shaderc_result_release(result);
             }

@@ -39,6 +39,7 @@ import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.fancymenu.util.resource.resources.texture.PngTexture;
 import de.keksuccino.fancymenu.util.resource.resources.video.IVideo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -402,7 +403,7 @@ public class ResourceChooserWindowBody<R extends Resource, F extends FileType<R>
                 int y = this.editBox.getY() + 2;
                 this.warningHovered = UIBase.isXYInArea(mouseX, mouseY, x, y, w, h);
                 RenderingUtils.setShaderColor(graphics, UIBase.getUITheme().warning_color, 1.0F);
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, loc, x, y, 0.0F, 0.0F, w, h, w, h);
+                graphics.blit(GuiPipeline.TEXTURED, loc, x, y, 0.0F, 0.0F, w, h, w, h);
                 RenderingUtils.resetShaderColor(graphics);
             }
         }

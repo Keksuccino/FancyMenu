@@ -4,6 +4,7 @@ import de.keksuccino.fancymenu.util.VanillaEvents;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
 import de.keksuccino.fancymenu.util.input.InputConstants;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowBody;
@@ -135,16 +136,16 @@ public class ColorPickerWindowBody extends PiPWindowBody {
 
         this.cancelButton.setX((this.width / 2) - this.cancelButton.getWidth() - 5);
         this.cancelButton.setY(this.height - 36);
-        this.cancelButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.cancelButton, mouseX, mouseY);
 
         this.doneButton.setX((this.width / 2) + 5);
         this.doneButton.setY(this.height - 36);
-        this.doneButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.doneButton, mouseX, mouseY);
 
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     @Override
@@ -357,7 +358,7 @@ public class ColorPickerWindowBody extends PiPWindowBody {
             input.setX(cellX + labelWidth + CHANNEL_LABEL_GAP);
             input.setY(cellY);
             input.setWidth(inputWidth);
-            input.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, input, mouseX, mouseY);
         }
         int rows = (CHANNELS.length + CHANNEL_INPUT_COLUMNS - 1) / CHANNEL_INPUT_COLUMNS;
         return y + (rows * cellHeight) - CHANNEL_INPUT_ROW_GAP;

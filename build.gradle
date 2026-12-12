@@ -152,7 +152,6 @@ subprojects {
                 "mod_license": mod_license,
                 "mod_authors": mod_authors,
                 "minecraft_version": minecraft_version,
-                "minecraft_version_upper_bound": minecraft_version_upper_bound,
                 "konkrete_version": konkrete_version,
                 "melody_version": melody_version,
                 "java_version": java_version,

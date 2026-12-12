@@ -14,6 +14,7 @@ import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinAbstractWidget;
 import de.keksuccino.fancymenu.util.enums.LocalizedCycleEnum;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableSlider;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.CustomizableWidget;
@@ -133,13 +134,13 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
 
         if (isEditor()) {
             net.minecraft.client.gui.components.Tooltip cachedVanillaTooltip = ((de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinAbstractWidget)this.getWidget()).getTooltipHolderFancyMenu().get();
-            boolean cachedVisible = this.getWidget().visible;
+            boolean cachedVisible = this.getWidget().isVisible();
             boolean cachedActive = this.getWidget().active;
-            this.getWidget().visible = true;
+            this.getWidget().setVisible(true);
             this.getWidget().active = true;
             this.getWidget().setTooltip(null);
             MainThreadTaskExecutor.executeInMainThread(() -> {
-                this.getWidget().visible = cachedVisible;
+                this.getWidget().setVisible(cachedVisible);
                 this.getWidget().active = cachedActive;
                 this.getWidget().setTooltip(cachedVanillaTooltip);
             }, MainThreadTaskExecutor.ExecuteTiming.POST_CLIENT_TICK);
@@ -162,7 +163,7 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
             //Prevents crashes related to dividing by zero
             if (this.getWidget().getHeight() <= 0) return;
             if (this.getWidget().getWidth() <= 0) return;
-            this.getWidget().extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.getWidget(), mouseX, mouseY);
         }
     }
 
@@ -368,7 +369,7 @@ public class ButtonElement extends AbstractElement implements ExecutableElement 
         } else {
             this.getWidget().setMessage(Component.empty());
         }
-        if ((h != null) && this.getWidget().isHoveredOrFocused() && this.getWidget().active) {
+        if ((h != null) && this.getWidget().isHighlighted() && this.getWidget().active) {
             this.getWidget().setMessage(buildComponent(h));
         }
     }

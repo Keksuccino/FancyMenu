@@ -4,16 +4,17 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.Optional;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinBufferBuilder;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -54,6 +55,7 @@ public final class SmoothCircleRenderer {
             .withVertexBinding(0, SMOOTH_CIRCLE_VERTEX_FORMAT_FANCYMENU)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build();
+    private static final GuiPipeline SMOOTH_CIRCLE_GUI_PIPELINE_FANCYMENU = GuiPipeline.of(() -> SMOOTH_CIRCLE_PIPELINE_FANCYMENU);
     private static final float SHAPE_MODE_CIRCLE_FANCYMENU = 0.0F;
     private static final float SHAPE_MODE_ARC_FANCYMENU = 2.0F;
 
@@ -433,8 +435,8 @@ public final class SmoothCircleRenderer {
         }
 
         @Override
-        public RenderPipeline pipeline() {
-            return SMOOTH_CIRCLE_PIPELINE_FANCYMENU;
+        public GuiPipeline pipeline() {
+            return SMOOTH_CIRCLE_GUI_PIPELINE_FANCYMENU;
         }
 
         @Override

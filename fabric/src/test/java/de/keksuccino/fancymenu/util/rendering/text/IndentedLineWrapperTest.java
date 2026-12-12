@@ -182,7 +182,7 @@ class IndentedLineWrapperTest {
     @NotNull
     private static List<StyledWord> words(@NotNull Component component) {
         List<StyledWord> words = new ArrayList<>();
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             for (String word : text.split(" ")) {
                 if (!word.isEmpty()) words.add(new StyledWord(word, style));
             }
@@ -213,7 +213,7 @@ class IndentedLineWrapperTest {
     @NotNull
     private static List<Integer> colors(@NotNull Component component) {
         List<Integer> colors = new ArrayList<>();
-        component.visit((style, text) -> {
+        component.visitUnbounded((style, text) -> {
             if (text.isEmpty()) return Optional.empty();
             TextColor color = style.getColor();
             assertNotNull(color, "every character has a color");

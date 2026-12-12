@@ -3,13 +3,13 @@ package de.keksuccino.fancymenu.util.rendering;
 import de.keksuccino.fancymenu.util.resource.RenderableResource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Objects;
+import net.minecraft.client.gui.GuiPipeline;
 
 /**
  * Renders a complete texture over a whole GUI area, either centered with its aspect ratio preserved (cropping the overflowing axis)
@@ -46,14 +46,14 @@ public final class GuiTextureCoverRenderer {
             return false;
         }
 
-        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(location);
+        TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(location);
         // Full-image UVs and GUI-space bounds are intentional here. Using native texture dimensions as the
         // blit UV denominator repeats the image whenever the GUI scale makes the destination comparatively larger.
         graphics.enableScissor(x, y, x + width, y + height);
         try {
             // Full-image UVs reach the outer texture boundary, so clamp sampling prevents opposite-edge bleed while
             // GuiTextureSamplerUtil keeps the source sampler's filtering and mipmap behavior unchanged.
-            RenderingUtils.submitBlit(graphics, RenderPipelines.GUI_TEXTURED, texture.getTextureView(), GuiTextureSamplerUtil.clampToEdge(texture.getSampler()), bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), 0.0F, 1.0F, 0.0F, 1.0F, RenderingUtils.getShaderColor());
+            RenderingUtils.submitBlit(graphics, GuiPipeline.TEXTURED, texture.textureView(), GuiTextureSamplerUtil.clampToEdge(texture.sampler()), bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), 0.0F, 1.0F, 0.0F, 1.0F, RenderingUtils.getShaderColor());
         } finally {
             graphics.disableScissor();
         }

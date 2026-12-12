@@ -20,13 +20,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinTabNavigationBar {
 
     @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
-    private void head_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int $$1, int $$2, float $$3, CallbackInfo info) {
+    private void head_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         TabNavigationBar bar = this.getBar_FancyMenu();
         EventHandler.INSTANCE.postEvent(new RenderTabNavigationBarHeaderBackgroundEvent.Pre(bar, graphics, bar.getWidth(), bar.getHeight()));
     }
 
     @Inject(method = "extractWidgetRenderState", at = @At("RETURN"))
-    private void after_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, int $$1, int $$2, float $$3, CallbackInfo info) {
+    private void after_extractRenderState_FancyMenu(GuiGraphicsExtractor graphics, CallbackInfo info) {
         TabNavigationBar bar = this.getBar_FancyMenu();
         EventHandler.INSTANCE.postEvent(new RenderTabNavigationBarHeaderBackgroundEvent.Post(bar, graphics, bar.getWidth(), bar.getHeight()));
     }

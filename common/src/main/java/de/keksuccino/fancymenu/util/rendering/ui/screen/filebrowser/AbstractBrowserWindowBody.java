@@ -5,6 +5,7 @@ import de.keksuccino.fancymenu.util.WebUtils;
 import de.keksuccino.fancymenu.util.input.InputConstants;
 import de.keksuccino.fancymenu.util.rendering.AspectRatio;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.cursor.CursorHandler;
@@ -32,6 +33,7 @@ import de.keksuccino.fancymenu.util.resource.resources.video.IVideo;
 import de.keksuccino.fancymenu.util.watermedia.WatermediaUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -354,21 +356,21 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
     protected void renderConfirmButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         this.confirmButton.setX(this.width - 20 - this.confirmButton.getWidth());
         this.confirmButton.setY(this.height - 20 - 20);
-        this.confirmButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.confirmButton, mouseX, mouseY);
     }
 
     protected void renderApplyButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         if (this.applyButton == null) return;
         this.applyButton.setX(this.width - 20 - this.applyButton.getWidth());
         this.applyButton.setY(this.confirmButton.getY() - 5 - 20);
-        this.applyButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.applyButton, mouseX, mouseY);
     }
 
     protected void renderCancelButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
         this.cancelButton.setX(this.width - 20 - this.cancelButton.getWidth());
         int anchorY = (this.applyButton != null) ? this.applyButton.getY() : this.confirmButton.getY();
         this.cancelButton.setY(anchorY - 5 - 20);
-        this.cancelButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.cancelButton, mouseX, mouseY);
     }
 
     protected void renderFileTypeScrollArea(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
@@ -408,11 +410,11 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
         this.tickTextPreview();
         boolean showVideoDependencyWarning = this.shouldRenderWatermediaMissingWarning_FancyMenu();
         if (this.previewAudioSupplier == null && this.audioPreviewVolumeSlider != null) {
-            this.audioPreviewVolumeSlider.visible = false;
+            this.audioPreviewVolumeSlider.setVisible(false);
             this.audioPreviewVolumeSlider.active = false;
         }
         if ((this.previewVideoSupplier == null || showVideoDependencyWarning) && this.videoPreviewVolumeSlider != null) {
-            this.videoPreviewVolumeSlider.visible = false;
+            this.videoPreviewVolumeSlider.setVisible(false);
             this.videoPreviewVolumeSlider.active = false;
         }
         if (this.previewAudioSupplier != null) {
@@ -445,7 +447,7 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
                 UIBase.resetShaderColor(graphics);
                 graphics.fill(x, y, x + w, y + h, previewBackgroundColor);
                 RenderingUtils.resetShaderColor(graphics);
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, loc, x, y, 0.0F, 0.0F, w, h, w, h);
+                graphics.blit(GuiPipeline.TEXTURED, loc, x, y, 0.0F, 0.0F, w, h, w, h);
                 UIBase.resetShaderColor(graphics);
                 UIBase.renderBorder(graphics, x, y, x + w, y + h, UIBase.ELEMENT_BORDER_THICKNESS, previewBorderColor, true, true, true, true);
             }
@@ -473,7 +475,7 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
         UIBase.renderRoundedBorder(graphics, x, y, xEnd, yEnd, 1, radius, radius, radius, radius, borderColor);
         this.currentDirectoryComponent.setX(x + 4);
         this.currentDirectoryComponent.setY(y + (height / 2) - (this.currentDirectoryComponent.getHeight() / 2));
-        this.currentDirectoryComponent.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.currentDirectoryComponent, mouseX, mouseY);
         return yEnd;
     }
 
@@ -483,7 +485,7 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
         this.searchBar.setY(y + 1);
         this.searchBar.setWidth(width - 2);
         this.searchBar.setHeight(height - 2);
-        this.searchBar.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.searchBar, mouseX, mouseY);
     }
 
     protected int getBelowFileScrollAreaElementWidth() {
@@ -1017,7 +1019,7 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
             this.applyPreviewAudioVolume(newVolume);
         });
         this.audioPreviewVolumeSlider = slider;
-        this.audioPreviewVolumeSlider.visible = false;
+        this.audioPreviewVolumeSlider.setVisible(false);
         this.audioPreviewVolumeSlider.active = false;
         this.addWidget(this.audioPreviewVolumeSlider);
         UIBase.applyDefaultWidgetSkinTo(this.audioPreviewVolumeSlider, UIBase.shouldBlur());
@@ -1043,7 +1045,7 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
             this.applyPreviewVideoVolume(newVolume);
         });
         this.videoPreviewVolumeSlider = slider;
-        this.videoPreviewVolumeSlider.visible = false;
+        this.videoPreviewVolumeSlider.setVisible(false);
         this.videoPreviewVolumeSlider.active = false;
         this.addWidget(this.videoPreviewVolumeSlider);
         UIBase.applyDefaultWidgetSkinTo(this.videoPreviewVolumeSlider, UIBase.shouldBlur());
@@ -1390,7 +1392,7 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
         Identifier location = (video != null) ? video.getResourceLocation() : null;
         if (location != null) {
             RenderingUtils.resetShaderColor(graphics);
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, location, x, y, 0.0F, 0.0F, previewWidth, previewHeight, previewWidth, previewHeight);
+            graphics.blit(GuiPipeline.TEXTURED, location, x, y, 0.0F, 0.0F, previewWidth, previewHeight, previewWidth, previewHeight);
             UIBase.resetShaderColor(graphics);
         }
 
@@ -1424,9 +1426,9 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
         this.videoPreviewVolumeSlider.setY(sliderY);
         this.videoPreviewVolumeSlider.setWidth(sliderWidth);
         this.videoPreviewVolumeSlider.setHeight(AUDIO_PREVIEW_SLIDER_HEIGHT);
-        this.videoPreviewVolumeSlider.visible = true;
+        this.videoPreviewVolumeSlider.setVisible(true);
         this.videoPreviewVolumeSlider.active = (this.previewVideoSupplier != null);
-        this.videoPreviewVolumeSlider.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.videoPreviewVolumeSlider, mouseX, mouseY);
     }
 
     protected void renderVideoPreviewProgress(@NotNull GuiGraphicsExtractor graphics, int previewX, int progressY, int previewWidth) {
@@ -1512,9 +1514,9 @@ public abstract class AbstractBrowserWindowBody extends PiPWindowBody implements
         this.audioPreviewVolumeSlider.setY(sliderY);
         this.audioPreviewVolumeSlider.setWidth(sliderWidth);
         this.audioPreviewVolumeSlider.setHeight(AUDIO_PREVIEW_SLIDER_HEIGHT);
-        this.audioPreviewVolumeSlider.visible = true;
+        this.audioPreviewVolumeSlider.setVisible(true);
         this.audioPreviewVolumeSlider.active = (this.previewAudioSupplier != null);
-        this.audioPreviewVolumeSlider.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.audioPreviewVolumeSlider, mouseX, mouseY);
     }
 
     protected void renderAudioVisualizer(@NotNull GuiGraphicsExtractor graphics, int x, int y, int width, int height) {

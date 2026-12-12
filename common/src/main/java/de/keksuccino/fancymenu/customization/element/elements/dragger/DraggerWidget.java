@@ -24,7 +24,7 @@ public class DraggerWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor guiGraphics) {
     }
 
     @Override

@@ -5,6 +5,7 @@ import de.keksuccino.fancymenu.customization.listener.listeners.Listeners;
 import de.keksuccino.fancymenu.customization.listener.listeners.OnVideoPlaybackStatusChangedListener;
 import de.keksuccino.fancymenu.util.ObjectHolder;
 import de.keksuccino.fancymenu.util.lifecycle.ClientShutdownHandler;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rinku.RinkuUtil;
 import de.keksuccino.fancymenu.util.rinku.WrappedRinkuBrowser;
 import de.keksuccino.fancymenu.util.threading.FancyMenuExecutors;
@@ -199,7 +200,7 @@ public class RinkuVideoPlayer {
      */
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (browser != null && initialized) {
-            browser.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            GuiMouse.extractRenderState(graphics, browser, mouseX, mouseY);
         }
     }
     

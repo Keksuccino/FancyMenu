@@ -230,8 +230,7 @@ public class JsonModelElement extends AbstractElement {
             List<BakedQuad> quads = batches.get(i).quads();
             submitNodeStorage.submitCustomGeometry(pose, renderTypes[i], (modelPose, consumer) -> renderModelQuads(quads, modelPose, consumer, red, green, blue, alpha));
         }
-        var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-        try (var frame = Minecraft.getInstance().gameRenderer.featureRenderDispatcher().prepareFrame(submitNodeStorage); var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "FancyMenu JSON model", target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+        try (var frame = Minecraft.getInstance().gameRenderer.featureRenderDispatcher().prepareFrame(submitNodeStorage); var pass = JsonModelGuiDraw.createRenderPass()) {
             RenderSystem.bindDefaultUniforms(pass);
             net.minecraft.client.renderer.feature.FeatureRenderDispatcher.renderAllFeatures(pass, frame);
         }

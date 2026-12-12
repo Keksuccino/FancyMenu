@@ -482,11 +482,11 @@ public final class DecorationOverlayPreview {
         ScreenCustomizationLayer layer = ScreenCustomizationLayerHandler.getLayerOfScreen(screen);
         if (layer != null) {
             for (WidgetMeta meta : layer.cachedScreenWidgetMetas) {
-                if (identifierOrLabel.equals(meta.getIdentifier()) && meta.getWidget().visible) return meta.getWidget();
+                if (identifierOrLabel.equals(meta.getIdentifier()) && meta.getWidget().isVisible()) return meta.getWidget();
             }
         }
         for (GuiEventListener child : screen.children()) {
-            if (!(child instanceof AbstractWidget widget) || !widget.visible) continue;
+            if (!(child instanceof AbstractWidget widget) || !widget.isVisible()) continue;
             String identifier = (widget instanceof UniqueWidget unique) ? unique.getWidgetIdentifierFancyMenu() : null;
             if (identifierOrLabel.equals(identifier) || identifierOrLabel.equalsIgnoreCase(widget.getMessage().getString())) return widget;
         }
@@ -508,7 +508,7 @@ public final class DecorationOverlayPreview {
     private static AbstractWidget findWidgetAt(@Nullable Screen screen, double x, double y) {
         if (screen == null) return null;
         for (GuiEventListener child : screen.children()) {
-            if ((child instanceof AbstractWidget widget) && widget.visible && widget.active && widget.isMouseOver(x, y)) return widget;
+            if ((child instanceof AbstractWidget widget) && widget.isVisible() && widget.active && widget.isMouseOver(x, y)) return widget;
         }
         return null;
     }

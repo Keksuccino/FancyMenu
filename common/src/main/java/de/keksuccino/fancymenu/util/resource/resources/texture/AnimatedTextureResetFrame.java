@@ -1,7 +1,6 @@
 package de.keksuccino.fancymenu.util.resource.resources.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,12 +33,12 @@ public final class AnimatedTextureResetFrame implements AutoCloseable {
         return false;
     }
 
-    public boolean restoreTo(@Nullable DynamicTexture texture) {
+    public boolean restoreTo(@Nullable DynamicGpuTexture texture) {
         long restoreVersion;
         synchronized (this) {
             if (!this.isRestorePending() || (this.snapshot == null) || (texture == null)) return false;
             NativeImage target = texture.getPixels();
-            if ((target == null) || !hasSameLayout(this.snapshot, target)) return false;
+            if (!hasSameLayout(this.snapshot, target)) return false;
             target.copyFrom(this.snapshot);
             restoreVersion = this.requestedRestoreVersion;
         }

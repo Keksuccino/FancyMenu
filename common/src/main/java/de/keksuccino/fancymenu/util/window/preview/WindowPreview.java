@@ -436,7 +436,7 @@ public final class WindowPreview {
         }
         if (code < 0) return null;
         // Key events carry the scancode (the key's position) and the keycode the key types in the system's keyboard layout
-        return new KeyEvent(code, SDLKeyboard.SDL_GetKeyFromScancode(code, (short)0, true), modifiers);
+        return new KeyEvent(code, SDLKeyboard.SDL_GetKeyFromScancode(code, (short)0, true), modifiers, false);
     }
 
     /**

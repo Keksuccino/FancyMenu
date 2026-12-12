@@ -1,9 +1,11 @@
 package de.keksuccino.fancymenu.customization.variables;
 
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.Pair;
 import de.keksuccino.fancymenu.util.input.InputConstants;
 import de.keksuccino.fancymenu.util.input.InputUtils;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenuHandler;
@@ -30,7 +32,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.sdl.SDLKeycode;
@@ -447,7 +448,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
                 editBox.setWidth(Math.max(20, (int) (row.getTextEndX() - row.getTextX()) + 3));
                 editBox.setHeight((int) row.getHeight() - 2);
                 graphics.enableScissor((int) area.getInnerX(), (int) area.getInnerY(), (int) (area.getInnerX() + area.getInnerWidth()), (int) (area.getInnerY() + area.getInnerHeight()));
-                editBox.extractRenderState(graphics, mouseX, mouseY, partial);
+                GuiMouse.extractRenderState(graphics, editBox, mouseX, mouseY);
                 graphics.disableScissor();
                 if (editBox.isMouseOver(mouseX, mouseY)) {
                     CursorHandler.setClientTickCursor(CursorHandler.CURSOR_WRITING);
@@ -458,7 +459,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     private void updateIndexGutter() {
@@ -628,7 +629,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
             targetPixels = rowOffset + row.getHeight() - area.getInnerHeight();
         }
         if (targetPixels != scrolledPixels) {
-            area.verticalScrollBar.setScroll(Mth.clamp(targetPixels / totalScrollHeight, 0.0F, 1.0F));
+            area.verticalScrollBar.setScroll(MathUtils.clamp(targetPixels / totalScrollHeight, 0.0F, 1.0F));
             area.updateEntries(null);
         }
     }
@@ -676,7 +677,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
             this.searchBar.setValue("");
         }
         this.selectionBeforeAdd = selectedBefore;
-        this.inlineEditIndex = Mth.clamp(index, 0, this.draft.size());
+        this.inlineEditIndex = MathUtils.clamp(index, 0, this.draft.size());
         this.inlineEditIsNew = true;
         this.inlineEditOriginal = "";
         this.rebuildRows(true);
@@ -782,7 +783,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
         TextEditorWindowBody editor = new TextEditorWindowBody(title, null, result -> {
             if (result == null) return;
             if (insert) {
-                int insertIndex = Mth.clamp(index, 0, this.draft.size());
+                int insertIndex = MathUtils.clamp(index, 0, this.draft.size());
                 this.draft.insert(insertIndex, result, selectedBefore);
                 this.rebuildRows(true);
                 this.selectEntry(insertIndex);
@@ -944,7 +945,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
             }
         }
         ScrollArea area = this.entriesScrollArea;
-        float clampedY = Mth.clamp(lineY, area.getInnerY(), area.getInnerY() + area.getInnerHeight() - 1.0F);
+        float clampedY = MathUtils.clamp(lineY, area.getInnerY(), area.getInnerY() + area.getInnerHeight() - 1.0F);
         UIBase.fillF(graphics, area.getInnerX(), clampedY - 0.5F, area.getInnerX() + area.getInnerWidth(), clampedY + 0.5F, VariableRowEntry.TextStyle.LABEL.getColor());
     }
 
@@ -954,7 +955,7 @@ public class ListVariableEditorWindowBody extends PiPWindowBody implements Initi
         this.resetDrag();
         if (!this.isValidEntryIndex(from) || (slot < 0)) return;
         int to = (slot > from) ? (slot - 1) : slot;
-        to = Mth.clamp(to, 0, this.draft.size() - 1);
+        to = MathUtils.clamp(to, 0, this.draft.size() - 1);
         if (this.draft.move(from, to, from)) {
             this.rebuildRows(true);
             this.selectEntry(to);

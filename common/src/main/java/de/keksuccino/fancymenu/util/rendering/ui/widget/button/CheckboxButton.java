@@ -2,7 +2,7 @@ package de.keksuccino.fancymenu.util.rendering.ui.widget.button;
 
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -38,9 +38,9 @@ public class CheckboxButton extends ExtendedButton {
     }
 
     @Override
-    protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
 
-        super.extractContents(graphics, mouseX, mouseY, partial);
+        super.extractContents(graphics);
 
         if (this.checkboxState && this.isActive()) {
             this.extractCheckboxTexture(graphics, this.getCheckboxCheckmarkTexture());
@@ -61,7 +61,7 @@ public class CheckboxButton extends ExtendedButton {
     }
 
     protected void extractCheckboxTexture(@NotNull GuiGraphicsExtractor graphics, @NotNull Identifier texture) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.getX(), this.getY(), 0.0F, 0.0F, this.getWidth(), this.getHeight(), this.getWidth(), this.getHeight(), getTextureRenderColor(this.alpha));
+        graphics.blit(GuiPipeline.TEXTURED, texture, this.getX(), this.getY(), 0.0F, 0.0F, this.getWidth(), this.getHeight(), this.getWidth(), this.getHeight(), getTextureRenderColor(this.alpha));
     }
 
     static int getTextureRenderColor(float alpha) {
@@ -98,7 +98,7 @@ public class CheckboxButton extends ExtendedButton {
         if (!this.isActive()) {
             return this.getCheckboxBackgroundTextureInactive();
         }
-        if (this.isHoveredOrFocused()) {
+        if (this.isHighlighted()) {
             return this.getCheckboxBackgroundTextureHover();
         }
         return this.getCheckboxBackgroundTextureNormal();

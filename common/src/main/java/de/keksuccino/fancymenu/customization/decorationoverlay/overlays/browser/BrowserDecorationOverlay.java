@@ -11,14 +11,15 @@ import de.keksuccino.fancymenu.util.rinku.RinkuUtil;
 import de.keksuccino.fancymenu.util.rinku.WrappedRinkuBrowser;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.rendering.DrawableColor;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
 import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
 import de.keksuccino.fancymenu.util.rendering.ui.cursor.CursorHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -169,7 +170,7 @@ public class BrowserDecorationOverlay extends AbstractDecorationOverlay<BrowserD
             try {
                 BrowserHandler.notifyHandler(this.getInstanceIdentifier(), this.browser);
                 this.syncBrowserSettings(width, height);
-                this.browser.extractRenderState(graphics, mouseX, mouseY, partial);
+                GuiMouse.extractRenderState(graphics, this.browser, mouseX, mouseY);
             } catch (Exception ex) {
                 LOGGER.error("[FANCYMENU] Failed to render browser instance of BrowserDecorationOverlay!", ex);
             }
@@ -544,7 +545,7 @@ public class BrowserDecorationOverlay extends AbstractDecorationOverlay<BrowserD
         return this.consumeKeyboardPresses.tryGetNonNullElse(true);
     }
 
-    private class InputCaptureOverlay implements Renderable, GuiEventListener {
+    private class InputCaptureOverlay implements MouseRenderable, GuiEventListener {
 
         private boolean focused = false;
 

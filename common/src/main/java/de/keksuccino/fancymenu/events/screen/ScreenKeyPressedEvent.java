@@ -18,7 +18,7 @@ public class ScreenKeyPressedEvent extends EventBase {
 
     public ScreenKeyPressedEvent(Screen screen, int keycode, int scancode, int modifiers) {
         this.screen = screen;
-        this.event = new KeyEvent(keycode, scancode, modifiers);
+        this.event = new KeyEvent(keycode, scancode, modifiers, false);
     }
 
     public ScreenKeyPressedEvent(@NotNull Screen screen, @NotNull KeyEvent event) {

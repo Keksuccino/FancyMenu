@@ -5,10 +5,12 @@ import de.keksuccino.fancymenu.customization.aiexport.exporters.RequirementAiExp
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementContainer;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementGroup;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementInstance;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.VanillaEvents;
 import de.keksuccino.fancymenu.util.input.CharacterFilter;
 import de.keksuccino.fancymenu.util.input.InputConstants;
 import de.keksuccino.fancymenu.util.input.InputUtils;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenuHandler;
@@ -33,7 +35,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.sdl.SDLKeycode;
@@ -414,13 +415,13 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
             UIBase.renderText(graphics, hint, hintX, hintY, UIBase.getUITheme().ui_interface_widget_label_color_inactive.getColorInt());
         }
 
-        this.doneButton.extractRenderState(graphics, mouseX, mouseY, partial);
-        this.cancelButton.extractRenderState(graphics, mouseX, mouseY, partial);
+        GuiMouse.extractRenderState(graphics, this.doneButton, mouseX, mouseY);
+        GuiMouse.extractRenderState(graphics, this.cancelButton, mouseX, mouseY);
 
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor $$0) {
     }
 
     @Override
@@ -935,8 +936,8 @@ public class ManageRequirementsWindowBody extends PiPWindowBody {
     private void applySnapshot(@NotNull RequirementsSnapshot snapshot) {
         this.container = snapshot.container().copy(false);
         this.updateRequirementsScrollArea();
-        this.requirementsScrollArea.verticalScrollBar.setScroll(Mth.clamp(snapshot.verticalScroll(), 0.0F, 1.0F));
-        this.requirementsScrollArea.horizontalScrollBar.setScroll(Mth.clamp(snapshot.horizontalScroll(), 0.0F, 1.0F));
+        this.requirementsScrollArea.verticalScrollBar.setScroll(MathUtils.clamp(snapshot.verticalScroll(), 0.0F, 1.0F));
+        this.requirementsScrollArea.horizontalScrollBar.setScroll(MathUtils.clamp(snapshot.horizontalScroll(), 0.0F, 1.0F));
         this.requirementsScrollArea.updateEntries(null);
         this.restoreSelection(snapshot.selectedGroupIdentifier(), snapshot.selectedInstanceIdentifier());
     }

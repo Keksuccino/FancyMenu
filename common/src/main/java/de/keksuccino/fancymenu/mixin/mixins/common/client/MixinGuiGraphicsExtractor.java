@@ -1,7 +1,10 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
+import de.keksuccino.fancymenu.util.rendering.GuiMouseOverrideHolder;
 import de.keksuccino.fancymenu.util.rendering.TrackingGuiPoseStack;
 import de.keksuccino.fancymenu.util.rendering.RenderRotationUtil;
 import de.keksuccino.fancymenu.util.rendering.RenderScaleUtil;
@@ -23,6 +26,7 @@ import org.joml.Matrix3x2fStack;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix3x2fc;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -32,7 +36,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 @Mixin(GuiGraphicsExtractor.class)
-public class MixinGuiGraphicsExtractor {
+public class MixinGuiGraphicsExtractor implements GuiMouseOverrideHolder {
+
+    @Unique
+    private boolean mouseOverridden_FancyMenu;
+    @Unique
+    private int overriddenMouseX_FancyMenu;
+    @Unique
+    private int overriddenMouseY_FancyMenu;
 
     /** @reason Track GUI transforms without relying on transformation of JOML library classes. */
     @WrapOperation(method = "<init>(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/renderer/state/gui/GuiRenderState;II)V", at = @At(value = "NEW", target = "(I)Lorg/joml/Matrix3x2fStack;", remap = false))
@@ -47,19 +58,32 @@ public class MixinGuiGraphicsExtractor {
         RenderRotationUtil.resetActiveRenderRotation_FancyMenu();
     }
 
-    @Inject(method = "setTooltipForNextFrameInternal", at = @At("HEAD"), cancellable = true)
-    private void head_setTooltipForNextFrameInternal_FancyMenu(Font font, List<ClientTooltipComponent> lines, int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, boolean replaceExisting, CallbackInfo info) {
+    /** @reason Lets FancyMenu render components with a mouse position of its own, see {@link GuiMouse}. A suppressed mouse position stays -1. */
+    @ModifyExpressionValue(method = "mouseX", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;mouseX:I"))
+    private int modify_mouseX_FancyMenu(int mouseX) {
+        return this.mouseOverridden_FancyMenu ? this.overriddenMouseX_FancyMenu : mouseX;
+    }
+
+    /** @reason Lets FancyMenu render components with a mouse position of its own, see {@link GuiMouse}. A suppressed mouse position stays -1. */
+    @ModifyExpressionValue(method = "mouseY", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;mouseY:I"))
+    private int modify_mouseY_FancyMenu(int mouseY) {
+        return this.mouseOverridden_FancyMenu ? this.overriddenMouseY_FancyMenu : mouseY;
+    }
+
+    /** @reason Every way to set a tooltip ends in this overload, the one with {@code linesBeforeExtraSpace}, so blocked tooltips never get set. */
+    @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V", at = @At("HEAD"), cancellable = true)
+    private void head_setTooltipForNextFrameInternal_FancyMenu(Font font, List<ClientTooltipComponent> lines, int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, boolean replaceExisting, int linesBeforeExtraSpace, CallbackInfo info) {
         if (RenderingUtils.isTooltipRenderingBlocked()) info.cancel();
     }
 
-    @Inject(method = "tooltip", at = @At("HEAD"), cancellable = true)
-    private void head_tooltip_FancyMenu(Font font, List<ClientTooltipComponent> lines, int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, boolean extraSpaceAfterFirstLine, CallbackInfo info) {
+    @Inject(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;I)V", at = @At("HEAD"), cancellable = true)
+    private void head_tooltip_FancyMenu(Font font, List<ClientTooltipComponent> lines, int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, int linesBeforeExtraSpace, CallbackInfo info) {
         if (RenderingUtils.isTooltipRenderingBlocked()) info.cancel();
     }
 
     @ModifyArg(
-        method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/gui/BlitRenderState;<init>(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/gui/render/TextureSetup;Lorg/joml/Matrix3x2f;IIIIFFFFILnet/minecraft/client/gui/navigation/ScreenRectangle;)V"),
+        method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/gui/BlitRenderState;<init>(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/gui/render/TextureSetup;Lorg/joml/Matrix3x2f;IIIIFFFFILnet/minecraft/client/gui/navigation/ScreenRectangle;)V"),
         index = 11
     )
     private int modify_innerBlitColor_FancyMenu(int color) {
@@ -67,8 +91,8 @@ public class MixinGuiGraphicsExtractor {
     }
 
     @ModifyArg(
-        method = "innerTiledBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/gui/TiledBlitRenderState;<init>(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/gui/render/TextureSetup;Lorg/joml/Matrix3x2f;IIIIIIFFFFILnet/minecraft/client/gui/navigation/ScreenRectangle;)V"),
+        method = "innerTiledBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/gui/TiledBlitRenderState;<init>(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/gui/render/TextureSetup;Lorg/joml/Matrix3x2f;IIIIIIFFFFILnet/minecraft/client/gui/navigation/ScreenRectangle;)V"),
         index = 13
     )
     private int modify_innerTiledBlitColor_FancyMenu(int color) {
@@ -124,6 +148,32 @@ public class MixinGuiGraphicsExtractor {
         }
         args.set(0, (int) Math.round(((int) args.get(0)) * scale + offsetX));
         args.set(1, (int) Math.round(((int) args.get(1)) * scale + offsetY));
+    }
+
+    @Unique
+    @Override
+    public boolean isMouseOverridden_FancyMenu() {
+        return this.mouseOverridden_FancyMenu;
+    }
+
+    @Unique
+    @Override
+    public int getOverriddenMouseX_FancyMenu() {
+        return this.overriddenMouseX_FancyMenu;
+    }
+
+    @Unique
+    @Override
+    public int getOverriddenMouseY_FancyMenu() {
+        return this.overriddenMouseY_FancyMenu;
+    }
+
+    @Unique
+    @Override
+    public void setMouseOverride_FancyMenu(boolean overridden, int mouseX, int mouseY) {
+        this.mouseOverridden_FancyMenu = overridden;
+        this.overriddenMouseX_FancyMenu = mouseX;
+        this.overriddenMouseY_FancyMenu = mouseY;
     }
 
 }

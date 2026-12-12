@@ -66,7 +66,7 @@ public class CreditsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
         if (!this.textSet) {
             IText text = this.creditsTextSupplier.get();
@@ -91,12 +91,12 @@ public class CreditsScreen extends Screen {
         graphics.fill(0, this.height - this.footerHeight, this.width, this.height, UIBase.getUITheme().ui_interface_area_background_color_type_1.getColorInt());
         RenderingUtils.resetShaderColor(graphics);
 
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        super.extractRenderState(graphics);
 
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int $$1, int $$2, float $$3) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     }
 
     @Override

@@ -11,11 +11,11 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinBufferBuilder;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinGuiGraphicsExtractor;
 import de.keksuccino.fancymenu.util.ScreenUtils;
@@ -30,13 +30,11 @@ import de.keksuccino.fancymenu.util.properties.PropertiesParser;
 import de.keksuccino.fancymenu.util.properties.PropertyContainerSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -46,9 +44,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
 import org.lwjgl.system.MemoryUtil;
+import net.minecraft.client.gui.GuiPipeline;
+import de.keksuccino.fancymenu.util.rendering.ui.MouseRenderable;
 
 @SuppressWarnings("unused")
-public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
+public class LocalTexturePanoramaRenderer implements MouseRenderable, AutoCloseable {
 
 	private static final Logger LOGGER = LogManager.getLogger();
 	private static final String PANORAMA_INFO_NAME_FANCYMENU = "PanoramaInfo";
@@ -65,11 +65,12 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 			.withLocation(Identifier.withDefaultNamespace("pipeline/fancymenu_panorama"))
 			.withVertexShader("core/fancymenu_gui_panorama")
 			.withFragmentShader("core/fancymenu_gui_panorama")
-			.withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
+			.withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR))
 			.withDepthStencilState(Optional.empty())
 			.withVertexBinding(0, PANORAMA_VERTEX_FORMAT_FANCYMENU)
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
 			.build();
+	private static final GuiPipeline PANORAMA_GUI_PIPELINE_FANCYMENU = GuiPipeline.of(() -> PANORAMA_PIPELINE_FANCYMENU);
 
 	@NotNull
 	public File propertiesFile;
@@ -192,7 +193,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 		// Register the texture with a unique Identifier
 		this.cubeMapLocation = Identifier.fromNamespaceAndPath("fancymenu", "panorama_" + this.uniqueId);
 		TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-		textureManager.register(this.cubeMapLocation, this.panoramaCubeMapTexture);
+		textureManager.registerProvider(this.cubeMapLocation, this.panoramaCubeMapTexture.createProvider());
 		this.panoramaCubeMapTextureRegistered = true;
 		this.cubeMap = new FlexibleCubeMap(this.cubeMapLocation, "fancymenu_panorama_" + this.uniqueId);
 	}
@@ -235,7 +236,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 			if (texture != null) {
 				Identifier location = texture.getResourceLocation();
 				if (location != null) {
-					graphics.blit(RenderPipelines.GUI_TEXTURED, location, 0, 0, 0.0F, 0.0F, screenW, screenH, screenW, screenH, ARGB.white(this.opacity));
+					graphics.blit(GuiPipeline.TEXTURED, location, 0, 0, 0.0F, 0.0F, screenW, screenH, screenW, screenH, ARGB.white(this.opacity));
 				}
 			}
 		}
@@ -267,7 +268,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 			if (texture != null) {
 				Identifier location = texture.getResourceLocation();
 				if (location != null) {
-					graphics.blit(RenderPipelines.GUI_TEXTURED, location, x, y, 0.0F, 0.0F, width, height, width, height, ARGB.white(this.opacity));
+					graphics.blit(GuiPipeline.TEXTURED, location, x, y, 0.0F, 0.0F, width, height, width, height, ARGB.white(this.opacity));
 				}
 			}
 		}
@@ -279,7 +280,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 		}
 		if (!this.panoramaCubeMapTexture.isLoaded()) {
 			try {
-				this.panoramaCubeMapTexture.getTextureView();
+				this.panoramaCubeMapTexture.textureView();
 			} catch (Exception ex) {
 				LOGGER.error("[FANCYMENU] Failed to initialize cubic panorama texture: " + this.name, ex);
 				return false;
@@ -289,7 +290,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 	}
 
 	private void renderMissingTexture(@NotNull GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, ITexture.MISSING_TEXTURE_LOCATION, x, y, 0.0F, 0.0F, width, height, width, height);
+		graphics.blit(GuiPipeline.TEXTURED, ITexture.MISSING_TEXTURE_LOCATION, x, y, 0.0F, 0.0F, width, height, width, height);
 	}
 
 	private void submitPanorama(@NotNull GuiGraphicsExtractor graphics, float x, float y, float width, float height, float alpha) {
@@ -374,9 +375,9 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 		this.angle = angle;
 	}
 
-	public void renderToOutput_FancyMenu(float pitch, float yaw, int targetWidth, int targetHeight, com.mojang.renderpearl.api.textures.GpuTextureView colorTexture, com.mojang.renderpearl.api.textures.GpuTextureView depthTexture) {
+	public void renderToOutput_FancyMenu(float pitch, float yaw, int targetWidth, int targetHeight, com.mojang.renderpearl.api.textures.GpuTextureView colorTexture) {
 		if ((this.cubeMap != null) && (targetWidth > 0) && (targetHeight > 0)) {
-			this.cubeMap.render(pitch, yaw, (float)this.fov, targetWidth, targetHeight, colorTexture, depthTexture);
+			this.cubeMap.render(pitch, yaw, (float)this.fov, targetWidth, targetHeight, colorTexture);
 		}
 	}
 
@@ -403,11 +404,15 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 			}
 		}
 		try {
-			if (registeredTexture && registeredLocation != null) {
-				// TextureManager owns the registered texture and closes it while removing the unique registry entry.
-				Minecraft.getInstance().getTextureManager().release(registeredLocation);
-			} else if (ownedTexture != null) {
-				ownedTexture.close();
+			try {
+				if (registeredTexture && registeredLocation != null) {
+					Minecraft.getInstance().getTextureManager().release(registeredLocation);
+				}
+			} finally {
+				// TextureManager never closes the registered texture, so it gets closed after its unique registry entry is gone.
+				if (ownedTexture != null) {
+					ownedTexture.close();
+				}
 			}
 		} catch (RuntimeException ex) {
 			if (closeFailure == null) {
@@ -436,7 +441,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 
 	private record PanoramaRenderState(
 			Matrix3x2f transform,
-			AbstractTexture texture,
+			TextureHandle texture,
 			float minX,
 			float minY,
 			float maxX,
@@ -456,7 +461,7 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 
 		private PanoramaRenderState(
 				Matrix3x2f transform,
-				AbstractTexture texture,
+				TextureHandle texture,
 				float minX,
 				float minY,
 				float maxX,
@@ -509,13 +514,13 @@ public class LocalTexturePanoramaRenderer implements Renderable, AutoCloseable {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
-			return PANORAMA_PIPELINE_FANCYMENU;
+		public GuiPipeline pipeline() {
+			return PANORAMA_GUI_PIPELINE_FANCYMENU;
 		}
 
 		@Override
 		public TextureSetup textureSetup() {
-			return TextureSetup.singleTexture(this.texture.getTextureView(), this.texture.getSampler());
+			return TextureSetup.singleTexture(this.texture.textureView(), this.texture.sampler());
 		}
 
 		@Nullable

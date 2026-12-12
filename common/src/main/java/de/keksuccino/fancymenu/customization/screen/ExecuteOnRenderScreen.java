@@ -27,7 +27,7 @@ public class ExecuteOnRenderScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor $$0) {
         if (this.executeOnlyOnce && this.executed) return;
         this.executed = true;
         this.action.run();

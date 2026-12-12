@@ -23,9 +23,9 @@ import de.keksuccino.fancymenu.util.watermedia.WatermediaUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -73,7 +73,10 @@ public class GameIntroOverlay extends Overlay {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
 
         this.width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
         this.height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
@@ -115,7 +118,7 @@ public class GameIntroOverlay extends Overlay {
         if (endOfIntroReached) {
             RenderingUtils.executeAllPreRenderTasks(graphics, mouseX, mouseY, partial);
             EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Pre(this.fadeTo, graphics, mouseX, mouseY, partial));
-            this.fadeTo.extractRenderState(graphics, mouseX, mouseY, partial);
+            this.fadeTo.extractRenderState(graphics);
             EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Post(this.fadeTo, graphics, mouseX, mouseY, partial));
             RenderingUtils.executeAllPostRenderTasks(graphics, mouseX, mouseY, partial);
         } else {
@@ -151,7 +154,7 @@ public class GameIntroOverlay extends Overlay {
             Identifier location = r.getResourceLocation();
             if (location != null) {
                 RenderingUtils.setShaderColor(graphics, 1.0F, 1.0F, 1.0F, this.opacity);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, location, x, y, 0.0F, 0.0F, aspectWidth, aspectHeight, aspectWidth, aspectHeight);
+                graphics.blit(GuiPipeline.TEXTURED, location, x, y, 0.0F, 0.0F, aspectWidth, aspectHeight, aspectWidth, aspectHeight);
             }
 
             RenderingUtils.resetShaderColor(graphics);

@@ -11,7 +11,6 @@ import de.keksuccino.fancymenu.util.rendering.NativeImageUtil;
 import de.keksuccino.fancymenu.util.threading.FancyMenuThreads;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import org.apache.logging.log4j.LogManager;
@@ -29,7 +28,7 @@ public class JpegTexture implements ITexture {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
-    protected final TextureManagerEntry<NativeImage, DynamicTexture> textureEntry = TextureManagerEntry.dynamicTexture();
+    protected final TextureManagerEntry<NativeImage, DynamicGpuTexture> textureEntry = TextureManagerEntry.dynamicTexture();
     protected volatile int width = 10;
     protected volatile int height = 10;
     protected volatile AspectRatio aspectRatio = new AspectRatio(10, 10);
@@ -300,8 +299,8 @@ public class JpegTexture implements ITexture {
     }
 
     /**
-     * Releases the owned dynamic entry through Minecraft's texture manager, which disposes both the DynamicTexture and
-     * its NativeImage. JPEG resources loaded from an Identifier are decoded into owned dynamic entries too.
+     * Releases the owned dynamic entry from Minecraft's texture manager and closes its texture, which frees the GPU texture and
+     * the NativeImage. JPEG resources loaded from an Identifier are decoded into owned dynamic entries too.
      */
     @Override
     public void close() {

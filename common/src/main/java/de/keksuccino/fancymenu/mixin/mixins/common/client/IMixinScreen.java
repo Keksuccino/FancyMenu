@@ -1,6 +1,7 @@
 package de.keksuccino.fancymenu.mixin.mixins.common.client;
 
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.Updatable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,6 +17,8 @@ public interface IMixinScreen {
     @Accessor("renderables") List<Renderable> getRenderablesFancyMenu();
 
     @Accessor("narratables") List<NarratableEntry> getNarratablesFancyMenu();
+
+    @Accessor("updatables") List<Updatable> getUpdatablesFancyMenu();
 
     @Accessor("initialized") boolean get_initialized_FancyMenu();
 

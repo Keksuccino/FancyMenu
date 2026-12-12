@@ -2,6 +2,7 @@ package de.keksuccino.fancymenu.customization.profile.gui;
 
 import de.keksuccino.fancymenu.customization.profile.ProfileTask;
 import de.keksuccino.fancymenu.customization.profile.ProfileTaskProgress;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.button.ExtendedButton;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -108,12 +109,12 @@ final class ProfileTaskOverlay {
         }
         lineY += UIBase.getUITextHeight(smallSize) + 16;
 
-        this.cancelButton.visible = cancellable;
+        this.cancelButton.setVisible(cancellable);
         this.cancelButton.active = cancellable;
         if (cancellable) {
             this.cancelButton.setX((int) (cardX + ((cardWidth - this.cancelButton.getWidth()) / 2.0F)));
             this.cancelButton.setY((int) (lineY - 4));
-            this.cancelButton.extractRenderState(graphics, mouseX, mouseY, partial);
+            GuiMouse.extractRenderState(graphics, this.cancelButton, mouseX, mouseY);
         }
 
     }
@@ -123,7 +124,7 @@ final class ProfileTaskOverlay {
      */
     boolean mouseClicked(@NotNull MouseButtonEvent event, boolean doubleClick, boolean visible) {
         if (!visible) return false;
-        if (this.cancelButton.visible) this.cancelButton.mouseClicked(event, doubleClick);
+        if (this.cancelButton.isVisible()) this.cancelButton.mouseClicked(event, doubleClick);
         return true;
     }
 
