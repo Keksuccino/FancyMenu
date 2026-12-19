@@ -27,6 +27,10 @@ dependencies {
     include(implementation 'net.objecthunter:exp4j:0.4.8')
     compileOnly "maven.modrinth:watermedia:${watermedia_version}"
     compileOnly "maven.modrinth:watermedia-binaries:${watermedia_binaries_version}"
+    // The dev client plays videos with a newer Watermedia than the one FancyMenu compiles against, see gradle.properties.
+    // The tests get it from here too: the reflection bridge tests exercise its API without loading it as a game mod.
+    runtimeOnly "maven.modrinth:watermedia:${watermedia_dev_runtime_version}"
+    runtimeOnly "maven.modrinth:watermedia-binaries:${watermedia_binaries_dev_runtime_version}"
     implementation "maven.modrinth:melody:${melody_version}-${minecraft_version}-fabric"
     implementation "maven.modrinth:konkrete:${konkrete_version}-${minecraft_version}-fabric"
     runtimeOnly "maven.modrinth:modmenu:21.0.0-beta.1"
@@ -41,8 +45,6 @@ dependencies {
     runtimeOnly "maven.modrinth:ferrite-core:9.0.0-fabric" // FerriteCore
     runtimeOnly "maven.modrinth:yacl:3.9.6+26.3-fabric" // YACL
 
-    // The reflection bridge tests exercise the optional API without loading it as a game mod.
-    testRuntimeOnly "maven.modrinth:watermedia:${watermedia_version}"
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.2"
 
