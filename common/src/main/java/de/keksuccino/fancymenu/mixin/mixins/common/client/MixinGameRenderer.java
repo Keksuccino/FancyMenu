@@ -10,6 +10,7 @@ import de.keksuccino.fancymenu.customization.listener.listeners.OnStopLookingAtB
 import de.keksuccino.fancymenu.customization.listener.listeners.OnStopLookingAtEntityListener;
 import de.keksuccino.fancymenu.util.rendering.GuiBlurRenderer;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
+import de.keksuccino.fancymenu.util.video.player.VideoPlayerUpdater;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -53,6 +54,7 @@ public class MixinGameRenderer {
     @Inject(method = "render", at = @At("HEAD"))
     private void before_render_FancyMenu(DeltaTracker $$0, boolean $$1, CallbackInfo info) {
         ScreenCustomization.onPreGameRenderTick();
+        VideoPlayerUpdater.onFrameStart();
         GuiBlurRenderer.onFrameStart_FancyMenu();
         // renderLevel only runs when the game renders the level this frame, which then marks it as rendered
         InWorldMenuBackgroundTracker.setLevelRenderedThisFrame(false);

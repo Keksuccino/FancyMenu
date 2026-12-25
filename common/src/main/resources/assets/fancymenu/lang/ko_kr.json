@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "아이콘 제거",
   "fancymenu.profiles.edit.error.no_title": "프로필에 제목을 붙여 주세요.",
   "fancymenu.profiles.edit.error.invalid_url": "올바른 웹 링크가 아니에요:\n%s",
-  "fancymenu.profiles.edit.error.icon": "아이콘을 업데이트하지 못했어요. PNG 이미지를 골라 주세요."
+  "fancymenu.profiles.edit.error.icon": "아이콘을 업데이트하지 못했어요. PNG 이미지를 골라 주세요.",
+  "fancymenu.video_player.error.not_webm": "WebM 비디오가 아니에요",
+  "fancymenu.video_player.error.broken_data": "이 비디오는 손상됐어요",
+  "fancymenu.video_player.error.no_video_track": "이 파일에는 비디오가 없어요",
+  "fancymenu.video_player.error.encrypted": "이 비디오는 암호화되어 있어서 재생할 수 없어요",
+  "fancymenu.video_player.error.video_codec": "이 비디오는 %s 코덱을 쓰는데, 아직은 AV1만 지원해요",
+  "fancymenu.video_player.error.audio_codec": "이 비디오의 소리는 %s 코덱을 쓰는데, 아직은 Vorbis만 지원해요",
+  "fancymenu.video_player.error.audio_channels": "이 비디오의 소리는 %s채널인데, 아직은 모노와 스테레오만 지원해요",
+  "fancymenu.video_player.error.bit_depth": "%s비트 AV1은 아직 지원하지 않아요",
+  "fancymenu.video_player.error.chroma_format": "%s 색상을 쓰는 AV1은 아직 지원하지 않아요",
+  "fancymenu.video_player.error.hdr": "HDR 비디오는 아직 지원하지 않아요",
+  "fancymenu.video_player.error.resolution": "이 비디오는 너무 커요 (%sx%s)",
+  "fancymenu.video_player.error.not_found": "비디오를 찾지 못했어요",
+  "fancymenu.video_player.error.loading_failed": "비디오를 불러오지 못했어요",
+  "fancymenu.video_player.error.unexpected": "비디오를 재생하는 중에 문제가 생겼어요"
 }

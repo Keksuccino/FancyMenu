@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "移除图标",
   "fancymenu.profiles.edit.error.no_title": "请给你的配置档起个标题。",
   "fancymenu.profiles.edit.error.invalid_url": "这不是有效的网页链接：\n%s",
-  "fancymenu.profiles.edit.error.icon": "无法更新图标，请选择 PNG 图片。"
+  "fancymenu.profiles.edit.error.icon": "无法更新图标，请选择 PNG 图片。",
+  "fancymenu.video_player.error.not_webm": "这不是 WebM 视频",
+  "fancymenu.video_player.error.broken_data": "这个视频已损坏",
+  "fancymenu.video_player.error.no_video_track": "这个文件里没有视频",
+  "fancymenu.video_player.error.encrypted": "这个视频已加密，无法播放",
+  "fancymenu.video_player.error.video_codec": "这个视频使用 %s 编码，但目前只支持 AV1",
+  "fancymenu.video_player.error.audio_codec": "这个视频的声音使用 %s 编码，但目前只支持 Vorbis",
+  "fancymenu.video_player.error.audio_channels": "这个视频的声音有 %s 个声道，但目前只支持单声道和立体声",
+  "fancymenu.video_player.error.bit_depth": "暂不支持 %s 位 AV1",
+  "fancymenu.video_player.error.chroma_format": "暂不支持 %s 色彩格式的 AV1",
+  "fancymenu.video_player.error.hdr": "暂不支持 HDR 视频",
+  "fancymenu.video_player.error.resolution": "这个视频太大了（%sx%s）",
+  "fancymenu.video_player.error.not_found": "找不到这个视频",
+  "fancymenu.video_player.error.loading_failed": "无法加载这个视频",
+  "fancymenu.video_player.error.unexpected": "播放视频时出了点问题"
 }

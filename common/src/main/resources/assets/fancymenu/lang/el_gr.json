@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "Αφαίρεση εικονιδίου",
   "fancymenu.profiles.edit.error.no_title": "Δώσε έναν τίτλο στο προφίλ σου.",
   "fancymenu.profiles.edit.error.invalid_url": "Αυτός δεν είναι έγκυρος σύνδεσμος:\n%s",
-  "fancymenu.profiles.edit.error.icon": "Δεν ήταν δυνατή η ενημέρωση του εικονιδίου. Διάλεξε εικόνα PNG."
+  "fancymenu.profiles.edit.error.icon": "Δεν ήταν δυνατή η ενημέρωση του εικονιδίου. Διάλεξε εικόνα PNG.",
+  "fancymenu.video_player.error.not_webm": "Αυτό δεν είναι βίντεο WebM",
+  "fancymenu.video_player.error.broken_data": "Αυτό το βίντεο είναι χαλασμένο",
+  "fancymenu.video_player.error.no_video_track": "Δεν υπάρχει βίντεο σε αυτό το αρχείο",
+  "fancymenu.video_player.error.encrypted": "Αυτό το βίντεο είναι κρυπτογραφημένο και δεν μπορεί να παίξει",
+  "fancymenu.video_player.error.video_codec": "Αυτό το βίντεο χρησιμοποιεί τον κωδικοποιητή %s, αλλά προς το παρόν υποστηρίζεται μόνο το AV1",
+  "fancymenu.video_player.error.audio_codec": "Ο ήχος αυτού του βίντεο χρησιμοποιεί τον κωδικοποιητή %s, αλλά προς το παρόν υποστηρίζεται μόνο το Vorbis",
+  "fancymenu.video_player.error.audio_channels": "Ο ήχος αυτού του βίντεο έχει %s κανάλια, αλλά προς το παρόν υποστηρίζονται μόνο μονοφωνικός και στερεοφωνικός ήχος",
+  "fancymenu.video_player.error.bit_depth": "Το AV1 %s bit δεν υποστηρίζεται ακόμα",
+  "fancymenu.video_player.error.chroma_format": "Το AV1 με χρώματα %s δεν υποστηρίζεται ακόμα",
+  "fancymenu.video_player.error.hdr": "Τα βίντεο HDR δεν υποστηρίζονται ακόμα",
+  "fancymenu.video_player.error.resolution": "Αυτό το βίντεο είναι πολύ μεγάλο (%sx%s)",
+  "fancymenu.video_player.error.not_found": "Το βίντεο δεν βρέθηκε",
+  "fancymenu.video_player.error.loading_failed": "Δεν ήταν δυνατή η φόρτωση του βίντεο",
+  "fancymenu.video_player.error.unexpected": "Κάτι πήγε στραβά κατά την αναπαραγωγή του βίντεο"
 }
