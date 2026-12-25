@@ -5,6 +5,7 @@ import de.keksuccino.fancymenu.customization.global.GlobalCustomizationHandler;
 import de.keksuccino.fancymenu.util.resource.ResourceHandlers;
 import de.keksuccino.fancymenu.util.resource.resources.video.Mp4VideoSoundEngineReloadHandler;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
+import de.keksuccino.fancymenu.util.video.player.VideoSoundEngineReloadHandler;
 import de.keksuccino.melody.resources.audio.MinecraftSoundSettingsObserver;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -36,9 +37,11 @@ public final class AudioEngineReloadHandler {
 
     public static void beforeSoundEngineReload() {
         Mp4VideoSoundEngineReloadHandler.beforeSoundEngineReload();
+        VideoSoundEngineReloadHandler.beforeSoundEngineReload();
     }
 
     public static void afterSoundEngineReload() {
         Mp4VideoSoundEngineReloadHandler.afterSoundEngineReload();
+        VideoSoundEngineReloadHandler.afterSoundEngineReload();
     }
 }
