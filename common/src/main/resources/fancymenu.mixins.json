@@ -67,6 +67,7 @@
     "client.MixinLevelLoadingScreen",
     "client.MixinLevelLoadStatusManager",
     "client.MixinLevelRenderer",
+    "client.MixinLevelRenderer_VideoPreview",
     "client.MixinLevelStorageAccess",
     "client.MixinLivingEntity",
     "client.MixinLoadingOverlay",

@@ -12,6 +12,7 @@ import de.keksuccino.fancymenu.customization.listener.listeners.OnStopLookingAtB
 import de.keksuccino.fancymenu.customization.listener.listeners.OnStopLookingAtEntityListener;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
+import de.keksuccino.fancymenu.util.video.player.VideoPlayerUpdater;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -62,6 +63,7 @@ public class MixinGameRenderer {
     @Inject(method = "render", at = @At("HEAD"))
     private void before_render_FancyMenu(float partialTicks, long nanoTime, boolean renderLevel, CallbackInfo info) {
         ScreenCustomization.onPreGameRenderTick();
+        VideoPlayerUpdater.onFrameStart();
         GuiBlurRenderer.onFrameStart_FancyMenu();
     }
 
