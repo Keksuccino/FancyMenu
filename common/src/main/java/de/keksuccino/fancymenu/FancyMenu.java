@@ -22,6 +22,7 @@ import de.keksuccino.fancymenu.util.resource.resources.texture.afma.AfmaIoHelper
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import de.keksuccino.fancymenu.customization.decorationoverlay.preview.DecorationOverlayPreview;
 import de.keksuccino.fancymenu.util.window.preview.WindowPreview;
+import de.keksuccino.fancymenu.util.video.preview.VideoPreview;
 import de.keksuccino.fancymenu.customization.customlocals.CustomLocalsHandler;
 import de.keksuccino.fancymenu.customization.profile.ProfileHandler;
 import de.keksuccino.fancymenu.customization.server.ServerCache;
@@ -118,6 +119,8 @@ public class FancyMenu {
 		DecorationOverlayPreview.startIfRequested();
 
 		WindowPreview.startIfRequested();
+
+		VideoPreview.startIfRequested();
 
 	}
 

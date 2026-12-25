@@ -26,6 +26,10 @@ public class FMMixinPlugin implements IMixinConfigPlugin {
         if (isWatermediaVulkanMixin(mixinClassName)) {
             return isKonkreteLoaded() && isWatermediaLoaded();
         }
+        if (mixinClassName.endsWith("MixinLevelRenderer_VideoPreview")) {
+            // Only for the dev-only video preview (see TESTING_GUIDELINES.md)
+            return isKonkreteLoaded() && (System.getenv("FANCYMENU_VIDEO_PREVIEW") != null);
+        }
         return isKonkreteLoaded();
     }
 

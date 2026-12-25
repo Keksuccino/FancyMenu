@@ -4,12 +4,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
 import de.keksuccino.fancymenu.customization.action.Action;
 import de.keksuccino.fancymenu.customization.action.ActionInstance;
 import de.keksuccino.fancymenu.customization.action.ActionRegistry;
-import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlay;
 import de.keksuccino.fancymenu.customization.requirement.Requirement;
 import de.keksuccino.fancymenu.customization.requirement.RequirementRegistry;
 import de.keksuccino.fancymenu.customization.requirement.internal.RequirementContainer;
@@ -18,18 +16,14 @@ import de.keksuccino.fancymenu.customization.variables.ManageVariablesWindowBody
 import de.keksuccino.fancymenu.customization.variables.UserVariableSnapshot;
 import de.keksuccino.fancymenu.customization.variables.VariableHandler;
 import de.keksuccino.fancymenu.customization.variables.VariableLists;
-import de.keksuccino.fancymenu.events.ticking.ClientTickEvent;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.AccessorMixinMouseHandler;
 import de.keksuccino.fancymenu.mixin.mixins.common.client.IMixinKeyboardHandler;
 import de.keksuccino.fancymenu.util.ScreenUtils;
-import de.keksuccino.fancymenu.util.event.acara.EventHandler;
-import de.keksuccino.fancymenu.util.event.acara.EventListener;
+import de.keksuccino.fancymenu.util.preview.AbstractPreview;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindow;
 import de.keksuccino.fancymenu.util.rendering.ui.pipwindow.PiPWindowHandler;
-import de.keksuccino.fancymenu.util.window.OffscreenTestClient;
 import de.keksuccino.fancymenu.util.window.WindowHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.InputQuirks;
@@ -41,17 +35,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import java.lang.reflect.Method;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Dev-only preview of one FancyMenu window for off-screen test clients, documented in TESTING_GUIDELINES.md in the project root.<br>
@@ -63,152 +52,37 @@ import java.util.concurrent.atomic.AtomicInteger;
  * key state from GLFW ({@code Minecraft#hasShiftDown()} and similar) don't see simulated modifiers, they only reach code through the
  * modifiers of the key events.</p>
  */
-public final class WindowPreview {
+public final class WindowPreview extends AbstractPreview {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
-    private static final int TICKS_PER_SECOND = 20;
-    private static final int LOADING_TIMEOUT_TICKS = 180 * TICKS_PER_SECOND;
-    private static final int WINDOW_TIMEOUT_TICKS = 2 * TICKS_PER_SECOND;
+    private static final String NAME = "window preview";
     private static final int OPEN_TIMEOUT_TICKS = 10 * TICKS_PER_SECOND;
-    private static final int WRITE_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
     private static final int DRAG_MOVE_STEPS = 10;
 
-    @Nullable
     private final WindowPreviewConfig config;
-    @Nullable
-    private final String configError;
-    private final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "FancyMenu Window Preview Writer");
-        thread.setDaemon(true);
-        return thread;
-    });
-    private final AtomicInteger pendingWrites = new AtomicInteger();
-    private final AtomicInteger failures = new AtomicInteger();
     /** The steps of the input that runs right now. The next input only starts once all of them ran. */
     private final Deque<Step> pendingSteps = new ArrayDeque<>();
-    @NotNull
-    private Phase phase = Phase.WAIT_FOR_GAME;
-    private int phaseTicks = 0;
-    private int runTicks = 0;
     private int stepTicks = 0;
-    private int nextShot = 0;
     private int nextInput = 0;
-    @Nullable
-    private String menuBarControllerId;
 
-    private WindowPreview(@Nullable WindowPreviewConfig config, @Nullable String configError) {
+    private WindowPreview(@NotNull WindowPreviewConfig config) {
+        super(NAME, config.settings(), OPEN_TIMEOUT_TICKS);
         this.config = config;
-        this.configError = configError;
     }
 
     /**
      * Starts the preview if its environment variable is set and this is an off-screen test client.
      */
     public static void startIfRequested() {
-        if (!WindowPreviewConfig.isRequested(System::getenv)) return;
-        if (!OffscreenTestClient.isEnabled()) {
-            LOGGER.warn("[FANCYMENU] The window preview only runs in off-screen test clients (see TESTING_GUIDELINES.md), so it got skipped.");
-            return;
-        }
-        WindowPreview preview;
-        try {
-            preview = new WindowPreview(WindowPreviewConfig.read(System::getenv), null);
-        } catch (IllegalArgumentException ex) {
-            // The game still has to stop, or the test run would never end
-            preview = new WindowPreview(null, ex.getMessage());
-        }
-        LOGGER.info("[FANCYMENU] Window preview is active.");
-        EventHandler.INSTANCE.registerListenersOf(preview);
+        if (WindowPreviewConfig.isRequested(System::getenv)) start(NAME, () -> new WindowPreview(WindowPreviewConfig.read(System::getenv)));
     }
 
-    @EventListener
-    public void onClientTickPre(ClientTickEvent.Pre e) {
-        try {
-            this.tick();
-        } catch (Exception ex) {
-            LOGGER.error("[CHECK] window preview: FAIL the preview crashed", ex);
-            this.failures.incrementAndGet();
-            // Stopping while a screenshot readback is pending would crash the game, so it waits for the writes first
-            if ((this.phase != Phase.WRITE_SCREENSHOTS) && (this.phase != Phase.DONE)) {
-                this.setPhase(Phase.WRITE_SCREENSHOTS);
-            } else {
-                this.finish();
-            }
-        }
-    }
-
-    private void tick() {
-        Minecraft minecraft = Minecraft.getInstance();
-        this.phaseTicks++;
-        switch (this.phase) {
-            case WAIT_FOR_GAME -> {
-                boolean loading = (minecraft.gui.overlay() != null) || (ScreenUtils.getScreen() == null);
-                if (loading && (this.phaseTicks < LOADING_TIMEOUT_TICKS)) return;
-                if (loading) {
-                    this.fail("window preview setup", "the game didn't finish loading");
-                    this.finish();
-                    return;
-                }
-                if (this.config == null) {
-                    this.fail("window preview setup", String.valueOf(this.configError));
-                    this.finish();
-                    return;
-                }
-                Window window = minecraft.getWindow();
-                // GLFW sizes windows in screen coordinates, and Retina displays give them a framebuffer of twice that size
-                float density = (window.getScreenWidth() > 0) ? (window.getWidth() / (float)window.getScreenWidth()) : 1.0F;
-                window.setWindowed(Math.round(this.config.guiWidth() * this.config.guiScale() / density), Math.round(this.config.guiHeight() * this.config.guiScale() / density));
-                this.setPhase(Phase.SIZE_WINDOW);
-            }
-            case SIZE_WINDOW -> {
-                WindowPreviewConfig config = this.requireConfig();
-                Window window = minecraft.getWindow();
-                boolean sized = (window.getWidth() == config.guiWidth() * config.guiScale()) && (window.getHeight() == config.guiHeight() * config.guiScale());
-                if (!sized && (this.phaseTicks < WINDOW_TIMEOUT_TICKS)) return;
-                // The GUI scale option of the game decides the scale. offscreen_client.sh restores options.txt when the client stops,
-                // so setting it leaves the game directory as it was.
-                minecraft.options.guiScale().set(config.guiScale());
-                minecraft.resizeGui();
-                if (!this.openPreview(config)) {
-                    this.finish();
-                    return;
-                }
-                this.setPhase(Phase.WAIT_FOR_WINDOW);
-            }
-            case WAIT_FOR_WINDOW -> {
-                if (PiPWindowHandler.INSTANCE.isAnyWindowOpen()) {
-                    Window window = minecraft.getWindow();
-                    this.pass("window opened", describeWindows() + " gui=" + window.getGuiScaledWidth() + "x" + window.getGuiScaledHeight() + " guiScale=" + WindowHandler.getGuiScale()
-                            + " framebuffer=" + window.getWidth() + "x" + window.getHeight());
-                    this.runTicks = 0;
-                    this.setPhase(Phase.RUN);
-                } else if (this.phaseTicks >= OPEN_TIMEOUT_TICKS) {
-                    this.fail("window opened", "no window opened for " + this.requireConfig().target());
-                    this.finish();
-                }
-            }
-            case RUN -> this.tickRun(minecraft);
-            case WRITE_SCREENSHOTS -> {
-                if ((this.pendingWrites.get() > 0) && (this.phaseTicks < WRITE_TIMEOUT_TICKS)) return;
-                if (this.pendingWrites.get() > 0) this.fail("screenshots", this.pendingWrites.get() + " screenshots didn't get written in time");
-                this.finish();
-            }
-            case DONE -> {
-            }
-        }
-    }
-
-    private boolean openPreview(@NotNull WindowPreviewConfig config) {
-        try {
-            Files.createDirectories(config.outputDirectory());
-        } catch (Exception ex) {
-            this.fail("window preview setup", "can't create the output folder " + config.outputDirectory() + ": " + ex.getMessage());
-            return false;
-        }
+    @Override
+    protected boolean open(@NotNull Minecraft minecraft) {
+        WindowPreviewConfig config = this.config;
+        this.applyGuiScale(minecraft);
         if ((config.variables() != null) && !this.replaceVariables(config.variables())) return false;
-        // FancyMenu's menu bar would cover the top of the screen
-        this.menuBarControllerId = CustomizationOverlay.registerOverlayVisibilityController(shownScreen -> false);
         ScreenUtils.setScreen(new TitleScreen());
         try {
             if (!this.openTarget(config)) return false;
@@ -290,23 +164,30 @@ public final class WindowPreview {
         return false;
     }
 
-    private void tickRun(@NotNull Minecraft minecraft) {
-        WindowPreviewConfig config = this.requireConfig();
-        this.runTicks++;
-        float elapsed = this.runTicks / (float)TICKS_PER_SECOND;
+    @Override
+    protected boolean hasStarted(@NotNull Minecraft minecraft) {
+        if (!PiPWindowHandler.INSTANCE.isAnyWindowOpen()) return false;
+        Window window = minecraft.getWindow();
+        this.pass("window opened", describeWindows() + " gui=" + window.getGuiScaledWidth() + "x" + window.getGuiScaledHeight() + " guiScale=" + WindowHandler.getGuiScale()
+                + " framebuffer=" + window.getWidth() + "x" + window.getHeight());
+        return true;
+    }
+
+    @Override
+    @NotNull
+    protected String describeMissingStart() {
+        return "no window opened for " + this.config.target();
+    }
+
+    @Override
+    protected boolean run(@NotNull Minecraft minecraft, float seconds) {
         this.runPendingSteps();
-        List<WindowPreviewConfig.Input> inputs = config.inputs();
-        while (this.pendingSteps.isEmpty() && (this.nextInput < inputs.size()) && (inputs.get(this.nextInput).seconds() <= elapsed + 0.0001F)) {
+        List<WindowPreviewConfig.Input> inputs = this.config.inputs();
+        while (this.pendingSteps.isEmpty() && (this.nextInput < inputs.size()) && (inputs.get(this.nextInput).seconds() <= seconds)) {
             this.queueInput(minecraft, inputs.get(this.nextInput++));
             this.runPendingSteps();
         }
-        List<Float> shots = config.shotSeconds();
-        while ((this.nextShot < shots.size()) && (shots.get(this.nextShot) <= elapsed + 0.0001F)) {
-            this.takeScreenshot(minecraft, config, shots.get(this.nextShot++));
-        }
-        if ((this.nextShot >= shots.size()) && (this.nextInput >= inputs.size()) && this.pendingSteps.isEmpty()) {
-            this.setPhase(Phase.WRITE_SCREENSHOTS);
-        }
+        return (this.nextInput >= inputs.size()) && this.pendingSteps.isEmpty();
     }
 
     private void runPendingSteps() {
@@ -454,59 +335,10 @@ public final class WindowPreview {
         return -1;
     }
 
-    private void takeScreenshot(@NotNull Minecraft minecraft, @NotNull WindowPreviewConfig config, float seconds) {
-        String checkName = String.format(Locale.ROOT, "screenshot %.2fs", seconds);
-        Path file = config.outputDirectory().resolve(String.format(Locale.ROOT, "%s_%06.2fs.png", config.namePrefix(), seconds));
-        String details = " " + describeWindows();
-        this.pendingWrites.incrementAndGet();
-        // The readback finishes in a later frame. Stopping the game while one is pending crashes it, so the end waits for all writes.
-        Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), 1, image -> this.writer.execute(() -> this.writeScreenshot(image, file, checkName, details)));
-    }
-
-    private void writeScreenshot(@NotNull NativeImage image, @NotNull Path file, @NotNull String checkName, @NotNull String details) {
-        try (image) {
-            image.writeToFile(file);
-            this.pass(checkName, file + details);
-        } catch (Exception ex) {
-            this.fail(checkName, "can't write " + file + ": " + ex.getMessage());
-        } finally {
-            this.pendingWrites.decrementAndGet();
-        }
-    }
-
-    private void finish() {
-        if (this.phase == Phase.DONE) return;
-        this.phase = Phase.DONE;
-        if (this.menuBarControllerId != null) CustomizationOverlay.unregisterOverlayVisibilityController(this.menuBarControllerId);
-        this.writer.shutdown();
-        EventHandler.INSTANCE.unregisterListenersOf(this);
-        int failed = this.failures.get();
-        if (failed == 0) {
-            LOGGER.info("[CHECK] window preview finished: PASS");
-        } else {
-            LOGGER.info("[CHECK] window preview finished: FAIL {} failed checks", failed);
-        }
-        Minecraft.getInstance().stop();
-    }
-
-    private void setPhase(@NotNull Phase phase) {
-        this.phase = phase;
-        this.phaseTicks = 0;
-    }
-
+    @Override
     @NotNull
-    private WindowPreviewConfig requireConfig() {
-        if (this.config == null) throw new IllegalStateException("The preview has no settings");
-        return this.config;
-    }
-
-    private void pass(@NotNull String name, @NotNull String details) {
-        LOGGER.info("[CHECK] {}: PASS {}", name, details);
-    }
-
-    private void fail(@NotNull String name, @NotNull String details) {
-        this.failures.incrementAndGet();
-        LOGGER.info("[CHECK] {}: FAIL {}", name, details);
+    protected String describeShot() {
+        return describeWindows();
     }
 
     /**
@@ -526,15 +358,6 @@ public final class WindowPreview {
         List<String> parts = new ArrayList<>();
         for (float number : numbers) parts.add(String.format(Locale.ROOT, "%.0f", number));
         return String.join(",", parts);
-    }
-
-    private enum Phase {
-        WAIT_FOR_GAME,
-        SIZE_WINDOW,
-        WAIT_FOR_WINDOW,
-        RUN,
-        WRITE_SCREENSHOTS,
-        DONE
     }
 
     private record Step(int ticksBefore, @NotNull Runnable action) {
