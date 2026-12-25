@@ -17,6 +17,7 @@ import de.keksuccino.fancymenu.util.resource.ResourceHandlers;
 import de.keksuccino.fancymenu.util.resource.resources.texture.TextureManagerReleaseDispatcher;
 import de.keksuccino.fancymenu.util.threading.FancyMenuExecutors;
 import de.keksuccino.fancymenu.util.threading.MainThreadTaskExecutor;
+import de.keksuccino.fancymenu.util.video.player.VideoPlayerUpdater;
 import de.keksuccino.fancymenu.util.watermedia.WatermediaDeferredPlayerReleaseTracker;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.logging.log4j.LogManager;
@@ -52,6 +53,8 @@ public final class ClientShutdownHandler {
             // Stop recurring work before any resource it can touch is disposed. All managed workers are daemons as a final fallback.
             runCleanup("FancyMenu executors", FancyMenuExecutors::shutdownAll);
             runCleanup("deferred Watermedia players", WatermediaDeferredPlayerReleaseTracker::shutdown);
+            // The players write into memory that disappears together with the window
+            runCleanup("video players", VideoPlayerUpdater::shutdown);
             runCleanup("user variables", VariableHandler::shutdown);
             boolean rinkuPresent = isRinkuPresentSafely();
             if (rinkuPresent) {

@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "Прибрати значок",
   "fancymenu.profiles.edit.error.no_title": "Дай своєму профілю назву.",
   "fancymenu.profiles.edit.error.invalid_url": "Це неправильне посилання:\n%s",
-  "fancymenu.profiles.edit.error.icon": "Не вдалося оновити значок. Вибери зображення PNG."
+  "fancymenu.profiles.edit.error.icon": "Не вдалося оновити значок. Вибери зображення PNG.",
+  "fancymenu.video_player.error.not_webm": "Це не відео WebM",
+  "fancymenu.video_player.error.broken_data": "Це відео пошкоджене",
+  "fancymenu.video_player.error.no_video_track": "У цьому файлі немає відео",
+  "fancymenu.video_player.error.encrypted": "Це відео зашифроване, тому його не можна відтворити",
+  "fancymenu.video_player.error.video_codec": "Це відео використовує кодек %s, але поки що підтримується лише AV1",
+  "fancymenu.video_player.error.audio_codec": "Звук цього відео використовує кодек %s, але поки що підтримується лише Vorbis",
+  "fancymenu.video_player.error.audio_channels": "Кількість каналів звуку в цьому відео: %s, але поки що підтримуються лише моно та стерео",
+  "fancymenu.video_player.error.bit_depth": "%s-бітний AV1 поки що не підтримується",
+  "fancymenu.video_player.error.chroma_format": "AV1 з кольорами %s поки що не підтримується",
+  "fancymenu.video_player.error.hdr": "HDR-відео поки що не підтримуються",
+  "fancymenu.video_player.error.resolution": "Це відео завелике (%sx%s)",
+  "fancymenu.video_player.error.not_found": "Відео не знайдено",
+  "fancymenu.video_player.error.loading_failed": "Не вдалося завантажити відео",
+  "fancymenu.video_player.error.unexpected": "Під час відтворення відео щось пішло не так"
 }
