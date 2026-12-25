@@ -194,6 +194,57 @@ sh offscreen_client.sh fabric
   carry them, so code that should be testable reads modifiers from its events.
 - Opener methods are for temporary test code: remove them when you are done.
 
+## Video preview
+
+A dev-only harness in `util/video/preview/` plays a video with the player of `util/video/player/` in an off-screen test client, on a plain
+screen or in a test world. It controls the player at given times and checks what it does, takes screenshots, measures how well the video
+keeps up, closes the video, checks that its threads end and stops the game. Use it after every change to the player, its decoders or its GPU
+classes. It only runs in off-screen test clients and is controlled by environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `FANCYMENU_VIDEO_PREVIEW` | **Required.** The video: absolute path of a file, `http://` or `https://` URL, or a resource location like `mypack:videos/intro.webm`. |
+| `FANCYMENU_VIDEO_PREVIEW_OUT` | **Required.** Absolute folder for the screenshots, outside of the game directory. |
+| `FANCYMENU_VIDEO_PREVIEW_PLACE` | `gui` (default): on a plain screen, as large as possible, with a line of text below it. `world`: on a flat canvas in a new flat world, with a stone wall behind it and a pillar and red glass in front of it. |
+| `FANCYMENU_VIDEO_PREVIEW_ACTIONS` | What happens, entries `<seconds>:<action>[:<argument>]` separated by `;`. For the player: `play`, `pause`, `stop`, `seek:<seconds>`, `seek_fast:<seconds>` (key frame before it), `step` (next picture), `speed:<0.25 to 2>`, `volume:<0 to 1>`, `loop:<true or false>`, `mute:<true or false>`, `close`, `open:<video>` (closes the current video and opens another one, without playing it). For the game: `reload_resources`, `reload_sounds` (the sound engine), `resize:<width>x<height>` (the window, in GUI pixels), `quit` (stops the game without closing the video, like a player who quits while it plays, and skips everything after it). For the test world: `camera:<near, far or angle>`, `time:<day or night>` and `screen:<true or false>` (opens or closes the plain screen on top of the world, so the video is on both). Default: `0:play`. |
+| `FANCYMENU_VIDEO_PREVIEW_SHOTS` | Comma-separated seconds after the video got loaded, for example `1,3.5`. Default: `2`. |
+| `FANCYMENU_VIDEO_PREVIEW_SIZE` | Screen size in GUI pixels. Default: `960x560`, which shows 1920x1080 videos in exactly their own size on the plain screen, because the text needs 20 GUI pixels. |
+| `FANCYMENU_VIDEO_PREVIEW_GUI_SCALE` | GUI scale. Default: `2`. The hidden window gets sized to size times scale. |
+| `FANCYMENU_VIDEO_PREVIEW_BACKGROUND` | `#RRGGBB` color around the video on the plain screen. Default: `#1B2231`. |
+| `FANCYMENU_VIDEO_PREVIEW_NAME` | Start of the screenshot file names. Default: file name of the video and the place. |
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)
+FANCYMENU_TEST_RUN_DIR=run_client_test \
+FANCYMENU_VIDEO_PREVIEW=/absolute/path/to/video.webm \
+FANCYMENU_VIDEO_PREVIEW_OUT="$TMPDIR/video-preview" \
+FANCYMENU_VIDEO_PREVIEW_ACTIONS="0:play;2:pause;3:step;4:seek:8.5;4.5:play;7:reload_sounds" \
+FANCYMENU_VIDEO_PREVIEW_SHOTS=1,3.5,6 \
+sh offscreen_client.sh fabric
+```
+
+- Screenshots land in the output folder at framebuffer size as `<name>_<seconds>s.png`, for example `video.webm_gui_003.50s.png`.
+- The log gets `[CHECK]` lines: the setup with the graphics backend, every opened video (size, frame rate, duration, audio, how long opening
+  took, and the problem if it can't get played), every action with the state, time and picture time before and after it and how long it took,
+  and every screenshot with the time of the picture it shows. At the end: `playback` (shown, skipped and late pictures, the largest difference
+  between the clock and the picture, and how many new pictures every second had), `frames` (frame rate of the game and how long the render
+  thread worked on the video per frame), `threads after closing`, `heap`, `graphics errors` (from the log and from OpenGL itself),
+  `errors in the log` (only the ones that have to do with FancyMenu), and `video preview finished: PASS` or `FAIL <n> failed checks`. Then the game stops on its own.
+  `grep "\[CHECK\]"` the run's output, it's all there.
+- Every action gets checked, for example that a seek shows the picture of the new time. If the next action starts before that's done,
+  the first one doesn't get checked, so leave some time between them, or don't to test fast changes. Put a `play` at least a second after an `open`.
+- The picture time of a screenshot tells which frame of the video has to be on it. To check the colors, compare it with the same frame of
+  another decoder, like `ffmpeg -ss <picture time> -i video.webm -frames:v 1 frame.png`. A video that isn't scaled should look nearly the same.
+- `playback` fails when more than 2% of the pictures come too late or not at all. The decoder is slow until Java compiled it, so the first
+  one or two seconds after starting the game can have gaps. On a busy computer, everything can. `pictures per second` shows when it happened.
+  Right after a seek, or after the video was invisible (like behind the loading screen of a resource reload), nothing gets counted until the
+  picture fits to the clock again, for one second at most. Skipped pictures can't get counted for videos that don't tell their frame rate.
+- Videos that can't get played fail the `video` check on purpose, and the plain screen shows the message that users get.
+- The test world only exists during the run. The preview deletes it when the game stops, or at the start of the next run if a run got killed.
+  The hook that draws the video in the world (`MixinLevelRenderer_VideoPreview`) only gets applied when `FANCYMENU_VIDEO_PREVIEW` is set.
+- Everything the previews have in common, like waiting for the game, sizing the window and taking screenshots, is in `util/preview/`.
+  Extend `AbstractPreview` there for new previews.
+
 ## Recording showcase GIFs
 
 Showcase GIFs for the docs (like the one of the Profiles feature) get recorded by a temporary automation class in an off-screen client,
