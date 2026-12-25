@@ -72,6 +72,7 @@
     "client.MixinKeyboardHandler",
     "client.MixinLevelLoadingScreen",
     "client.MixinLevelRenderer",
+    "client.MixinLevelRenderer_VideoPreview",
     "client.MixinLevelStorageAccess",
     "client.MixinLivingEntity",
     "client.MixinLoadingOverlay",

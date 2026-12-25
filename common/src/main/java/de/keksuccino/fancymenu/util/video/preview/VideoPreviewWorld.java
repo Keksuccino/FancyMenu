@@ -1,0 +1,132 @@
+package de.keksuccino.fancymenu.util.video.preview;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import de.keksuccino.fancymenu.util.ScreenUtils;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import org.apache.commons.io.FileUtils;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import java.io.File;
+import java.util.Locale;
+
+/**
+ * A flat test world in which the video of the preview stands on the ground like a canvas, in front of a stone wall. A pillar and a pane of red glass cover small parts of it, so
+ * screenshots show if the depth is right. The world gets deleted when the game stops.
+ */
+public final class VideoPreviewWorld {
+
+    private static final String WORLD_NAME = "fancymenu_video_preview";
+    /** Time for building the scene, moving the camera and compiling the chunks. */
+    private static final int BUILD_TICKS = 60;
+
+    // The video is centered at the height of the player's eyes and faces north. The ground of flat worlds is at -60
+    private static final double CENTER_X = 0.5D;
+    private static final double CENTER_Y = -58.38D;
+    private static final double CENTER_Z = 0.5D;
+    private static final double HEIGHT = 3.0D;
+
+    /** The world that shows a video right now. Only used by the render thread. */
+    @Nullable
+    private static VideoPreviewWorld active;
+
+    private final VideoPreview preview;
+    private int ticksInWorld = 0;
+
+    VideoPreviewWorld(@NotNull VideoPreview preview) {
+        this.preview = preview;
+    }
+
+    void create(@NotNull Minecraft minecraft) {
+        File folder = minecraft.getLevelSource().getBaseDir().resolve(WORLD_NAME).toFile();
+        // A run that got killed leaves its world behind
+        FileUtils.deleteQuietly(folder);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> FileUtils.deleteQuietly(folder), "FancyMenu Preview World Remover"));
+        // The hidden window can lose the focus at any time, which would pause the world
+        minecraft.options.pauseOnLostFocus = false;
+        LevelSettings settings = new LevelSettings(WORLD_NAME, GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+        minecraft.createWorldOpenFlows().createFreshLevel(WORLD_NAME, settings, new WorldOptions(1L, false, false), registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), ScreenUtils.getScreen());
+    }
+
+    /**
+     * Has to get called every tick until it returns true.
+     */
+    boolean prepare(@NotNull Minecraft minecraft) {
+        if ((minecraft.level == null) || (minecraft.player == null) || (ScreenUtils.getScreen() != null)) return false;
+        if (this.ticksInWorld++ == 0) {
+            minecraft.options.hideGui = true;
+            runCommand(minecraft, "fill -5 -60 3 5 -56 3 minecraft:stone");
+            runCommand(minecraft, "fill 2 -60 -1 2 -59 -1 minecraft:quartz_block");
+            runCommand(minecraft, "setblock -2 -60 -1 minecraft:red_stained_glass");
+            this.setTime(minecraft, "day");
+            this.moveCamera(minecraft, "near");
+        }
+        if (this.ticksInWorld < BUILD_TICKS) return false;
+        active = this;
+        return true;
+    }
+
+    void moveCamera(@NotNull Minecraft minecraft, @NotNull String position) {
+        switch (position) {
+            case "near" -> moveCamera(minecraft, 0.0D, 2.8D);
+            case "far" -> moveCamera(minecraft, 0.0D, 30.0D);
+            case "angle" -> moveCamera(minecraft, -60.0D, 4.5D);
+            default -> throw new IllegalArgumentException(position);
+        }
+    }
+
+    /**
+     * Puts the player on a circle around the middle of the video and lets them look at it. At 0 degrees, they stand right in front of it.
+     */
+    private static void moveCamera(@NotNull Minecraft minecraft, double degrees, double distance) {
+        double angle = Math.toRadians(degrees);
+        runCommand(minecraft, String.format(Locale.ROOT, "tp @a %.3f -60 %.3f %.1f 0", CENTER_X + (Math.sin(angle) * distance), CENTER_Z - (Math.cos(angle) * distance), degrees));
+    }
+
+    void setTime(@NotNull Minecraft minecraft, @NotNull String time) {
+        runCommand(minecraft, "time set " + (time.equals("night") ? "midnight" : "noon"));
+    }
+
+    private static void runCommand(@NotNull Minecraft minecraft, @NotNull String command) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
+    }
+
+    /**
+     * Draws the video if there is a world that shows one. Has to get called where the game submits what it draws in the world.
+     */
+    public static void submitVideo(@NotNull PoseStack poseStack, @NotNull Vec3 camera, @NotNull SubmitNodeCollector collector) {
+        VideoPreviewWorld world = active;
+        if (world == null) return;
+        float halfHeight = (float)(HEIGHT / 2.0D);
+        float halfWidth = halfHeight * world.preview.getAspectRatio().getInputWidth() / world.preview.getAspectRatio().getInputHeight();
+        poseStack.pushPose();
+        poseStack.translate(CENTER_X - camera.x, CENTER_Y - camera.y, CENTER_Z - camera.z);
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(world.preview.getTextureForFrame()), (pose, consumer) -> {
+            // Seen from the north, the left side of the video is in the east
+            addVertex(consumer, pose, halfWidth, halfHeight, 0.0F, 0.0F);
+            addVertex(consumer, pose, halfWidth, -halfHeight, 0.0F, 1.0F);
+            addVertex(consumer, pose, -halfWidth, -halfHeight, 1.0F, 1.0F);
+            addVertex(consumer, pose, -halfWidth, halfHeight, 1.0F, 0.0F);
+        });
+        poseStack.popPose();
+    }
+
+    private static void addVertex(@NotNull VertexConsumer consumer, @NotNull PoseStack.Pose pose, float x, float y, float u, float v) {
+        consumer.addVertex(pose, x, y, 0.0F).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
+    }
+
+}

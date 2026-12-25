@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "アイコンを外す",
   "fancymenu.profiles.edit.error.no_title": "プロファイルにタイトルを付けてください。",
   "fancymenu.profiles.edit.error.invalid_url": "有効なウェブリンクではありません:\n%s",
-  "fancymenu.profiles.edit.error.icon": "アイコンを更新できませんでした。PNG 画像を選んでください。"
+  "fancymenu.profiles.edit.error.icon": "アイコンを更新できませんでした。PNG 画像を選んでください。",
+  "fancymenu.video_player.error.not_webm": "これはWebM動画ではありません",
+  "fancymenu.video_player.error.broken_data": "この動画は壊れています",
+  "fancymenu.video_player.error.no_video_track": "このファイルには動画が入っていません",
+  "fancymenu.video_player.error.encrypted": "この動画は暗号化されているため再生できません",
+  "fancymenu.video_player.error.video_codec": "この動画は%sコーデックを使っていますが、今のところAV1にしか対応していません",
+  "fancymenu.video_player.error.audio_codec": "この動画の音声は%sコーデックを使っていますが、今のところVorbisにしか対応していません",
+  "fancymenu.video_player.error.audio_channels": "この動画の音声は%sチャンネルですが、今のところモノラルとステレオにしか対応していません",
+  "fancymenu.video_player.error.bit_depth": "%sビットのAV1にはまだ対応していません",
+  "fancymenu.video_player.error.chroma_format": "%sカラーのAV1にはまだ対応していません",
+  "fancymenu.video_player.error.hdr": "HDR動画にはまだ対応していません",
+  "fancymenu.video_player.error.resolution": "この動画は大きすぎます（%sx%s）",
+  "fancymenu.video_player.error.not_found": "動画が見つかりませんでした",
+  "fancymenu.video_player.error.loading_failed": "動画を読み込めませんでした",
+  "fancymenu.video_player.error.unexpected": "動画の再生中に問題が起きました"
 }

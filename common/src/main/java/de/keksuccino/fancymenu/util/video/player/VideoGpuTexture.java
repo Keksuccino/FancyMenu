@@ -1,0 +1,215 @@
+package de.keksuccino.fancymenu.util.video.player;
+
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.textures.TextureFormat;
+import de.keksuccino.fancymenu.util.video.av1.header.SequenceHeader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.system.MemoryStack;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.function.Supplier;
+
+/**
+ * The GPU side of a {@link VideoTexture}: three textures with the YUV planes of the picture, and the RGBA texture that the game sees. A render pass converts
+ * every new picture once, because everything in the game that draws a texture expects RGBA pixels. Must only be used on the render thread.<br><br>
+ *
+ * The RGBA texture has no mipmaps on purpose. They would take another render pass per level for every picture, and with OpenGL, five levels take three times the time on
+ * the render thread. They also make videos blurry that are only a bit larger than the screen, like many menu backgrounds. Without mipmaps, only very fine lines get lost
+ * when a video is tiny in the world.
+ */
+final class VideoGpuTexture extends AbstractTexture {
+
+    private static final int PLANE_USAGE = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
+    private static final int TEXTURE_USAGE = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING;
+    private static final int PLACEHOLDER_USAGE = TEXTURE_USAGE | GpuTexture.USAGE_COPY_DST;
+    private static final String[] PLANE_SAMPLERS = {"YSampler", "USampler", "VSampler"};
+    private static final String VIDEO_INFO_UNIFORM = "VideoInfo";
+    // Draws one triangle that covers the whole texture and replaces its pixels
+    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+            .withLocation(Identifier.withDefaultNamespace("pipeline/fancymenu_video"))
+            .withVertexShader("core/screenquad")
+            .withFragmentShader("post/fancymenu_video")
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
+            .withSampler(PLANE_SAMPLERS[0])
+            .withSampler(PLANE_SAMPLERS[1])
+            .withSampler(PLANE_SAMPLERS[2])
+            .withUniform(VIDEO_INFO_UNIFORM, UniformType.UNIFORM_BUFFER)
+            .build();
+
+    @NotNull
+    private final String label;
+    @NotNull
+    private final Supplier<String> passLabel;
+    private final GpuTexture[] planes = new GpuTexture[3];
+    private final GpuTextureView[] planeViews = new GpuTextureView[3];
+    /** Closes the RGBA textures of older sizes that the current frame may still draw. */
+    private final List<Runnable> retiredTextures = new ArrayList<>();
+    @Nullable
+    private GpuBuffer videoInfo;
+    /** The sequence header that {@link #videoInfo} got calculated from. */
+    @Nullable
+    private SequenceHeader videoInfoSequence;
+
+    VideoGpuTexture(@NotNull String label) {
+        this.label = label;
+        this.passLabel = () -> label + " conversion";
+        this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+    }
+
+    /**
+     * Shows a new picture. The GPU reads the buffer later, so it has to stay untouched until everything that got recorded so far is finished.
+     */
+    void update(@NotNull VideoStagingBuffer picture) {
+        int planeCount = picture.getSequence().monoChrome ? 1 : 3;
+        this.prepareTextures(picture, planeCount);
+        this.updateVideoInfo(picture);
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        picture.unmap();
+        for (int plane = 0; plane < planeCount; plane++) {
+            picture.copyPlane(plane, this.planes[plane]);
+        }
+        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        try (RenderPass renderPass = encoder.createRenderPass(this.passLabel, this.textureView, OptionalInt.empty())) {
+            renderPass.setPipeline(PIPELINE);
+            renderPass.setUniform(VIDEO_INFO_UNIFORM, this.videoInfo);
+            for (int plane = 0; plane < 3; plane++) {
+                // Every sampler needs a texture. The conversion ignores the chroma planes of monochrome video.
+                renderPass.bindTexture(PLANE_SAMPLERS[plane], this.planeViews[(plane < planeCount) ? plane : 0], sampler);
+            }
+            renderPass.draw(0, 3);
+        }
+    }
+
+    private void prepareTextures(@NotNull VideoStagingBuffer picture, int planeCount) {
+        for (int plane = 0; plane < 3; plane++) {
+            int width = picture.getPlaneWidth(plane);
+            int height = picture.getPlaneHeight(plane);
+            boolean needed = plane < planeCount;
+            if (needed && hasSize(this.planes[plane], width, height)) continue;
+            this.closePlane(plane);
+            if (!needed) continue;
+            this.planes[plane] = RenderSystem.getDevice().createTexture(this.label + " " + PLANE_SAMPLERS[plane], PLANE_USAGE, TextureFormat.RED8, width, height, 1, 1);
+            this.planeViews[plane] = RenderSystem.getDevice().createTextureView(this.planes[plane]);
+        }
+        if (!hasSize(this.texture, picture.getWidth(), picture.getHeight()) || (this.texture.usage() != TEXTURE_USAGE)) {
+            GpuTexture oldTexture = this.texture;
+            GpuTextureView oldView = this.textureView;
+            // The GUI of the current frame may have picked up the old texture already and draws it later, so it stays until the next frame
+            if (oldTexture != null) {
+                this.retiredTextures.add(() -> closeTexture(oldTexture, oldView));
+                Minecraft.getInstance().schedule(this::closeRetiredTextures);
+            }
+            this.createTexture(TEXTURE_USAGE, picture.getWidth(), picture.getHeight());
+            this.videoInfoSequence = null;
+        }
+    }
+
+    private static boolean hasSize(@Nullable GpuTexture texture, int width, int height) {
+        return (texture != null) && (texture.getWidth(0) == width) && (texture.getHeight(0) == height);
+    }
+
+    private void createTexture(int usage, int width, int height) {
+        this.texture = RenderSystem.getDevice().createTexture(this.label, usage, TextureFormat.RGBA8, width, height, 1, 1);
+        this.textureView = RenderSystem.getDevice().createTextureView(this.texture);
+    }
+
+    /**
+     * The numbers of the conversion only change together with the sequence header or the size of the picture.
+     */
+    private void updateVideoInfo(@NotNull VideoStagingBuffer picture) {
+        if (picture.getSequence() == this.videoInfoSequence) return;
+        this.videoInfoSequence = picture.getSequence();
+        float[] info = VideoColorConversion.create(picture.getSequence(), picture.getWidth(), picture.getHeight());
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            Std140Builder builder = Std140Builder.onStack(stack, VideoColorConversion.FLOATS * Float.BYTES);
+            for (int i = 0; i < info.length; i += 4) {
+                builder.putVec4(info[i], info[i + 1], info[i + 2], info[i + 3]);
+            }
+            ByteBuffer data = builder.get();
+            if (this.videoInfo == null) {
+                this.videoInfo = RenderSystem.getDevice().createBuffer(() -> this.label + " info", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, data);
+            } else {
+                RenderSystem.getDevice().createCommandEncoder().writeToBuffer(this.videoInfo.slice(), data);
+            }
+        }
+    }
+
+    /**
+     * The current picture, or a transparent pixel as long as there is none.
+     */
+    @Override
+    @NotNull
+    public GpuTexture getTexture() {
+        this.createPlaceholder();
+        return super.getTexture();
+    }
+
+    /**
+     * The current picture, or a transparent pixel as long as there is none.
+     */
+    @Override
+    @NotNull
+    public GpuTextureView getTextureView() {
+        this.createPlaceholder();
+        return super.getTextureView();
+    }
+
+    private void createPlaceholder() {
+        if (this.texture != null) return;
+        this.createTexture(PLACEHOLDER_USAGE, 1, 1);
+        RenderSystem.getDevice().createCommandEncoder().clearColorTexture(this.texture, 0);
+    }
+
+    /**
+     * Frees everything. Nothing of the current frame may still draw the texture. Closing it again does nothing.
+     */
+    @Override
+    public void close() {
+        for (int plane = 0; plane < 3; plane++) {
+            this.closePlane(plane);
+        }
+        this.closeRetiredTextures();
+        closeTexture(this.texture, this.textureView);
+        this.texture = null;
+        this.textureView = null;
+        if (this.videoInfo != null) this.videoInfo.close();
+        this.videoInfo = null;
+        this.videoInfoSequence = null;
+    }
+
+    private void closeRetiredTextures() {
+        this.retiredTextures.forEach(Runnable::run);
+        this.retiredTextures.clear();
+    }
+
+    private void closePlane(int plane) {
+        closeTexture(this.planes[plane], this.planeViews[plane]);
+        this.planes[plane] = null;
+        this.planeViews[plane] = null;
+    }
+
+    private static void closeTexture(@Nullable GpuTexture texture, @Nullable GpuTextureView view) {
+        if (view != null) view.close();
+        if (texture != null) texture.close();
+    }
+
+}

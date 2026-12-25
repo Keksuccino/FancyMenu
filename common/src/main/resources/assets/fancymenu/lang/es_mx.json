@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "Quitar icono",
   "fancymenu.profiles.edit.error.no_title": "Ponle un título a tu perfil, por favor.",
   "fancymenu.profiles.edit.error.invalid_url": "Este no es un enlace web válido:\n%s",
-  "fancymenu.profiles.edit.error.icon": "No se pudo actualizar el icono. Elige una imagen PNG."
+  "fancymenu.profiles.edit.error.icon": "No se pudo actualizar el icono. Elige una imagen PNG.",
+  "fancymenu.video_player.error.not_webm": "Esto no es un video WebM",
+  "fancymenu.video_player.error.broken_data": "Este video está dañado",
+  "fancymenu.video_player.error.no_video_track": "No hay ningún video en este archivo",
+  "fancymenu.video_player.error.encrypted": "Este video está cifrado, así que no se puede reproducir",
+  "fancymenu.video_player.error.video_codec": "Este video usa el códec %s, pero por ahora solo se admite AV1",
+  "fancymenu.video_player.error.audio_codec": "El sonido de este video usa el códec %s, pero por ahora solo se admite Vorbis",
+  "fancymenu.video_player.error.audio_channels": "El sonido de este video tiene %s canales, pero por ahora solo se admiten mono y estéreo",
+  "fancymenu.video_player.error.bit_depth": "AV1 de %s bits todavía no es compatible",
+  "fancymenu.video_player.error.chroma_format": "AV1 con colores %s todavía no es compatible",
+  "fancymenu.video_player.error.hdr": "Los videos HDR todavía no son compatibles",
+  "fancymenu.video_player.error.resolution": "Este video es demasiado grande (%sx%s)",
+  "fancymenu.video_player.error.not_found": "No se encontró el video",
+  "fancymenu.video_player.error.loading_failed": "No se pudo cargar el video",
+  "fancymenu.video_player.error.unexpected": "Algo salió mal al reproducir el video"
 }
