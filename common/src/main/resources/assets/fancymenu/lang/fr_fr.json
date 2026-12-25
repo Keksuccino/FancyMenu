@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "Retirer l'icône",
   "fancymenu.profiles.edit.error.no_title": "Donne un titre à ton profil, s'il te plaît.",
   "fancymenu.profiles.edit.error.invalid_url": "Ce n'est pas un lien web valide :\n%s",
-  "fancymenu.profiles.edit.error.icon": "Impossible de mettre à jour l'icône. Choisis une image PNG."
+  "fancymenu.profiles.edit.error.icon": "Impossible de mettre à jour l'icône. Choisis une image PNG.",
+  "fancymenu.video_player.error.not_webm": "Ce n'est pas une vidéo WebM",
+  "fancymenu.video_player.error.broken_data": "Cette vidéo est endommagée",
+  "fancymenu.video_player.error.no_video_track": "Il n'y a pas de vidéo dans ce fichier",
+  "fancymenu.video_player.error.encrypted": "Cette vidéo est chiffrée, elle ne peut donc pas être lue",
+  "fancymenu.video_player.error.video_codec": "Cette vidéo utilise le codec %s, mais seul AV1 est pris en charge pour l'instant",
+  "fancymenu.video_player.error.audio_codec": "Le son de cette vidéo utilise le codec %s, mais seul Vorbis est pris en charge pour l'instant",
+  "fancymenu.video_player.error.audio_channels": "Le son de cette vidéo a %s canaux, mais seuls le mono et le stéréo sont pris en charge pour l'instant",
+  "fancymenu.video_player.error.bit_depth": "L'AV1 %s bits n'est pas encore pris en charge",
+  "fancymenu.video_player.error.chroma_format": "L'AV1 avec des couleurs %s n'est pas encore pris en charge",
+  "fancymenu.video_player.error.hdr": "Les vidéos HDR ne sont pas encore prises en charge",
+  "fancymenu.video_player.error.resolution": "Cette vidéo est trop grande (%sx%s)",
+  "fancymenu.video_player.error.not_found": "La vidéo est introuvable",
+  "fancymenu.video_player.error.loading_failed": "Impossible de charger la vidéo",
+  "fancymenu.video_player.error.unexpected": "Un problème est survenu pendant la lecture de la vidéo"
 }

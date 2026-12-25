@@ -4340,5 +4340,19 @@
   "fancymenu.profiles.edit.icon.remove": "Icon entfernen",
   "fancymenu.profiles.edit.error.no_title": "Gib deinem Profil bitte einen Titel.",
   "fancymenu.profiles.edit.error.invalid_url": "Das ist kein gültiger Web-Link:\n%s",
-  "fancymenu.profiles.edit.error.icon": "Das Icon konnte nicht aktualisiert werden. Wähle bitte ein PNG-Bild."
+  "fancymenu.profiles.edit.error.icon": "Das Icon konnte nicht aktualisiert werden. Wähle bitte ein PNG-Bild.",
+  "fancymenu.video_player.error.not_webm": "Das ist kein WebM-Video",
+  "fancymenu.video_player.error.broken_data": "Dieses Video ist kaputt",
+  "fancymenu.video_player.error.no_video_track": "In dieser Datei ist kein Video",
+  "fancymenu.video_player.error.encrypted": "Dieses Video ist verschlüsselt und kann deshalb nicht abgespielt werden",
+  "fancymenu.video_player.error.video_codec": "Dieses Video nutzt den Codec %s, aber bisher wird nur AV1 unterstützt",
+  "fancymenu.video_player.error.audio_codec": "Der Ton dieses Videos nutzt den Codec %s, aber bisher wird nur Vorbis unterstützt",
+  "fancymenu.video_player.error.audio_channels": "Der Ton dieses Videos hat %s Kanäle, aber bisher werden nur Mono und Stereo unterstützt",
+  "fancymenu.video_player.error.bit_depth": "AV1 mit %s Bit wird noch nicht unterstützt",
+  "fancymenu.video_player.error.chroma_format": "AV1 mit %s-Farben wird noch nicht unterstützt",
+  "fancymenu.video_player.error.hdr": "HDR-Videos werden noch nicht unterstützt",
+  "fancymenu.video_player.error.resolution": "Dieses Video ist zu groß (%sx%s)",
+  "fancymenu.video_player.error.not_found": "Das Video wurde nicht gefunden",
+  "fancymenu.video_player.error.loading_failed": "Das Video konnte nicht geladen werden",
+  "fancymenu.video_player.error.unexpected": "Beim Abspielen des Videos ist etwas schiefgelaufen"
 }

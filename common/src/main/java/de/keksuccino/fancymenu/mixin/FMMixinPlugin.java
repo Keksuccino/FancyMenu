@@ -25,6 +25,8 @@ public class FMMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (!isKonkreteLoaded()) return false;
         if (isFancyEntityRendererMixin(targetClassName, mixinClassName)) return isFancyEntityRendererLoaded();
+        // Only for the dev-only video preview (see TESTING_GUIDELINES.md)
+        if (mixinClassName.endsWith("MixinLevelRenderer_VideoPreview")) return System.getenv("FANCYMENU_VIDEO_PREVIEW") != null;
         return true;
     }
 
